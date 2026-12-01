@@ -58,8 +58,70 @@ public class ScheduleEntry
 
     public bool IsBlock => Kind == "block" || Kind == "recurringBlock";
 
-    /// <summary>כמה זמן השיעור תופס ביומן, כולל ההפסקה שאחריו.</summary>
-    public int TotalBlockedMinutes => DurationMinutes + 15;
+    /// <summary>כמה זמן השיעור תופס ביומן, כולל ההפסקה שאחריו (לפי ההגדרות של המורה).</summary>
+    public int TotalBlockedMinutes => DurationMinutes + ScheduleRules.Current.BreakMinutes;
+}
+
+/// <summary>
+/// חוקי היומן כפי שהמורה הגדיר (מגיעים מהשרת עם כל טעינת יומן). זמנים בדקות מתחילת היום.
+/// </summary>
+public class ScheduleRules
+{
+    /// <summary>החוקים האחרונים שהגיעו מהשרת (עד אז - ברירות המחדל).</summary>
+    public static ScheduleRules Current { get; set; } = new();
+
+    public int BreakMinutes { get; set; } = 15;
+    public int CancelMinHours { get; set; } = 4;
+    public int DayStart { get; set; } = 10 * 60;
+    public int LastStart { get; set; } = 21 * 60;
+    public int FridayEnd { get; set; } = 14 * 60;
+    public int MaxDaysAhead { get; set; } = 14;
+    public int MinMinutesAhead { get; set; } = 60;
+    public int SlotMinutes { get; set; } = 15;
+
+    public TimeSpan FirstSlot => TimeSpan.FromMinutes(DayStart);
+
+    /// <summary>המשבצת האחרונה שאפשר להתחיל בה ביום מסוים (בשישי - כך ששיעור של שעה כולל ההפסקה יסתיים בזמן).</summary>
+    public TimeSpan LastSlot(DayOfWeek day) =>
+        TimeSpan.FromMinutes(day == DayOfWeek.Friday ? Math.Min(LastStart, FridayEnd - 60 - BreakMinutes) : LastStart);
+}
+
+/// <summary>שורה ברשימת התשלומים: שיעור אחד שהתקיים (adminPayments).</summary>
+public class PaymentRow
+{
+    /// <summary>המפתח ב-/Payments: "{date}_{kind}_{id}".</summary>
+    public string Key { get; set; } = "";
+    public string Date { get; set; } = "";
+    public string Start { get; set; } = "";
+    public int DurationMinutes { get; set; }
+    public string Kind { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public string StudentEmail { get; set; } = "";
+    public string StudentName { get; set; } = "";
+    public string? ParentName { get; set; }
+    public string? StudentUid { get; set; }
+    public decimal Price { get; set; }
+    public bool CustomPrice { get; set; }
+    public bool Paid { get; set; }
+    public string? PaidDate { get; set; }
+    public bool Receipt { get; set; }
+
+    /// <summary>למי שייך החוב: בחשבון משפחתי - ההורה (כל הילדים יחד).</summary>
+    public string PayerName => ParentName ?? StudentName;
+}
+
+public class PaymentSettings
+{
+    public decimal Price60 { get; set; }
+    public decimal Price120 { get; set; }
+    public string? StartDate { get; set; }
+}
+
+public class PaymentsResult
+{
+    public string Today { get; set; } = "";
+    public PaymentSettings Settings { get; set; } = new();
+    public List<PaymentRow> Rows { get; set; } = new();
 }
 
 public class ScheduleResult
@@ -70,6 +132,8 @@ public class ScheduleResult
 
     /// <summary>עד כמה שעות לפני השיעור תלמיד יכול לבטל (נקבע בשרת, ב-RULES).</summary>
     public int CancelMinHours { get; set; } = 4;
+
+    public ScheduleRules? Rules { get; set; }
 
     public Dictionary<string, List<ScheduleEntry>> Days { get; set; } = new();
     public List<ScheduleEntry>? History { get; set; }
@@ -87,13 +151,24 @@ public static class CloudFunctions
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    public static Task<ScheduleResult> GetSchedule(DateTime from, DateTime to, bool includeHistory = false) =>
-        Call<ScheduleResult>("getSchedule", new
+    public static async Task<ScheduleResult> GetSchedule(DateTime from, DateTime to, bool includeHistory = false)
+    {
+        var result = await Call<ScheduleResult>("getSchedule", new
         {
             from = from.ToString("yyyy-MM-dd"),
             to = to.ToString("yyyy-MM-dd"),
             includeHistory
         });
+        if (result.Rules != null) ScheduleRules.Current = result.Rules;
+        return result;
+    }
+
+    /// <summary>המורה: כל השיעורים שהתקיימו בטווח, עם המחיר ומצב התשלום והקבלה.</summary>
+    public static Task<PaymentsResult> AdminPayments(DateTime from, DateTime to) =>
+        Call<PaymentsResult>("adminPayments", new { from = from.ToString("yyyy-MM-dd"), to = to.ToString("yyyy-MM-dd") });
+
+    /// <summary>מוחק את החשבון של התלמיד המחובר: הפרופיל, השיעורים העתידיים וההתחברות.</summary>
+    public static Task DeleteMyAccount() => Call<JsonNode>("deleteMyAccount", new { });
 
     /// <summary>
     /// קובע שיעור. עם dryRun=true רק בודק שאפשר (בלי לשמור).

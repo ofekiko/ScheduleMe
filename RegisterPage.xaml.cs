@@ -28,6 +28,9 @@ public partial class RegisterPage : ContentPage
         if (parent && KidsEditor.GetKids().Count == 0) KidsEditor.SetKids(null);
     }
 
+    private async void OnPrivacyClicked(object? sender, EventArgs e) =>
+        await Navigation.PushAsync(new PrivacyPolicyPage());
+
     private async void OnLoginClicked(object? sender, EventArgs e)
     {
         bool isParent = ParentSwitch.IsToggled;

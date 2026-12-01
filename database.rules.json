@@ -60,6 +60,21 @@
       }
     },
 
+    "Settings": {
+      // חוקי היומן והמחירים - רק המורה קורא ומשנה. השרת בודק כל ערך לפני שהוא משתמש בו.
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'"
+    },
+
+    "Payments": {
+      // מצב התשלום והקבלה של כל שיעור - רק המורה
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      "$paymentId": {
+        ".validate": "(!newData.child('Price').exists() || (newData.child('Price').isNumber() && newData.child('Price').val() >= 0)) && (!newData.child('Paid').exists() || newData.child('Paid').isBoolean()) && (!newData.child('Receipt').exists() || newData.child('Receipt').isBoolean())"
+      }
+    },
+
     "EmailQueue": {
       // אף אחד לא קורא מכאן (רק פונקציית הענן, שעוקפת את החוקים)
       ".read": false,

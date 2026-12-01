@@ -130,6 +130,32 @@ public partial class StudentProfilePage : ContentPage
         }
     }
 
+    /// <summary>מחיקת החשבון (דרישה של Google Play). שני אישורים, כי אי אפשר לבטל את זה.</summary>
+    private async void OnDeleteAccountClicked(object sender, EventArgs e)
+    {
+        if (!await Popups.ShowConfirm("מחיקת החשבון",
+                "החשבון, הפרטים שלך וכל השיעורים העתידיים יימחקו, ושיעורים קבועים יופסקו.\nאופק יקבל הודעה על כך.\n\nאי אפשר לבטל את המחיקה.",
+                "המשך", "ביטול"))
+            return;
+        if (!await Popups.ShowConfirm("בטוח/ה?", "למחוק את החשבון לצמיתות?", "כן, מחק", "לא"))
+            return;
+
+        try
+        {
+            await CloudFunctions.DeleteMyAccount();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("DeleteMyAccount", ex);
+            await Popups.ShowAlert("החשבון לא נמחק", ex is CloudFunctionException ? ex.Message : "משהו השתבש. נסה שוב.", "סגור");
+            return;
+        }
+
+        await Popups.ShowAlert("החשבון נמחק", "החשבון נמחק. תודה שלמדת עם אופק!", "סגור");
+        FirebaseService.SignOut();
+        Application.Current!.Windows[0].Page = new NavigationPage(new LoginPage());
+    }
+
     private async void OnResetPasswordClicked(object sender, EventArgs e)
     {
         bool confirm = await Popups.ShowConfirm("שינוי סיסמה", "האם לשלוח לך קישור לאיפוס הסיסמה למייל?", "כן, שלח", "ביטול");

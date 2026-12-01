@@ -84,7 +84,7 @@ public partial class StudentCalendarPage : ContentPage
     {
         DateTime today = IsraelTime.Today;
         DateTime first = WeekStart(today);
-        DateTime last = WeekStart(today.AddDays(14));
+        DateTime last = WeekStart(today.AddDays(14)); // טעינה מראש בלבד; שבועות רחוקים יותר נטענים כשעוברים אליהם
         DateTime week = WeekStart(date);
 
         return week >= first && week <= last
@@ -220,10 +220,10 @@ public partial class StudentCalendarPage : ContentPage
             return;
         }
 
-        TimeSpan startTime = new TimeSpan(10, 0, 0);
-        TimeSpan endTime = new TimeSpan(21, 0, 0);
-
-        if (_currentSelectedDate.DayOfWeek == DayOfWeek.Friday) endTime = new TimeSpan(13, 45, 0);
+        // שעות היומן והגבלות הקביעה לפי ההגדרות של המורה (מגיעות מהשרת עם היומן)
+        var rules = ScheduleRules.Current;
+        TimeSpan startTime = rules.FirstSlot;
+        TimeSpan endTime = rules.LastSlot(_currentSelectedDate.DayOfWeek);
 
         var todaysLessons = EntriesFor(_currentSelectedDate);
         // שיעור אחד ביום לכל תלמיד. בחשבון משפחתי היום סגור רק כשלכל הילדים כבר יש שיעור בו.
@@ -280,8 +280,8 @@ public partial class StudentCalendarPage : ContentPage
             else
             {
                 bool isPastSlot = _currentSelectedDate.Date < today ||
-                  (_currentSelectedDate.Date == today && startTime < nowTime.Add(TimeSpan.FromMinutes(60))) ||
-                  _currentSelectedDate.Date > today.AddDays(14);
+                  (_currentSelectedDate.Date == today && startTime < nowTime.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead))) ||
+                  _currentSelectedDate.Date > today.AddDays(rules.MaxDaysAhead);
                 bool isUnavailable = isPastSlot || hasLessonToday;
 
                 slotFrame.BackgroundColor = isUnavailable ? Color.FromArgb("#F3F4F6") : Color.FromArgb("#F9FAFB");
@@ -296,7 +296,7 @@ public partial class StudentCalendarPage : ContentPage
                     slotFrame.GestureRecognizers.Add(tapGesture);
                 }
 
-                startTime = startTime.Add(TimeSpan.FromMinutes(15));
+                startTime = startTime.Add(TimeSpan.FromMinutes(rules.SlotMinutes));
             }
 
             slotGrid.Add(slotFrame, 1, 0);
@@ -533,11 +533,12 @@ public partial class StudentCalendarPage : ContentPage
     private const string MenuFuture = "📅 שיעורים עתידיים";
     private const string MenuPast = "🕰️ היסטוריית שיעורים";
     private const string MenuContact = "📞 צור קשר עם המורה";
+    private const string MenuPrivacy = "🔒 מדיניות פרטיות";
     private const string MenuLogout = "🚪 התנתקות";
 
     private async void OnMenuClicked(object sender, EventArgs e)
     {
-        string? choice = await Popups.ShowActionSheet("תפריט", "סגור", null, MenuProfile, MenuFuture, MenuPast, MenuContact, MenuLogout);
+        string? choice = await Popups.ShowActionSheet("תפריט", "סגור", null, MenuProfile, MenuFuture, MenuPast, MenuContact, MenuPrivacy, MenuLogout);
 
         switch (choice)
         {
@@ -552,6 +553,9 @@ public partial class StudentCalendarPage : ContentPage
                 break;
             case MenuContact:
                 await ShowContactOptions();
+                break;
+            case MenuPrivacy:
+                await Navigation.PushAsync(new PrivacyPolicyPage());
                 break;
             case MenuLogout:
                 await Logout();
@@ -626,7 +630,7 @@ public partial class StudentCalendarPage : ContentPage
         List<ScheduleEntry> mine;
         try
         {
-            var result = await CloudFunctions.GetSchedule(today, today.AddDays(14));
+            var result = await CloudFunctions.GetSchedule(today, today.AddDays(Math.Min(ScheduleRules.Current.MaxDaysAhead, 21)));
             mine = result.Days.Values.SelectMany(d => d).Where(l => l.IsMine).ToList();
         }
         catch (Exception ex)
@@ -638,7 +642,7 @@ public partial class StudentCalendarPage : ContentPage
 
         if (mine.Count == 0)
         {
-            await Popups.ShowAlert("שיעורים עתידיים", "אין לך שיעורים מתוכננים בשבועיים הקרובים.", "סגור");
+            await Popups.ShowAlert("שיעורים עתידיים", "אין לך שיעורים מתוכננים בימים הקרובים.", "סגור");
             return;
         }
 

@@ -110,6 +110,13 @@
                     Margin="0,20,0,0"
                     Clicked="OnLoginClicked" />
 
+                <Button
+                    Text="ההרשמה מהווה הסכמה למדיניות הפרטיות (לקריאה)"
+                    FontSize="13"
+                    BackgroundColor="Transparent"
+                    TextColor="#6B7280"
+                    Clicked="OnPrivacyClicked" />
+
             </VerticalStackLayout>
         </ScrollView>
 

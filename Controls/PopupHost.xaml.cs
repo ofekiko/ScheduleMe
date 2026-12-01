@@ -120,6 +120,24 @@ public partial class PopupHost : ContentView
         return tcs.Task;
     }
 
+    /// <summary>
+    /// כמו ShowActionSheet, עם טקסט מעל הכפתורים (למשל פרטי שיעור ואז "נווט" / "התקשר").
+    /// </summary>
+    /// <returns>הטקסט של הכפתור שנבחר, או null אם המשתמש ביטל.</returns>
+    public Task<string?> ShowDetailsSheet(string title, string message, string cancel, params PopupAction[] actions)
+    {
+        var task = ShowActionSheet(title, cancel, actions);
+        ActionSheetButtonsContainer.Children.Insert(0, new Label
+        {
+            Text = message,
+            FontSize = 15,
+            TextColor = Color.FromArgb("#4B5563"),
+            LineBreakMode = LineBreakMode.WordWrap,
+            Margin = new Thickness(0, 0, 0, 5)
+        });
+        return task;
+    }
+
     private TaskCompletionSource<string?>? _actionSheetTcs;
     private void ActionSheetCancel_Clicked(object? sender, EventArgs e) => Close(() => _actionSheetTcs?.TrySetResult(null));
 

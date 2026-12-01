@@ -7,7 +7,7 @@
              Title="יומן מורה">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="🚪 התנתק" Clicked="OnLogoutClicked" />
+        <ToolbarItem Text="☰ תפריט" Clicked="OnMenuClicked" />
     </ContentPage.ToolbarItems>
 
     <Grid>

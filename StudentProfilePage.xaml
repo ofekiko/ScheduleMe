@@ -67,7 +67,8 @@
                 
                 <BoxView HeightRequest="1" Color="#E5E7EB" Margin="0,10" />
                 
-                <Button Text="שנה סיסמה (שליחת מייל איפוס)" Clicked="OnResetPasswordClicked" BackgroundColor="Transparent" TextColor="#DC2626" FontAttributes="Bold" />
+                <Button Text="שנה סיסמה (שליחת מייל איפוס)" Clicked="OnResetPasswordClicked" BackgroundColor="Transparent" TextColor="#2B0B98" FontAttributes="Bold" />
+                <Button Text="מחיקת החשבון" Clicked="OnDeleteAccountClicked" BackgroundColor="Transparent" TextColor="#DC2626" FontSize="13" Margin="0,30,0,0" />
             </VerticalStackLayout>
         </ScrollView>
 

@@ -205,13 +205,9 @@ public partial class AdminDashboardPage : ContentPage
             return;
         }
 
-        TimeSpan startTime = new TimeSpan(10, 0, 0);
-        TimeSpan endTime = new TimeSpan(21, 0, 0);
-
-        if (_currentSelectedDate.DayOfWeek == DayOfWeek.Friday)
-        {
-            endTime = new TimeSpan(13, 45, 0);
-        }
+        // שעות היומן לפי ההגדרות (מגיעות מהשרת עם היומן)
+        TimeSpan startTime = ScheduleRules.Current.FirstSlot;
+        TimeSpan endTime = ScheduleRules.Current.LastSlot(_currentSelectedDate.DayOfWeek);
 
         var todaysLessons = EntriesFor(_currentSelectedDate);
 
@@ -268,7 +264,7 @@ public partial class AdminDashboardPage : ContentPage
 
                 string capturedTimeStr = currentSlotTimeStr;
                 tapGesture.Tapped += (s, e) => OnFreeSlotTapped(capturedTimeStr);
-                startTime = startTime.Add(TimeSpan.FromMinutes(15));
+                startTime = startTime.Add(TimeSpan.FromMinutes(ScheduleRules.Current.SlotMinutes));
             }
 
             slotFrame.GestureRecognizers.Add(tapGesture);
@@ -445,7 +441,10 @@ public partial class AdminDashboardPage : ContentPage
         const string details = "צפה בפרטים";
         const string cancelWeek = "❌ בטל שיעור רק לשבוע זה";
 
-        string? action = await Popups.ShowActionSheet($"שיעור קבוע: {lesson.StudentName}", "סגור", stop, details, cancelWeek);
+        var actions = new List<string> { details, cancelWeek };
+        if (HasStarted(lesson)) actions.Add(PaymentAction);
+        string? action = await Popups.ShowActionSheet($"שיעור קבוע: {lesson.StudentName}", "סגור", stop, actions.ToArray());
+        if (action == PaymentAction) { await ShowPaymentActions(lesson); return; }
 
         if (action == cancelWeek)
         {
@@ -474,7 +473,10 @@ public partial class AdminDashboardPage : ContentPage
         const string delete = "מחק שיעור";
         const string details = "צפה בפרטים מלאים";
 
-        string? action = await Popups.ShowActionSheet($"שיעור עם {lesson.StudentName} ({lesson.StartTimeString})", "סגור", delete, details);
+        var actions = new List<string> { details };
+        if (HasStarted(lesson)) actions.Add(PaymentAction);
+        string? action = await Popups.ShowActionSheet($"שיעור עם {lesson.StudentName} ({lesson.StartTimeString})", "סגור", delete, actions.ToArray());
+        if (action == PaymentAction) { await ShowPaymentActions(lesson); return; }
 
         if (action == details)
         {
@@ -515,24 +517,85 @@ public partial class AdminDashboardPage : ContentPage
         lines.Add($"כיתה: {Or(lesson.Grade)}");
         lines.Add($"יחידות לימוד: {Or(lesson.Units)}");
 
-        string text = string.Join("\n", lines);
-        if (string.IsNullOrWhiteSpace(lesson.StudentAddress))
+        const string waze = "🧭 ניווט בוויז";
+        const string call = "📞 התקשר";
+        const string whatsapp = "💬 WhatsApp";
+
+        var buttons = new List<PopupAction>();
+        if (!string.IsNullOrWhiteSpace(lesson.StudentAddress)) buttons.Add(new PopupAction(waze, Color.FromArgb("#33CCFF"), Colors.White));
+        if (!string.IsNullOrWhiteSpace(lesson.StudentPhone))
         {
-            await Popups.ShowAlert("פרטי שיעור ותלמיד", text, "סגור");
-            return;
+            buttons.Add(new PopupAction(call, Color.FromArgb("#3B82F6"), Colors.White));
+            buttons.Add(new PopupAction(whatsapp, Color.FromArgb("#25D366"), Colors.White));
         }
 
-        if (await Popups.ShowConfirm("פרטי שיעור ותלמיד", text, "🧭 ניווט בוויז", "סגור"))
+        string? choice = await Popups.ShowDetailsSheet("פרטי שיעור ותלמיד", string.Join("\n", lines), "סגור", buttons.ToArray());
+        try
         {
-            try
+            switch (choice)
             {
-                await Launcher.OpenAsync($"https://waze.com/ul?q={Uri.EscapeDataString(lesson.StudentAddress)}&navigate=yes");
+                case waze:
+                    await Launcher.OpenAsync($"https://waze.com/ul?q={Uri.EscapeDataString(lesson.StudentAddress!)}&navigate=yes");
+                    break;
+                case call:
+                    PhoneDialer.Open(lesson.StudentPhone!);
+                    break;
+                case whatsapp:
+                    string digits = new string(lesson.StudentPhone!.Where(char.IsDigit).ToArray());
+                    if (digits.StartsWith("0")) digits = "972" + digits[1..];
+                    await Launcher.OpenAsync($"https://wa.me/{digits}");
+                    break;
             }
-            catch (Exception ex)
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"ShowLessonDetails/{choice}", ex);
+            await Popups.ShowAlert("שגיאה", choice == call ? $"לא ניתן לחייג מהמכשיר הזה.\nהטלפון: {lesson.StudentPhone}" : "לא הצלחנו לפתוח.", "סגור");
+        }
+    }
+
+    // ==========================================
+    // תשלום וקבלה לשיעור שהתקיים (קיצור דרך; הרשימה המלאה בעמוד התשלומים)
+    // ==========================================
+
+    private const string PaymentAction = "💰 תשלום וקבלה";
+
+    private static bool HasStarted(ScheduleEntry lesson) =>
+        DateTime.Parse(lesson.DateString).Add(TimeSpan.Parse(lesson.StartTimeString)) <= IsraelTime.Now;
+
+    private class PaymentRecord
+    {
+        public bool Paid { get; set; }
+        public bool Receipt { get; set; }
+    }
+
+    private async Task ShowPaymentActions(ScheduleEntry lesson)
+    {
+        // אותו מפתח כמו בשרת (functions/payments.js: paymentKey)
+        string key = $"{lesson.DateString}_{lesson.Kind}_{lesson.Id}";
+        var node = FirebaseService.Db.Child("Payments").Child(key);
+        var record = await node.OnceSingleAsync<PaymentRecord>() ?? new PaymentRecord();
+
+        string paid = record.Paid ? "↩️ סמן כלא שולם" : "✅ סמן כשולם";
+        string receipt = record.Receipt ? "❌ סמן שלא הוצאה קבלה" : "🧾 סמן שהוצאתי קבלה";
+        string status = $"{(record.Paid ? "✅ שולם" : "⏳ לא שולם")} · {(record.Receipt ? "🧾 הוצאה קבלה" : "בלי קבלה")}";
+
+        string? choice = await Popups.ShowActionSheet($"{lesson.StudentName} {DateTime.Parse(lesson.DateString):dd/MM}\n{status}", "סגור", null, paid, receipt);
+        if (choice == paid)
+        {
+            if (record.Paid)
             {
-                AppLog.Error("ShowLessonDetails/Waze", ex);
-                await Popups.ShowAlert("שגיאה", "לא הצלחנו לפתוח את הניווט.", "סגור");
+                await node.PatchAsync(new Dictionary<string, object> { ["Paid"] = false });
+                await node.Child("PaidDate").DeleteAsync();
             }
+            else
+            {
+                await node.PatchAsync(new Dictionary<string, object> { ["Paid"] = true, ["PaidDate"] = IsraelTime.Today.ToString("yyyy-MM-dd") });
+            }
+        }
+        else if (choice == receipt)
+        {
+            await node.PatchAsync(new Dictionary<string, object> { ["Receipt"] = !record.Receipt });
         }
     }
 
@@ -552,13 +615,32 @@ public partial class AdminDashboardPage : ContentPage
         await EnsureWeekLoaded(_currentSelectedDate);
     }
 
-    private async void OnLogoutClicked(object sender, EventArgs e)
+    // ==========================================
+    // תפריט המורה
+    // ==========================================
+
+    private const string MenuPayments = "💰 תשלומים";
+    private const string MenuSettings = "⚙️ הגדרות";
+    private const string MenuLogout = "🚪 התנתקות";
+
+    private async void OnMenuClicked(object sender, EventArgs e)
     {
-        bool confirm = await Popups.ShowConfirm("התנתקות", "האם ברצונך להתנתק ממערכת הניהול?", "כן", "ביטול");
-        if (confirm)
+        string? choice = await Popups.ShowActionSheet("תפריט", "סגור", null, MenuPayments, MenuSettings, MenuLogout);
+        switch (choice)
         {
-            FirebaseService.SignOut();
-            Application.Current.MainPage = new NavigationPage(new LoginPage());
+            case MenuPayments:
+                await Navigation.PushAsync(new PaymentsPage());
+                break;
+            case MenuSettings:
+                await Navigation.PushAsync(new SettingsPage());
+                break;
+            case MenuLogout:
+                if (await Popups.ShowConfirm("התנתקות", "האם ברצונך להתנתק ממערכת הניהול?", "כן", "ביטול"))
+                {
+                    FirebaseService.SignOut();
+                    Application.Current!.Windows[0].Page = new NavigationPage(new LoginPage());
+                }
+                break;
         }
     }
 }

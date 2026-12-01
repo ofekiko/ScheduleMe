@@ -32,6 +32,60 @@ const RULES = {
     dayBeforeUntil: 22 * 60     // ל-22:00
 };
 
+// ---------------- חוקים שהמורה משנה מהאפליקציה ----------------
+// המורה שומר ב-/Settings/Rules רק את מה ששינה; כל השאר נשאר כמו ב-RULES למעלה.
+// כל ערך נבדק כאן (טווח מותר), כך שערך שגוי במסד לא שובר את היומן.
+
+const DEFAULT_RULES = Object.freeze({ ...RULES });
+
+/** השדות שאפשר לשנות, והטווח המותר לכל אחד. */
+const EDITABLE_RULES = {
+    breakMinutes: [0, 60],
+    cancelMinHours: [0, 72],
+    dayStart: [6 * 60, 23 * 60],
+    lastStart: [6 * 60, 23 * 60],
+    fridayEnd: [6 * 60, 23 * 60],
+    maxDaysAhead: [1, 60],
+    minMinutesAhead: [0, 24 * 60]
+};
+
+/** מיזוג ההגדרות השמורות עם ברירות המחדל (ערך לא תקין = ברירת המחדל). */
+function mergeRules(saved) {
+    const merged = { ...DEFAULT_RULES };
+    for (const [key, [min, max]] of Object.entries(EDITABLE_RULES)) {
+        const raw = saved && saved[key];
+        const value = Number(raw);
+        if (raw !== undefined && raw !== null && raw !== "" && Number.isFinite(value) && value >= min && value <= max) {
+            merged[key] = Math.round(value);
+        }
+    }
+    // סדר הגיוני: השיעור האחרון לא לפני הראשון, ומשבצות ברבע שעה
+    if (merged.lastStart < merged.dayStart) merged.lastStart = merged.dayStart;
+    for (const key of ["dayStart", "lastStart"]) merged[key] -= merged[key] % RULES.slotMinutes;
+    return merged;
+}
+
+const RULES_CACHE_MS = 60 * 1000;
+let rulesLoadedAt = 0;
+
+/**
+ * טוען את החוקים העדכניים לתוך RULES (עם מטמון של דקה, כדי לא לקרוא מהמסד בכל בקשה).
+ * כל פונקציה שמשתמשת בחוקים קוראת לזה בהתחלה. fresh = בלי מטמון (למורה, שרואה מיד מה שינה).
+ */
+async function loadRules(fresh = false) {
+    if (!fresh && Date.now() - rulesLoadedAt < RULES_CACHE_MS) return RULES;
+    const saved = (await admin.database().ref("Settings/Rules").once("value")).val();
+    Object.assign(RULES, mergeRules(saved));
+    rulesLoadedAt = Date.now();
+    return RULES;
+}
+
+/** החוקים שהאפליקציה צריכה כדי לצייר את היומן (מגיעים עם getSchedule). */
+function publicRules() {
+    const { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes } = RULES;
+    return { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes };
+}
+
 // ---------------- עזרי תאריך/שעה ----------------
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -258,6 +312,7 @@ function requireAuth(context) {
 // פלט: { today, nowMinutes, days: { "YYYY-MM-DD": [entries] }, history?: [entries] }
 exports.getSchedule = regional.https.onCall(async (data, context) => {
     const { email } = requireAuth(context);
+    await loadRules(isAdminEmail(email));
     const from = data && data.from;
     const to = data && data.to;
 
@@ -284,7 +339,7 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
             : toStudentEntry(dateStr, item, email));
     }
 
-    const result = { today: now.date, nowMinutes: now.minutes, cancelMinHours: RULES.cancelMinHours, days };
+    const result = { today: now.date, nowMinutes: now.minutes, cancelMinHours: RULES.cancelMinHours, rules: publicRules(), days };
 
     if (data.includeHistory) {
         // 10 השיעורים הרגילים האחרונים של התלמיד שכבר עברו
@@ -376,6 +431,7 @@ async function withDayLock(date, fn) {
 
 exports.bookLesson = regional.https.onCall(async (data, context) => {
     const { uid, email } = requireAuth(context);
+    await loadRules();
     if (sameEmail(email, ADMIN_EMAIL)) {
         throw new HttpsError("permission-denied", "המורה קובע שיעורים מלוח הבקרה.");
     }
@@ -485,6 +541,7 @@ function validateCancel(date, item, now) {
 
 exports.cancelLesson = regional.https.onCall(async (data, context) => {
     const { uid, email } = requireAuth(context);
+    await loadRules();
     const date = data && data.date;
     const kind = data && data.kind;
     const id = data && data.id;
@@ -665,6 +722,7 @@ function validateAdminCreate(req, dayItems) {
 
 exports.adminCreate = regional.https.onCall(async (data, context) => {
     const { email } = requireAuth(context);
+    await loadRules();
     if (!isAdminEmail(email)) {
         throw new HttpsError("permission-denied", "רק המורה יכול לבצע פעולה זו.");
     }
@@ -813,6 +871,12 @@ function lessonsNeedingDayBeforeReminder(now, tomorrowItems, alreadySent) {
 }
 
 exports.israelNow = israelNow;
+exports.loadRules = loadRules;
+exports.requireAuth = requireAuth;
+exports.isAdminEmail = isAdminEmail;
+exports.daysBetween = daysBetween;
+exports.toMinutes = toMinutes;
+exports.DATE_RE = DATE_RE;
 exports.loadScheduleData = loadScheduleData;
 exports.buildDay = buildDay;
 exports.lessonsNeedingReminder = lessonsNeedingReminder;
@@ -827,5 +891,5 @@ exports.dayOfWeek = dayOfWeek;
 exports._internal = {
     buildDay, validateBooking, validateAdminCreate, validateCancel, minutesUntilLesson, toAdminEntry, toStudentEntry, resolveLearner,
     lessonsNeedingReminder, lessonsNeedingDayBeforeReminder, reminderKey, dayBeforeKey,
-    toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES
+    toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES, mergeRules, DEFAULT_RULES
 };

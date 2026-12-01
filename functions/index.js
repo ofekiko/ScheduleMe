@@ -19,6 +19,11 @@ exports.cancelLesson = scheduling.cancelLesson;
 exports.adminCreate = scheduling.adminCreate;
 exports.adminStopRecurring = scheduling.adminStopRecurring;
 
+const payments = require("./payments");
+exports.adminPayments = payments.adminPayments;
+const accounts = require("./accounts");
+exports.deleteMyAccount = accounts.deleteMyAccount;
+
 const auth = new google.auth.GoogleAuth({
     scopes: ['https://www.googleapis.com/auth/calendar']
 });
@@ -34,6 +39,7 @@ const CALENDAR_ID = 'ofekiko89@gmail.com';
 // התזכורות שנשלחו נרשמות ב-/SentReminders/{date}, כדי שלא יישלחו פעמיים.
 exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun(async (context) => {
     const db = admin.database();
+    await scheduling.loadRules();
     const now = scheduling.israelNow();
     const tomorrow = scheduling.addDays(now.date, 1);
 
