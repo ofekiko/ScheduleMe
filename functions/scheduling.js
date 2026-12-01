@@ -326,17 +326,22 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
 
     const now = israelNow();
     const isAdmin = isAdminEmail(email);
-    const [scheduleData, students] = await Promise.all([
+    const [scheduleData, students, attachments] = await Promise.all([
         loadScheduleData(from, to),
-        isAdmin ? loadStudentsByEmail() : Promise.resolve(null)
+        isAdmin ? loadStudentsByEmail() : Promise.resolve(null),
+        loadAttachments(from, to)
     ]);
 
     const days = {};
     for (let i = 0; i <= span; i++) {
         const dateStr = addDays(from, i);
-        days[dateStr] = buildDay(dateStr, scheduleData).map(item => isAdmin
-            ? toAdminEntry(dateStr, item, students)
-            : toStudentEntry(dateStr, item, email));
+        days[dateStr] = buildDay(dateStr, scheduleData).map(item => {
+            const entry = isAdmin ? toAdminEntry(dateStr, item, students) : toStudentEntry(dateStr, item, email);
+            const record = (item.kind === "lesson" || item.kind === "recurring") && (isAdmin || entry.IsMine)
+                ? attachments[lessonNoteKey(dateStr, item.kind, item.id)] : null;
+            if (record) entry.Files = attachmentsForEntry(record, !isAdmin);
+            return entry;
+        });
     }
 
     const result = { today: now.date, nowMinutes: now.minutes, cancelMinHours: RULES.cancelMinHours, rules: publicRules(), days };
@@ -527,15 +532,15 @@ function minutesUntilLesson(date, start, now) {
     return daysBetween(now.date, date) * 24 * 60 + toMinutes(start) - now.minutes;
 }
 
-/** זורק HttpsError אם כבר מאוחר מדי לבטל את השיעור. */
-function validateCancel(date, item, now) {
+/** זורק HttpsError אם כבר מאוחר מדי לבטל (או להעביר: verb = "להעביר") את השיעור. */
+function validateCancel(date, item, now, verb = "לבטל") {
     const minutesLeft = minutesUntilLesson(date, item.start, now);
     if (minutesLeft <= 0) {
-        throw new HttpsError("failed-precondition", "השיעור הזה כבר התחיל או הסתיים, ולכן אי אפשר לבטל אותו.");
+        throw new HttpsError("failed-precondition", `השיעור הזה כבר התחיל או הסתיים, ולכן אי אפשר ${verb} אותו.`);
     }
     if (minutesLeft < RULES.cancelMinHours * 60) {
         throw new HttpsError("failed-precondition",
-            `אי אפשר לבטל שיעור פחות מ-${RULES.cancelMinHours} שעות לפני שהוא מתחיל. אם קרה משהו, צור קשר עם אופק.`);
+            `אי אפשר ${verb} שיעור פחות מ-${RULES.cancelMinHours} שעות לפני שהוא מתחיל. אם קרה משהו, צור קשר עם אופק.`);
     }
 }
 
@@ -561,6 +566,7 @@ exports.cancelLesson = regional.https.onCall(async (data, context) => {
     if (!byTeacher) validateCancel(date, item, now);
 
     const db = admin.database();
+    await removeAttachments(lessonNoteKey(date, kind, id));
     if (kind === "lesson") {
         await db.ref(`Lessons/${id}`).remove();
     } else {
@@ -829,6 +835,486 @@ exports.adminCreate = regional.https.onCall(async (data, context) => {
 });
 
 // ==========================================
+// moveLesson - העברת שיעור לזמן אחר (ע"י התלמיד או ע"י המורה)
+// ==========================================
+// שיעור רגיל: התאריך והשעה מתעדכנים באותה רשומה (והאירוע ביומן Google זז איתה).
+// שיעור קבוע: זז רק המופע של התאריך הזה - הוא מבוטל לתאריך הזה, ובמקומו נוצר שיעור רגיל בזמן החדש.
+// תלמיד: עד cancelMinHours שעות לפני השיעור המקורי (כמו ביטול), והזמן החדש לפי כל חוקי הקביעה.
+// מורה: בלי מגבלת שעות, רק בלי חפיפה ולא לזמן שכבר עבר.
+// שיעור שכבר התחיל אי אפשר להעביר (יכולים להיות לו כבר תשלום וסיכום).
+//
+// קלט: { date, kind: "lesson" | "recurring", id, newDate, newStart, dryRun? }
+
+/** מוחק את הקבצים שהתלמיד צירף לשיעור (כשהשיעור מבוטל). */
+async function removeAttachments(key) {
+    const ref = admin.database().ref(`LessonAttachments/${key}`);
+    const record = (await ref.once("value")).val();
+    if (!record) return;
+    await ref.remove();
+    await deleteStoragePaths(filesOf(record).map(f => f.Path).filter(Boolean));
+}
+
+/** פריטי היום בלי השיעור שמעבירים, כדי שלא "יתנגש" עם עצמו. */
+function withoutItem(dayItems, item) {
+    return dayItems.filter(i => !(i.kind === item.kind && i.id === item.id));
+}
+
+/** בודק שאפשר להעביר את item לזמן החדש. newDayItems = כל הפריטים ביום החדש. זורק HttpsError אם לא. */
+function validateMove(item, req, now, newDayItems, byTeacher) {
+    if (req.date === req.newDate && item.start === req.newStart) {
+        throw new HttpsError("invalid-argument", "השיעור כבר נמצא בשעה הזו.");
+    }
+    const others = withoutItem(newDayItems, item);
+
+    if (byTeacher) {
+        if (minutesUntilLesson(req.date, item.start, now) <= 0) {
+            throw new HttpsError("failed-precondition", "השיעור הזה כבר התחיל או הסתיים, ולכן אי אפשר להעביר אותו.");
+        }
+        if (minutesUntilLesson(req.newDate, req.newStart, now) <= 0) {
+            throw new HttpsError("failed-precondition", "אי אפשר להעביר שיעור לזמן שכבר עבר.");
+        }
+        validateAdminCreate({ type: "lesson", date: req.newDate, start: req.newStart, duration: item.durationMinutes }, others);
+    } else {
+        validateCancel(req.date, item, now, "להעביר");
+        validateBooking({ date: req.newDate, start: req.newStart, duration: item.durationMinutes }, now, others, item.email, item.kidId);
+    }
+}
+
+/** השינויים במסד להעברה (עדכון רב-נתיבי). newLessonKey = מפתח לשיעור החדש כשמעבירים מופע של שיעור קבוע. */
+function planMove(item, req, newLessonKey, cancelKey) {
+    if (item.kind === "lesson") {
+        return {
+            [`Lessons/${item.id}/DateString`]: req.newDate,
+            [`Lessons/${item.id}/StartTimeString`]: req.newStart
+        };
+    }
+    return {
+        [`CancelledRecurringLessons/${cancelKey}`]: { DateString: req.date, StartTime: item.start, StudentEmail: item.email },
+        [`Lessons/${newLessonKey}`]: {
+            DateString: req.newDate,
+            StartTimeString: req.newStart,
+            DurationMinutes: item.durationMinutes,
+            StudentEmail: item.email,
+            StudentName: item.name || item.email,
+            ...(item.kidId ? { KidId: item.kidId } : {}),
+            Subject: item.subject || "",
+            StudentNotes: item.notes || "",
+            IsRecurring: false
+        }
+    };
+}
+
+exports.moveLesson = regional.https.onCall(async (data, context) => {
+    const { uid, email } = requireAuth(context);
+    await loadRules();
+
+    const req = {
+        date: data && data.date,
+        kind: data && data.kind,
+        id: data && data.id,
+        newDate: data && data.newDate,
+        newStart: data && data.newStart,
+        dryRun: !!(data && data.dryRun)
+    };
+    if (!DATE_RE.test(req.date || "") || !DATE_RE.test(req.newDate || "") || !TIME_RE.test(req.newStart || "") ||
+        (req.kind !== "lesson" && req.kind !== "recurring") || typeof req.id !== "string" || !req.id) {
+        throw new HttpsError("invalid-argument", "בקשת העברה לא תקינה.");
+    }
+
+    const byTeacher = isAdminEmail(email);
+    const db = admin.database();
+
+    /** טוען את שני הימים, מוצא את השיעור ובודק. מחזיר את השיעור. */
+    const check = async () => {
+        const from = req.date < req.newDate ? req.date : req.newDate;
+        const to = req.date < req.newDate ? req.newDate : req.date;
+        const scheduleData = await loadScheduleData(from, to);
+        const item = buildDay(req.date, scheduleData)
+            .find(i => i.kind === req.kind && i.id === req.id && (byTeacher || sameEmail(i.email, email)));
+        if (!item) throw new HttpsError("not-found", "השיעור לא נמצא. ייתכן שהוא בוטל או כבר הועבר.");
+        validateMove(item, req, israelNow(), buildDay(req.newDate, scheduleData), byTeacher);
+        return item;
+    };
+
+    if (req.dryRun) {
+        await check();
+        return { ok: true };
+    }
+
+    const { item, newId } = await withDayLock(req.newDate, async () => {
+        const found = await check();
+        const lessonKey = found.kind === "recurring" ? db.ref("Lessons").push().key : null;
+        const cancelKey = found.kind === "recurring" ? db.ref("CancelledRecurringLessons").push().key : null;
+        const update = planMove(found, req, lessonKey, cancelKey);
+        // הקבצים שהתלמיד צירף עוברים עם השיעור (המפתח שלהם כולל את התאריך)
+        const oldKey = lessonNoteKey(req.date, found.kind, found.id);
+        const attached = (await db.ref(`LessonAttachments/${oldKey}`).once("value")).val();
+        if (attached) {
+            update[`LessonAttachments/${oldKey}`] = null;
+            update[`LessonAttachments/${lessonNoteKey(req.newDate, "lesson", lessonKey || found.id)}`] = attached;
+        }
+        await db.ref().update(update);
+        return { item: found, newId: lessonKey || found.id };
+    });
+
+    const oldWhen = `${notify.formatDateHe(req.date)} בשעה ${item.start}`;
+    const newWhen = `${notify.formatDateHe(req.newDate, true)} בשעה ${req.newStart}`;
+    const subject = item.subject || "שיעור";
+    const kidName = item.kidId ? item.name : null;
+    const recurringNote = item.kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות הבאים.`] : [];
+
+    if (byTeacher) {
+        await notify.notifyStudent(item.email, {
+            pushTitle: "השיעור הועבר 🔀",
+            pushBody: name => `היי ${name}, אופק העביר את השיעור${kidName ? ` של ${kidName}` : ""} מ${oldWhen} ל${notify.formatDateHe(req.newDate)} בשעה ${req.newStart}.`,
+            emailSubject: `השיעור הועבר ל${newWhen}`,
+            emailBody: name => notify.studentEmail(name, [
+                `${notify.whose(kidName)} ב${subject} הועבר מ${oldWhen} ל${newWhen}.`,
+                ...recurringNote,
+                "",
+                "אם הזמן החדש לא מתאים, אפשר פשוט להשיב למייל הזה."
+            ])
+        });
+    } else {
+        const student = (await db.ref(`Students/${uid}`).once("value")).val();
+        const studentName = displayName({ kidId: item.kidId, name: kidName || (student && student.FullName) }, student, email);
+        await Promise.all([
+            notify.queueEmail({
+                subject: `שיעור הועבר: ${studentName}`,
+                body: `התלמיד/ה ${studentName} העביר/ה את השיעור${item.kind === "recurring" ? " הקבוע (רק לשבוע הזה)" : ""} ב${subject}\n` +
+                    `מ: ${req.date} בשעה ${item.start}\nל: ${req.newDate} בשעה ${req.newStart}`
+            }),
+            notify.notifyStudent(email, {
+                emailSubject: `השיעור הועבר ל${newWhen}`,
+                emailBody: name => notify.studentEmail(name, [
+                    `העברת את השיעור${kidName ? ` של ${kidName}` : ""} ב${subject} מ${oldWhen} ל${newWhen}.`,
+                    ...recurringNote,
+                    "",
+                    "נתראה!"
+                ])
+            })
+        ]);
+    }
+
+    return { ok: true, id: newId };
+});
+
+// ==========================================
+// סיכום שיעור ושיעורי בית
+// ==========================================
+// נשמר ב-/LessonNotes/{date}_{kind}_{id} (אותו מפתח כמו בתשלומים).
+// המורה כותב (saveLessonNote) לשיעור שכבר התחיל; התלמיד/ההורה קורא את שלו (myLessonNotes).
+// בשמירה הראשונה התלמיד מקבל פוש + מייל (לפי ההעדפות שלו), וכשמצרפים קבצים חדשים - הודעה קצרה.
+
+const MAX_LESSON_NOTE = 3000;
+const MAX_NOTE_FILES = 5;
+
+// קבצים מצורפים (דפי עבודה וכו') נשמרים ב-Firebase Storage תחת LessonFiles/{מפתח הסיכום}/.
+// רק המורה מעלה (חוקי Storage); התלמיד מקבל קישור עם טוקן רק לקבצים של הסיכומים שלו.
+const STORAGE_BUCKET = "ofeks-app.firebasestorage.app";
+const bucket = () => admin.storage().bucket(STORAGE_BUCKET);
+
+function lessonNoteKey(date, kind, id) {
+    return `${date}_${kind}_${id}`;
+}
+
+function lessonFilesPrefix(key) {
+    return `LessonFiles/${key}/`;
+}
+
+/**
+ * בודק את רשימת הקבצים שהאפליקציה שלחה: עד MAX_NOTE_FILES, כל אחד בתיקייה של הסיכום הזה.
+ * מחזיר [{ path, name }] (בלי כפילויות). זורק HttpsError אם משהו לא תקין.
+ */
+function validateNoteFiles(files, key) {
+    if (files === undefined || files === null) return [];
+    if (!Array.isArray(files) || files.length > MAX_NOTE_FILES) {
+        throw new HttpsError("invalid-argument", `אפשר לצרף עד ${MAX_NOTE_FILES} קבצים.`);
+    }
+    const prefix = lessonFilesPrefix(key);
+    const seen = new Set();
+    const result = [];
+    for (const f of files) {
+        const path = f && typeof f.path === "string" ? f.path : "";
+        const name = f && typeof f.name === "string" ? f.name.trim().slice(0, 150) : "";
+        if (!path.startsWith(prefix) || path.length > 400 || path.slice(prefix.length).includes("/") || path.includes("..") || !name) {
+            throw new HttpsError("invalid-argument", "קובץ לא תקין.");
+        }
+        if (seen.has(path)) continue;
+        seen.add(path);
+        result.push({ path, name });
+    }
+    return result;
+}
+
+/** קישור הורדה (עם הטוקן של הקובץ) - עובד בלי התחברות, אבל אי אפשר לנחש אותו. */
+function downloadUrl(path, token) {
+    return `https://firebasestorage.googleapis.com/v0/b/${STORAGE_BUCKET}/o/${encodeURIComponent(path)}?alt=media&token=${token}`;
+}
+
+/** הפרטים של הקבצים מ-Storage (גודל, סוג, קישור). קובץ שלא קיים - שגיאה. */
+async function resolveNoteFiles(files) {
+    return Promise.all(files.map(async ({ path, name }) => {
+        const file = bucket().file(path);
+        let [meta] = await file.getMetadata().catch(() => [null]);
+        if (!meta) throw new HttpsError("not-found", `הקובץ "${name}" לא הועלה. נסה לצרף אותו שוב.`);
+        let token = meta.metadata && meta.metadata.firebaseStorageDownloadTokens;
+        token = token ? String(token).split(",")[0] : null;
+        if (!token) {
+            token = require("crypto").randomUUID();
+            await file.setMetadata({ metadata: { firebaseStorageDownloadTokens: token } });
+        }
+        return { Name: name, Path: path, Url: downloadUrl(path, token), Size: Number(meta.size) || 0, ContentType: meta.contentType || "" };
+    }));
+}
+
+/** מוחק מתיקיית הסיכום כל קובץ שלא ברשימה keep (קבצים שהוסרו, או שהועלו ולא נשמרו). */
+async function deleteNoteFiles(key, keep = []) {
+    try {
+        const [files] = await bucket().getFiles({ prefix: lessonFilesPrefix(key) });
+        const keepSet = new Set(keep);
+        await Promise.all(files.filter(f => !keepSet.has(f.name)).map(f => f.delete().catch(() => {})));
+    } catch (e) {
+        console.error(`deleteNoteFiles(${key}) failed:`, e.message);
+    }
+}
+
+/** הרשומה שנשמרת (או null = למחוק, כשאין סיכום, שיעורי בית או קבצים). */
+function buildLessonNote(date, item, summary, homework, files = []) {
+    if (!summary && !homework && files.length === 0) return null;
+    return {
+        DateString: date,
+        StartTime: item.start,
+        Subject: item.subject || "",
+        StudentEmail: String(item.email || "").toLowerCase(),
+        StudentName: item.name || "",
+        ...(item.kidId ? { KidId: item.kidId } : {}),
+        Summary: summary,
+        Homework: homework,
+        ...(files.length ? { Files: files } : {})
+    };
+}
+
+/** מה שהתלמיד מקבל: הסיכומים שלו, מהחדש לישן (בלי הנתיב הפנימי של הקבצים). */
+function toStudentNotes(notes, email, limit = 50) {
+    return Object.values(notes || {})
+        .filter(n => n && sameEmail(n.StudentEmail, email))
+        .sort((a, b) => (b.DateString + b.StartTime).localeCompare(a.DateString + a.StartTime))
+        .slice(0, limit)
+        .map(n => ({
+            DateString: n.DateString,
+            StartTime: n.StartTime,
+            Subject: n.Subject || "",
+            Summary: n.Summary || "",
+            Homework: n.Homework || "",
+            Files: (Array.isArray(n.Files) ? n.Files : Object.values(n.Files || {}))
+                .map(f => ({ Name: f.Name, Url: f.Url, Size: f.Size || 0, ContentType: f.ContentType || "" })),
+            ...(n.KidId ? { KidId: n.KidId, StudentName: n.StudentName || "" } : {})
+        }));
+}
+
+/** שורה במייל על הקבצים: "מצורפים 2 קבצים (דף עבודה.pdf, תרגול.pdf) - אפשר לפתוח אותם באפליקציה." */
+function filesLine(files) {
+    if (!files.length) return [];
+    const names = files.map(f => f.Name).join(", ");
+    return ["", files.length === 1 ? `מצורף קובץ: ${names} - אפשר לפתוח אותו באפליקציה.` : `מצורפים ${files.length} קבצים: ${names} - אפשר לפתוח אותם באפליקציה.`];
+}
+
+exports.saveLessonNote = regional.https.onCall(async (data, context) => {
+    const { email } = requireAuth(context);
+    if (!isAdminEmail(email)) {
+        throw new HttpsError("permission-denied", "רק המורה יכול לכתוב סיכום שיעור.");
+    }
+
+    const date = data && data.date;
+    const kind = data && data.kind;
+    const id = data && data.id;
+    const summary = typeof (data && data.summary) === "string" ? data.summary.trim() : "";
+    const homework = typeof (data && data.homework) === "string" ? data.homework.trim() : "";
+    if (!DATE_RE.test(date || "") || (kind !== "lesson" && kind !== "recurring") || typeof id !== "string" || !id || id.includes("/")) {
+        throw new HttpsError("invalid-argument", "בקשה לא תקינה.");
+    }
+    if (summary.length > MAX_LESSON_NOTE || homework.length > MAX_LESSON_NOTE) {
+        throw new HttpsError("invalid-argument", "הטקסט ארוך מדי.");
+    }
+    const key = lessonNoteKey(date, kind, id);
+    const requestedFiles = validateNoteFiles(data && data.files, key);
+
+    await loadRules();
+    const item = buildDay(date, await loadScheduleData(date, date)).find(i => i.kind === kind && i.id === id);
+    if (!item || !item.email) throw new HttpsError("not-found", "השיעור לא נמצא.");
+    if (minutesUntilLesson(date, item.start, israelNow()) > 0) {
+        throw new HttpsError("failed-precondition", "אפשר לכתוב סיכום רק לשיעור שכבר התחיל.");
+    }
+
+    const ref = admin.database().ref(`LessonNotes/${key}`);
+    const existing = (await ref.once("value")).val();
+    const files = await resolveNoteFiles(requestedFiles);
+    const note = buildLessonNote(date, item, summary, homework, files);
+
+    // קבצים שהוסרו (או שהועלו ולא נשמרו) נמחקים מ-Storage
+    await deleteNoteFiles(key, files.map(f => f.Path));
+
+    if (!note) {
+        await ref.remove();
+        return { ok: true, deleted: true };
+    }
+    await ref.set({ ...note, UpdatedAt: admin.database.ServerValue.TIMESTAMP });
+
+    const oldPaths = new Set(Object.values((existing && existing.Files) || {}).map(f => f.Path));
+    const addedFiles = files.filter(f => !oldPaths.has(f.Path));
+    const kidName = item.kidId ? item.name : null;
+    const forWhom = kidName ? ` של ${kidName}` : "";
+    const when = notify.formatDateHe(date);
+
+    if (!existing) {
+        await notify.notifyStudent(item.email, {
+            pushTitle: homework ? "סיכום ושיעורי בית 📝" : "סיכום השיעור 📝",
+            pushBody: name => `היי ${name}, אופק כתב סיכום לשיעור${forWhom} מ${when}. אפשר לראות אותו באפליקציה.`,
+            emailSubject: `סיכום השיעור${forWhom} מ${when}`,
+            emailBody: name => notify.studentEmail(name, [
+                `סיכום השיעור${forWhom} ב${item.subject || ""} מ${notify.formatDateHe(date, true)}:`,
+                "",
+                summary || "-",
+                ...(homework ? ["", "שיעורי בית:", homework] : []),
+                ...filesLine(files),
+                "",
+                "הסיכומים נמצאים גם באפליקציה, בתפריט ← \"סיכומים ושיעורי בית\"."
+            ])
+        });
+    } else if (addedFiles.length) {
+        // קבצים חדשים לסיכום קיים - הודעה קצרה (עריכת טקסט בלבד לא שולחת הודעה)
+        await notify.notifyStudent(item.email, {
+            pushTitle: "קובץ חדש בסיכום 📎",
+            pushBody: name => `היי ${name}, אופק צירף ${addedFiles.length === 1 ? "קובץ" : `${addedFiles.length} קבצים`} לסיכום השיעור${forWhom} מ${when}.`,
+            emailSubject: `קבצים חדשים בסיכום השיעור${forWhom} מ${when}`,
+            emailBody: name => notify.studentEmail(name, [
+                `צירפתי לסיכום השיעור${forWhom} מ${notify.formatDateHe(date, true)}:`,
+                ...addedFiles.map(f => `• ${f.Name}`),
+                "",
+                "אפשר לפתוח את הקבצים באפליקציה, בתפריט ← \"סיכומים ושיעורי בית\"."
+            ])
+        });
+    }
+
+    return { ok: true };
+});
+
+exports.myLessonNotes = regional.https.onCall(async (data, context) => {
+    const { email } = requireAuth(context);
+    const snap = await admin.database().ref("LessonNotes").orderByChild("StudentEmail").equalTo(email).once("value");
+    return { notes: toStudentNotes(snap.val(), email) };
+});
+
+// ==========================================
+// קבצים שהתלמיד מצרף לשיעור (דף עבודה שירצה לעבור עליו, שאלה וכו')
+// ==========================================
+// הקבצים עצמם ב-Storage תחת StudentFiles/{uid}/ (התלמיד מעלה רק לתיקייה שלו).
+// הרשימה לכל שיעור ב-/LessonAttachments/{date}_{kind}_{id} (אותו מפתח כמו בסיכומים ובתשלומים),
+// כך שגם למופע של שיעור קבוע יש קבצים משלו. המורה רואה אותם ביומן; כשמוסיפים קבצים הוא מקבל מייל.
+
+const MAX_LESSON_ATTACHMENTS = 5;
+
+function studentFilesPrefix(uid) {
+    return `StudentFiles/${uid}/`;
+}
+
+/** בודק את רשימת הקבצים של התלמיד: עד 5, כולם בתיקייה שלו. מחזיר [{ path, name }]. */
+function validateStudentFiles(files, uid) {
+    if (!Array.isArray(files) || files.length > MAX_LESSON_ATTACHMENTS) {
+        throw new HttpsError("invalid-argument", `אפשר לצרף עד ${MAX_LESSON_ATTACHMENTS} קבצים לשיעור.`);
+    }
+    const prefix = studentFilesPrefix(uid);
+    const seen = new Set();
+    const result = [];
+    for (const f of files) {
+        const path = f && typeof f.path === "string" ? f.path : "";
+        const name = f && typeof f.name === "string" ? f.name.trim().slice(0, 150) : "";
+        if (!path.startsWith(prefix) || path.length > 400 || path.slice(prefix.length).includes("/") || path.includes("..") || !name) {
+            throw new HttpsError("invalid-argument", "קובץ לא תקין.");
+        }
+        if (seen.has(path)) continue;
+        seen.add(path);
+        result.push({ path, name });
+    }
+    return result;
+}
+
+/** רשימת הקבצים של רשומה (ב-RTDB מערך יכול לחזור כאובייקט). */
+function filesOf(record) {
+    const files = record && record.Files;
+    return Array.isArray(files) ? files.filter(Boolean) : Object.values(files || {});
+}
+
+async function deleteStoragePaths(paths) {
+    await Promise.all(paths.map(p => bucket().file(p).delete().catch(() => {})));
+}
+
+/** מפה ממפתח שיעור לרשימת הקבצים, לטווח תאריכים (המפתחות מתחילים בתאריך). */
+async function loadAttachments(fromStr, toStr) {
+    const snap = await admin.database().ref("LessonAttachments")
+        .orderByKey().startAt(fromStr).endAt(`${toStr}`).once("value");
+    return snap.val() || {};
+}
+
+/** הקבצים כפי שהם נשלחים לאפליקציה (Path רק למי שמותר לו לערוך: התלמיד עצמו). */
+function attachmentsForEntry(record, withPath) {
+    return filesOf(record).map(f => ({
+        Name: f.Name, Url: f.Url, Size: f.Size || 0, ContentType: f.ContentType || "",
+        ...(withPath ? { Path: f.Path } : {})
+    }));
+}
+
+exports.setLessonAttachments = regional.https.onCall(async (data, context) => {
+    const { uid, email } = requireAuth(context);
+    const date = data && data.date;
+    const kind = data && data.kind;
+    const id = data && data.id;
+    if (!DATE_RE.test(date || "") || (kind !== "lesson" && kind !== "recurring") || typeof id !== "string" || !id || id.includes("/")) {
+        throw new HttpsError("invalid-argument", "בקשה לא תקינה.");
+    }
+    const requested = validateStudentFiles(data && data.files, uid);
+
+    await loadRules();
+    const item = buildDay(date, await loadScheduleData(date, date))
+        .find(i => i.kind === kind && i.id === id && sameEmail(i.email, email));
+    if (!item) throw new HttpsError("not-found", "השיעור לא נמצא. ייתכן שהוא בוטל או הועבר.");
+    if (minutesUntilLesson(date, item.start, israelNow()) + item.durationMinutes <= 0) {
+        throw new HttpsError("failed-precondition", "השיעור כבר הסתיים.");
+    }
+
+    const key = lessonNoteKey(date, kind, id);
+    const ref = admin.database().ref(`LessonAttachments/${key}`);
+    const existing = (await ref.once("value")).val();
+    const oldFiles = filesOf(existing);
+    const files = await resolveNoteFiles(requested);
+
+    const keep = new Set(files.map(f => f.Path));
+    await deleteStoragePaths(oldFiles.map(f => f.Path).filter(p => p && !keep.has(p)));
+
+    if (files.length === 0) {
+        await ref.remove();
+        return { ok: true, files: [] };
+    }
+    await ref.set({ StudentEmail: email, StudentUid: uid, Files: files });
+
+    const oldPaths = new Set(oldFiles.map(f => f.Path));
+    const added = files.filter(f => !oldPaths.has(f.Path));
+    if (added.length) {
+        const student = (await admin.database().ref(`Students/${uid}`).once("value")).val();
+        const name = displayName({ kidId: item.kidId, name: item.kidId ? item.name : (student && student.FullName) }, student, email);
+        await notify.queueEmail({
+            subject: `קבצים לשיעור: ${name}`,
+            body: `${name} צירף/ה ${added.length === 1 ? "קובץ" : `${added.length} קבצים`} לשיעור ב-${date} בשעה ${item.start}:\n\n` +
+                added.map(f => `• ${f.Name}\n${f.Url}`).join("\n\n") +
+                "\n\nהקבצים מופיעים גם באפליקציה, בפרטי השיעור."
+        });
+    }
+
+    return { ok: true, files: attachmentsForEntry({ Files: files }, true) };
+});
+
+// ==========================================
 // תזכורות - אילו שיעורים צריכים תזכורת עכשיו
 // ==========================================
 
@@ -891,5 +1377,10 @@ exports.dayOfWeek = dayOfWeek;
 exports._internal = {
     buildDay, validateBooking, validateAdminCreate, validateCancel, minutesUntilLesson, toAdminEntry, toStudentEntry, resolveLearner,
     lessonsNeedingReminder, lessonsNeedingDayBeforeReminder, reminderKey, dayBeforeKey,
-    toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES, mergeRules, DEFAULT_RULES
+    toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES, mergeRules, DEFAULT_RULES,
+    validateMove, planMove, buildLessonNote, toStudentNotes, lessonNoteKey, validateNoteFiles, lessonFilesPrefix, validateStudentFiles, attachmentsForEntry, filesOf
 };
+exports.studentFilesPrefix = studentFilesPrefix;
+exports.deleteStoragePaths = deleteStoragePaths;
+exports.bucket = bucket;
+exports.deleteNoteFiles = deleteNoteFiles;

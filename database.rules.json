@@ -75,6 +75,20 @@
       }
     },
 
+    "LessonNotes": {
+      // סיכומי שיעור ושיעורי בית: המורה קורא; נכתבים רק דרך saveLessonNote, ותלמידים מקבלים את שלהם מ-myLessonNotes
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".write": false,
+      ".indexOn": ["StudentEmail"]
+    },
+
+    "LessonAttachments": {
+      // קבצים שתלמידים צירפו לשיעורים: המורה קורא; נכתבים רק דרך setLessonAttachments
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".write": false,
+      ".indexOn": ["StudentEmail"]
+    },
+
     "EmailQueue": {
       // אף אחד לא קורא מכאן (רק פונקציית הענן, שעוקפת את החוקים)
       ".read": false,

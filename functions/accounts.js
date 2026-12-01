@@ -1,7 +1,7 @@
 // ==========================================
 // מחיקת חשבון ע"י התלמיד (דרישה של Google Play לאפליקציות שיש בהן הרשמה)
 // ==========================================
-// נמחקים: הפרופיל (/Students/{uid}), השיעורים העתידיים, והחשבון עצמו ב-Firebase Auth.
+// נמחקים: הפרופיל (/Students/{uid}), השיעורים העתידיים, סיכומי השיעורים (וקבצים מצורפים), והחשבון עצמו ב-Firebase Auth.
 // שיעורים קבועים מופסקים מהיום (או נמחקים אם עוד לא התחילו).
 // שיעורים שכבר התקיימו נשארים אצל המורה (לרישום התשלומים והקבלות), כפי שכתוב במדיניות הפרטיות.
 
@@ -17,7 +17,7 @@ const { HttpsError } = functions.https;
  * מה צריך לשנות במסד כדי למחוק את התלמיד (בלי לגעת בשיעורים שכבר עברו).
  * מחזיר אובייקט עדכון רב-נתיבי ל-db.ref().update(), ומספרים לסיכום.
  */
-function planAccountDeletion(uid, email, now, lessons, recurring) {
+function planAccountDeletion(uid, email, now, lessons, recurring, notes = {}, attachments = {}) {
     const updates = { [`Students/${uid}`]: null };
     let futureLessons = 0;
     let recurringStopped = 0;
@@ -43,6 +43,16 @@ function planAccountDeletion(uid, email, now, lessons, recurring) {
         recurringStopped++;
     }
 
+    // סיכומי שיעור ושיעורי בית - תוכן לימודי של התלמיד, לא נדרש לרישום ההכנסות
+    for (const [key, n] of Object.entries(notes || {})) {
+        if (n && scheduling.sameEmail(n.StudentEmail, email)) updates[`LessonNotes/${key}`] = null;
+    }
+
+    // הקבצים שהתלמיד צירף לשיעורים
+    for (const [key, a] of Object.entries(attachments || {})) {
+        if (a && scheduling.sameEmail(a.StudentEmail, email)) updates[`LessonAttachments/${key}`] = null;
+    }
+
     return { updates, futureLessons, recurringStopped };
 }
 
@@ -54,15 +64,23 @@ exports.deleteMyAccount = regional.https.onCall(async (data, context) => {
 
     const db = admin.database();
     const now = scheduling.israelNow();
-    const [studentSnap, lessonsSnap, recurringSnap] = await Promise.all([
+    const [studentSnap, lessonsSnap, recurringSnap, notesSnap, attachSnap] = await Promise.all([
         db.ref(`Students/${uid}`).once("value"),
         db.ref("Lessons").orderByChild("DateString").startAt(now.date).once("value"),
-        db.ref("RecurringLessons").once("value")
+        db.ref("RecurringLessons").once("value"),
+        db.ref("LessonNotes").orderByChild("StudentEmail").equalTo(email).once("value"),
+        db.ref("LessonAttachments").orderByChild("StudentEmail").equalTo(email).once("value")
     ]);
     const student = studentSnap.val() || {};
 
-    const plan = planAccountDeletion(uid, email, now, lessonsSnap.val(), recurringSnap.val());
+    const plan = planAccountDeletion(uid, email, now, lessonsSnap.val(), recurringSnap.val(), notesSnap.val(), attachSnap.val());
     await db.ref().update(plan.updates);
+    // הקבצים שצורפו לסיכומים שנמחקו
+    await Promise.all(Object.keys(plan.updates)
+        .filter(p => p.startsWith("LessonNotes/"))
+        .map(p => scheduling.deleteNoteFiles(p.slice("LessonNotes/".length))));
+    // כל הקבצים שהתלמיד העלה
+    await scheduling.bucket().deleteFiles({ prefix: scheduling.studentFilesPrefix(uid) }).catch(e => console.error("deleteFiles", e.message));
     await admin.auth().deleteUser(uid);
 
     const name = student.FullName || email;

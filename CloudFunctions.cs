@@ -58,6 +58,10 @@ public class ScheduleEntry
 
     public bool IsBlock => Kind == "block" || Kind == "recurringBlock";
 
+    /// <summary>קבצים שהתלמיד צירף לשיעור (המורה רואה בכל שיעור; התלמיד - בשיעורים שלו).</summary>
+    public List<LessonFile>? Files { get; set; }
+    public int FileCount => Files?.Count ?? 0;
+
     /// <summary>כמה זמן השיעור תופס ביומן, כולל ההפסקה שאחריו (לפי ההגדרות של המורה).</summary>
     public int TotalBlockedMinutes => DurationMinutes + ScheduleRules.Current.BreakMinutes;
 }
@@ -124,6 +128,41 @@ public class PaymentsResult
     public List<PaymentRow> Rows { get; set; } = new();
 }
 
+/// <summary>סיכום שיעור ושיעורי בית (/LessonNotes). StudentName/KidId רק בחשבון משפחתי.</summary>
+public class LessonNote
+{
+    public string DateString { get; set; } = "";
+    public string StartTime { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public string Summary { get; set; } = "";
+    public string Homework { get; set; } = "";
+    public string? KidId { get; set; }
+    public string? StudentName { get; set; }
+    public List<LessonFile>? Files { get; set; }
+}
+
+/// <summary>קובץ מצורף לסיכום. Path רק אצל המורה (התלמיד מקבל רק Url).</summary>
+public class LessonFile
+{
+    public string Name { get; set; } = "";
+    public string? Path { get; set; }
+    public string? Url { get; set; }
+    public long Size { get; set; }
+    public string? ContentType { get; set; }
+
+    public string SizeText => Size >= 1024 * 1024 ? $"{Size / 1024.0 / 1024.0:0.#} MB" : $"{Math.Max(1, Size / 1024)} KB";
+}
+
+public class LessonFilesResult
+{
+    public List<LessonFile> Files { get; set; } = new();
+}
+
+public class LessonNotesResult
+{
+    public List<LessonNote> Notes { get; set; } = new();
+}
+
 public class ScheduleResult
 {
     /// <summary>התאריך היום בישראל, לפי השרת.</summary>
@@ -174,8 +213,8 @@ public static class CloudFunctions
     /// קובע שיעור. עם dryRun=true רק בודק שאפשר (בלי לשמור).
     /// זורק CloudFunctionException עם הסבר אם החוקים לא מאפשרים.
     /// </summary>
-    public static Task BookLesson(DateTime date, string start, int duration, string? subject, string? notes, string? kidId, bool dryRun = false) =>
-        Call<JsonNode>("bookLesson", new
+    public static async Task<string?> BookLesson(DateTime date, string start, int duration, string? subject, string? notes, string? kidId, bool dryRun = false) =>
+        (await Call<JsonNode>("bookLesson", new
         {
             date = date.ToString("yyyy-MM-dd"),
             start,
@@ -184,7 +223,7 @@ public static class CloudFunctions
             notes = notes ?? "",
             kidId,
             dryRun
-        });
+        }))?["id"]?.GetValue<string>();
 
     /// <summary>
     /// ביטול שיעור ע"י תלמיד: שיעור רגיל נמחק, שיעור קבוע מבוטל רק לתאריך הזה.
@@ -195,6 +234,109 @@ public static class CloudFunctions
             // שורה של המורה: Kind ו-Id מגיעים ישירות
             ? CancelLesson(lesson.DateString, lesson.Kind, lesson.Id!)
             : CancelLesson(lesson.DateString, lesson.IsRecurring ? "recurring" : "lesson", (lesson.IsRecurring ? lesson.RecurringId : lesson.Id)!);
+
+    /// <summary>"lesson" / "recurring" והמפתח במסד - גם לשורה של המורה וגם לשורה של התלמיד.</summary>
+    private static (string Kind, string Id) KeyOf(ScheduleEntry lesson) =>
+        lesson.Kind != null
+            ? (lesson.Kind, lesson.Id!)
+            : (lesson.IsRecurring ? "recurring" : "lesson", (lesson.IsRecurring ? lesson.RecurringId : lesson.Id)!);
+
+    /// <summary>
+    /// העברת שיעור לזמן אחר. שיעור קבוע זז רק לתאריך הזה. עם dryRun=true רק בודק שאפשר.
+    /// תלמיד: לפי חוקי הביטול והקביעה. מורה: רק בלי חפיפה. הצד השני מקבל הודעה.
+    /// </summary>
+    public static Task MoveLesson(ScheduleEntry lesson, DateTime newDate, string newStart, bool dryRun = false)
+    {
+        var (kind, id) = KeyOf(lesson);
+        return Call<JsonNode>("moveLesson", new
+        {
+            date = lesson.DateString, kind, id,
+            newDate = newDate.ToString("yyyy-MM-dd"), newStart, dryRun
+        });
+    }
+
+    /// <summary>המורה: סיכום ושיעורי בית לשיעור שהתחיל (שניהם ריקים = מחיקה). בפעם הראשונה התלמיד מקבל הודעה.</summary>
+    public static Task SaveLessonNote(ScheduleEntry lesson, string summary, string homework, IEnumerable<LessonFile>? files = null)
+    {
+        var (kind, id) = KeyOf(lesson);
+        var fileList = (files ?? Enumerable.Empty<LessonFile>()).Select(f => new { path = f.Path, name = f.Name }).ToArray();
+        return Call<JsonNode>("saveLessonNote", new { date = lesson.DateString, kind, id, summary, homework, files = fileList });
+    }
+
+    private const string StorageBucket = "ofeks-app.firebasestorage.app";
+    public const long MaxFileBytes = 15 * 1024 * 1024;
+
+    /// <summary>
+    /// המורה: מעלה קובץ ל-Firebase Storage לתיקייה של הסיכום (LessonFiles/{noteKey}/).
+    /// הקובץ נשמר בסיכום רק אחרי SaveLessonNote; קובץ שלא נשמר נמחק בשמירה הבאה.
+    /// </summary>
+    public static Task<LessonFile> UploadLessonFile(string noteKey, string fileName, Stream content, string? contentType) =>
+        UploadFile($"LessonFiles/{noteKey}", fileName, content, contentType);
+
+    /// <summary>התלמיד: מעלה קובץ לתיקייה שלו (StudentFiles/{uid}); הוא מצורף לשיעור רק אחרי SetLessonAttachments.</summary>
+    public static Task<LessonFile> UploadStudentFile(string fileName, Stream content, string? contentType) =>
+        UploadFile($"StudentFiles/{FirebaseService.CurrentUid}", fileName, content, contentType);
+
+    /// <summary>התלמיד: רשימת הקבצים המלאה של השיעור (קבצים שלא ברשימה נמחקים). מחזיר את הרשימה החדשה.</summary>
+    public static async Task<List<LessonFile>> SetLessonAttachments(ScheduleEntry lesson, IEnumerable<LessonFile> files)
+    {
+        var (kind, id) = KeyOf(lesson);
+        var result = await Call<LessonFilesResult>("setLessonAttachments", new
+        {
+            date = lesson.DateString, kind, id,
+            files = files.Select(f => new { path = f.Path, name = f.Name }).ToArray()
+        });
+        return result.Files;
+    }
+
+    private static async Task<LessonFile> UploadFile(string folder, string fileName, Stream content, string? contentType)
+    {
+        var user = FirebaseService.Auth.User ?? throw new CloudFunctionException("unauthenticated", "צריך להתחבר מחדש.");
+        string token = await user.GetIdTokenAsync();
+
+        // בנתיב רק אותיות באנגלית/ספרות (השם המקורי, גם בעברית, נשמר לתצוגה)
+        string ext = System.IO.Path.GetExtension(fileName);
+        string safeExt = new string(ext.Where(c => char.IsAsciiLetterOrDigit(c) || c == '.').ToArray());
+        string path = $"{folder}/{Guid.NewGuid():N}{safeExt}";
+        string type = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType;
+
+        using var request = new HttpRequestMessage(HttpMethod.Post,
+            $"https://firebasestorage.googleapis.com/v0/b/{StorageBucket}/o?uploadType=media&name={Uri.EscapeDataString(path)}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Firebase", token);
+        request.Content = new StreamContent(content);
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue(type);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await Http.SendAsync(request);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("UploadLessonFile", ex);
+            throw new CloudFunctionException("unavailable", "ההעלאה נכשלה. בדוק את החיבור לאינטרנט ונסה שוב.");
+        }
+        if (!response.IsSuccessStatusCode)
+        {
+            AppLog.Info($"UploadLessonFile failed: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
+            throw new CloudFunctionException("upload", "ההעלאה נכשלה. נסה שוב.");
+        }
+
+        var json = JsonNode.Parse(await response.Content.ReadAsStringAsync());
+        long.TryParse(json?["size"]?.GetValue<string>(), out long size);
+        return new LessonFile { Name = fileName, Path = path, Size = size, ContentType = type };
+    }
+
+    /// <summary>התלמיד/ההורה: הסיכומים ושיעורי הבית שלו, מהחדש לישן.</summary>
+    public static async Task<List<LessonNote>> MyLessonNotes() =>
+        (await Call<LessonNotesResult>("myLessonNotes", new { })).Notes;
+
+    /// <summary>המפתח של הסיכום ב-/LessonNotes (כמו בשרת: lessonNoteKey).</summary>
+    public static string LessonNoteKey(ScheduleEntry lesson)
+    {
+        var (kind, id) = KeyOf(lesson);
+        return $"{lesson.DateString}_{kind}_{id}";
+    }
 
     /// <summary>kind = "lesson" (נמחק) / "recurring" (מבוטל רק לתאריך הזה). כשהמורה מבטל, התלמיד מקבל פוש + מייל.</summary>
     public static Task CancelLesson(string date, string kind, string id) =>

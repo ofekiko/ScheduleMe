@@ -11,15 +11,24 @@
     </ContentPage.ToolbarItems>
 
     <Grid>
-        <!-- التוכן הרגיל של היומן -->
-        <Grid RowDefinitions="Auto, Auto, *">
+        <!-- התוכן הרגיל של היומן -->
+        <Grid RowDefinitions="Auto, Auto, Auto, *">
             <Grid Grid.Row="0" ColumnDefinitions="Auto, *, Auto" Padding="15,10" BackgroundColor="#F3F4F6">
                 <Button Grid.Column="0" Text="&lt; קודם" FontSize="14" FontAttributes="Bold" Clicked="OnPreviousWeekClicked" BackgroundColor="Transparent" TextColor="#2B0B98" Padding="10,5"/>
                 <Label Grid.Column="1" x:Name="CurrentWeekLabel" HorizontalOptions="Center" VerticalOptions="Center" FontSize="16" FontAttributes="Bold" TextColor="#333" />
                 <Button Grid.Column="2" Text="הבא &gt;" FontSize="14" FontAttributes="Bold" Clicked="OnNextWeekClicked" BackgroundColor="Transparent" TextColor="#2B0B98" Padding="10,5"/>
             </Grid>
             <Grid x:Name="DaysGrid" Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*,*" Margin="10,5" Padding="5,0"/>
-            <ScrollView Grid.Row="2">
+            <!-- מצב העברת שיעור: מוצג רק בזמן שבוחרים זמן חדש לשיעור -->
+            <Border Grid.Row="2" x:Name="MoveBanner" IsVisible="False" BackgroundColor="#FEF3C7" Stroke="#F59E0B" StrokeThickness="1" Margin="10,0" Padding="12,8">
+                <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                    <Label x:Name="MoveBannerLabel" Grid.Column="0" FontSize="14" TextColor="#92400E" VerticalOptions="Center" LineBreakMode="WordWrap" />
+                    <Button Grid.Column="1" Text="ביטול" Clicked="OnCancelMoveClicked" BackgroundColor="#F59E0B" TextColor="White" CornerRadius="8" Padding="12,4" HeightRequest="36" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <ScrollView Grid.Row="3">
                 <VerticalStackLayout x:Name="TimeSlotsLayout" Padding="15" Spacing="8"/>
             </ScrollView>
         </Grid>

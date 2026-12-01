@@ -85,6 +85,9 @@ public partial class AdminDashboardPage : ContentPage
     private readonly Dictionary<string, List<ScheduleEntry>> _days = new();
     private readonly HashSet<DateTime> _loadedWeeks = new();
 
+    // מצב העברת שיעור: השיעור שמעבירים (null = מצב רגיל). בזמן הזה כל משבצת פנויה היא "העבר לכאן".
+    private ScheduleEntry? _moving;
+
     public AdminDashboardPage()
     {
         InitializeComponent();
@@ -210,6 +213,13 @@ public partial class AdminDashboardPage : ContentPage
         TimeSpan endTime = ScheduleRules.Current.LastSlot(_currentSelectedDate.DayOfWeek);
 
         var todaysLessons = EntriesFor(_currentSelectedDate);
+        string? movingFrom = null;
+        if (_moving != null)
+        {
+            // השיעור שמעבירים לא תופס מקום, כך שאפשר להזיז אותו גם ברבע שעה
+            movingFrom = todaysLessons.FirstOrDefault(l => SameLesson(l, _moving))?.StartTimeString;
+            todaysLessons = todaysLessons.Where(l => !SameLesson(l, _moving)).ToList();
+        }
 
         while (startTime <= endTime)
         {
@@ -243,6 +253,7 @@ public partial class AdminDashboardPage : ContentPage
                     "recurring" => $"🔁 {currentLesson.StudentName} ({currentLesson.Subject})\n{currentLesson.DurationMinutes} דקות",
                     _ => $"📚 {currentLesson.StudentName} ({currentLesson.Subject})\n{currentLesson.DurationMinutes} דקות"
                 };
+                if (currentLesson.FileCount > 0) text += $"  📎{currentLesson.FileCount}";
 
                 slotFrame.Content = new Label
                 {
@@ -258,12 +269,24 @@ public partial class AdminDashboardPage : ContentPage
             }
             else
             {
-                slotFrame.BackgroundColor = Color.FromArgb("#F9FAFB");
-                slotFrame.BorderColor = Color.FromArgb("#D1D5DB");
-                slotFrame.Content = new Label { Text = "+ לחץ לקביעה / חסימה", TextColor = Color.FromArgb("#9CA3AF"), VerticalOptions = LayoutOptions.Center };
+                bool isCurrentPlace = currentSlotTimeStr == movingFrom;
+                bool moveTarget = _moving != null && !isCurrentPlace;
+                slotFrame.BackgroundColor = moveTarget ? Color.FromArgb("#ECFDF5") : Color.FromArgb("#F9FAFB");
+                slotFrame.BorderColor = moveTarget ? Color.FromArgb("#34D399") : Color.FromArgb("#D1D5DB");
+                slotFrame.Content = new Label
+                {
+                    Text = isCurrentPlace ? "📍 כאן השיעור עכשיו" : moveTarget ? "➡️ העבר לכאן" : "+ לחץ לקביעה / חסימה",
+                    TextColor = moveTarget ? Color.FromArgb("#047857") : isCurrentPlace ? Color.FromArgb("#92400E") : Color.FromArgb("#9CA3AF"),
+                    VerticalOptions = LayoutOptions.Center
+                };
 
                 string capturedTimeStr = currentSlotTimeStr;
-                tapGesture.Tapped += (s, e) => OnFreeSlotTapped(capturedTimeStr);
+                tapGesture.Tapped += (s, e) =>
+                {
+                    if (isCurrentPlace) return;
+                    if (_moving != null) OnMoveTargetTapped(capturedTimeStr);
+                    else OnFreeSlotTapped(capturedTimeStr);
+                };
                 startTime = startTime.Add(TimeSpan.FromMinutes(ScheduleRules.Current.SlotMinutes));
             }
 
@@ -442,9 +465,9 @@ public partial class AdminDashboardPage : ContentPage
         const string cancelWeek = "❌ בטל שיעור רק לשבוע זה";
 
         var actions = new List<string> { details, cancelWeek };
-        if (HasStarted(lesson)) actions.Add(PaymentAction);
+        AddLessonActions(lesson, actions);
         string? action = await Popups.ShowActionSheet($"שיעור קבוע: {lesson.StudentName}", "סגור", stop, actions.ToArray());
-        if (action == PaymentAction) { await ShowPaymentActions(lesson); return; }
+        if (await HandleLessonAction(lesson, action)) return;
 
         if (action == cancelWeek)
         {
@@ -474,9 +497,9 @@ public partial class AdminDashboardPage : ContentPage
         const string details = "צפה בפרטים מלאים";
 
         var actions = new List<string> { details };
-        if (HasStarted(lesson)) actions.Add(PaymentAction);
+        AddLessonActions(lesson, actions);
         string? action = await Popups.ShowActionSheet($"שיעור עם {lesson.StudentName} ({lesson.StartTimeString})", "סגור", delete, actions.ToArray());
-        if (action == PaymentAction) { await ShowPaymentActions(lesson); return; }
+        if (await HandleLessonAction(lesson, action)) return;
 
         if (action == details)
         {
@@ -507,6 +530,7 @@ public partial class AdminDashboardPage : ContentPage
             $"משך השיעור: {lesson.DurationMinutes} דקות",
             $"הערת התלמיד: {Or(lesson.StudentNotes, "אין הערות")}"
         };
+        if (lesson.FileCount > 0) lines.Add($"📎 קבצים מהתלמיד: {string.Join(", ", lesson.Files!.Select(f => f.Name))}");
         if (lesson.IsRecurring) lines.Add("(שיעור קבוע)");
 
         lines.Add("");
@@ -552,6 +576,107 @@ public partial class AdminDashboardPage : ContentPage
             AppLog.Error($"ShowLessonDetails/{choice}", ex);
             await Popups.ShowAlert("שגיאה", choice == call ? $"לא ניתן לחייג מהמכשיר הזה.\nהטלפון: {lesson.StudentPhone}" : "לא הצלחנו לפתוח.", "סגור");
         }
+    }
+
+    // ==========================================
+    // פעולות משותפות לשיעור רגיל ולשיעור קבוע: העברה (לפני השיעור), סיכום ותשלום (אחרי שהתחיל)
+    // ==========================================
+
+    private const string MoveAction = "🔀 העבר לזמן אחר";
+    private const string NoteAction = "📝 סיכום ושיעורי בית";
+
+    private static string FilesAction(ScheduleEntry lesson) => $"📎 קבצים מהתלמיד ({lesson.FileCount})";
+
+    private static void AddLessonActions(ScheduleEntry lesson, List<string> actions)
+    {
+        if (lesson.FileCount > 0) actions.Insert(0, FilesAction(lesson));
+        if (HasStarted(lesson))
+        {
+            actions.Add(NoteAction);
+            actions.Add(PaymentAction);
+        }
+        else
+        {
+            actions.Insert(0, MoveAction);
+        }
+    }
+
+    /// <returns>true אם הפעולה טופלה כאן.</returns>
+    private async Task<bool> HandleLessonAction(ScheduleEntry lesson, string? action)
+    {
+        switch (action)
+        {
+            case PaymentAction:
+                await ShowPaymentActions(lesson);
+                return true;
+            case NoteAction:
+                await Navigation.PushAsync(new LessonNoteEditorPage(lesson));
+                return true;
+            case MoveAction:
+                StartMove(lesson);
+                return true;
+            case not null when lesson.FileCount > 0 && action == FilesAction(lesson):
+                await Navigation.PushAsync(new LessonAttachmentsPage(lesson, editable: false, $"{lesson.StudentName} · {lesson.Subject}"));
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // ==========================================
+    // העברת שיעור: בוחרים "העבר לזמן אחר", ואז משבצת פנויה (אפשר לעבור בין ימים ושבועות).
+    // שיעור קבוע זז רק לשבוע הזה. השרת (moveLesson) בודק חפיפה ומודיע לתלמיד.
+    // ==========================================
+
+    private static bool SameLesson(ScheduleEntry a, ScheduleEntry b) =>
+        a.Kind == b.Kind && a.Id == b.Id && a.DateString == b.DateString && a.StartTimeString == b.StartTimeString;
+
+    private void StartMove(ScheduleEntry lesson)
+    {
+        _moving = lesson;
+        string recurring = lesson.IsRecurring ? " (רק לשבוע הזה)" : "";
+        MoveBannerLabel.Text = $"🔀 בחר זמן חדש לשיעור של {lesson.StudentName}{recurring} מ-{DateTime.Parse(lesson.DateString):dd/MM} {lesson.StartTimeString}.";
+        MoveBanner.IsVisible = true;
+        GenerateTimeSlots();
+    }
+
+    private void OnCancelMoveClicked(object? sender, EventArgs e)
+    {
+        _moving = null;
+        MoveBanner.IsVisible = false;
+        GenerateTimeSlots();
+    }
+
+    private async void OnMoveTargetTapped(string slotTimeStr)
+    {
+        var lesson = _moving;
+        if (lesson == null) return;
+        DateTime targetDate = _currentSelectedDate.Date;
+
+        if (!await Popups.ShowConfirm("העברת שיעור",
+                $"להעביר את השיעור של {lesson.StudentName}\nמ-{DateTime.Parse(lesson.DateString):dd/MM} בשעה {lesson.StartTimeString}\nל-{targetDate:dd/MM} בשעה {slotTimeStr}?\nהתלמיד יקבל התראה ומייל.",
+                "כן, העבר", "לא"))
+            return;
+
+        try
+        {
+            await CloudFunctions.MoveLesson(lesson, targetDate, slotTimeStr);
+        }
+        catch (CloudFunctionException ex)
+        {
+            await Popups.ShowAlert("השיעור לא הועבר", ex.Message, "סגור");
+            return;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("AdminDashboard.Move", ex);
+            await Popups.ShowAlert("שגיאה", "הפעולה נכשלה. נסה שוב.", "סגור");
+            return;
+        }
+
+        _moving = null;
+        MoveBanner.IsVisible = false;
+        await LoadLessonsFromCloud();
     }
 
     // ==========================================

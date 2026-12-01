@@ -18,6 +18,10 @@ exports.bookLesson = scheduling.bookLesson;
 exports.cancelLesson = scheduling.cancelLesson;
 exports.adminCreate = scheduling.adminCreate;
 exports.adminStopRecurring = scheduling.adminStopRecurring;
+exports.moveLesson = scheduling.moveLesson;
+exports.saveLessonNote = scheduling.saveLessonNote;
+exports.myLessonNotes = scheduling.myLessonNotes;
+exports.setLessonAttachments = scheduling.setLessonAttachments;
 
 const payments = require("./payments");
 exports.adminPayments = payments.adminPayments;
@@ -138,6 +142,24 @@ exports.updateLessonInCalendar = regional.database.ref('/Lessons/{lessonId}')
     .onUpdate(async (change, context) => {
         const before = change.before.val();
         const after = change.after.val();
+
+        // שיעור שהועבר (moveLesson): מזיזים את האירוע ביומן
+        const moved = before.DateString !== after.DateString || before.StartTimeString !== after.StartTimeString;
+        if (moved && after.googleEventId && after.DateString && after.StartTimeString) {
+            const [h, m] = after.StartTimeString.split(':').map(Number);
+            const end = h * 60 + m + (Number(after.DurationMinutes) || 0);
+            const hhmm = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+            try {
+                await calendar.events.patch({
+                    calendarId: CALENDAR_ID,
+                    eventId: after.googleEventId,
+                    requestBody: {
+                        start: { dateTime: `${after.DateString}T${after.StartTimeString}:00`, timeZone: 'Asia/Jerusalem' },
+                        end: { dateTime: `${after.DateString}T${hhmm(end)}:00`, timeZone: 'Asia/Jerusalem' }
+                    }
+                });
+            } catch (e) { console.error(e); }
+        }
 
         if (before.StudentNotes !== after.StudentNotes && after.googleEventId) {
             try {
