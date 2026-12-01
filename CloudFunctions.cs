@@ -83,6 +83,12 @@ public class ScheduleRules
     public int MinMinutesAhead { get; set; } = 60;
     public int SlotMinutes { get; set; } = 15;
 
+    /// <summary>כמה חודשים אחרי השיעור הסיכום (והקבצים שלו) נמחק.</summary>
+    public int NoteRetentionMonths { get; set; } = 3;
+
+    /// <summary>כמה חודשים אחרי השיעור נמחקים קבצים שהתלמיד צירף.</summary>
+    public int AttachmentRetentionMonths { get; set; } = 1;
+
     public TimeSpan FirstSlot => TimeSpan.FromMinutes(DayStart);
 
     /// <summary>המשבצת האחרונה שאפשר להתחיל בה ביום מסוים (בשישי - כך ששיעור של שעה כולל ההפסקה יסתיים בזמן).</summary>

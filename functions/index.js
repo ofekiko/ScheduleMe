@@ -22,6 +22,7 @@ exports.moveLesson = scheduling.moveLesson;
 exports.saveLessonNote = scheduling.saveLessonNote;
 exports.myLessonNotes = scheduling.myLessonNotes;
 exports.setLessonAttachments = scheduling.setLessonAttachments;
+exports.cleanupOldLessonFiles = scheduling.cleanupOldLessonFiles;
 
 const payments = require("./payments");
 exports.adminPayments = payments.adminPayments;

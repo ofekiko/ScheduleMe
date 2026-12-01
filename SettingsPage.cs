@@ -10,6 +10,8 @@ namespace OfekTutor;
 public class SettingsPage : ContentPage
 {
     private static readonly string[] BreakOptions = { "0", "5", "10", "15", "20", "30" };
+    private static readonly string[] NoteMonthsOptions = { "1", "2", "3", "6", "12", "24" };
+    private static readonly string[] AttachmentMonthsOptions = { "1", "2", "3", "6", "12" };
 
     private readonly PopupHost _popups = new();
 
@@ -22,6 +24,8 @@ public class SettingsPage : ContentPage
     private readonly Entry _minMinutesAhead = Number("דקות");
     private readonly Entry _price60 = Number("מחיר לשעה");
     private readonly Entry _price120 = Number("מחיר לשעתיים (ריק = פי 2)");
+    private readonly Picker _noteMonths = new() { Title = "חודשים", ItemsSource = NoteMonthsOptions };
+    private readonly Picker _attachmentMonths = new() { Title = "חודשים", ItemsSource = AttachmentMonthsOptions };
     private readonly DatePicker _startDate = new() { Format = "dd/MM/yyyy", TextColor = Color.FromArgb("#333333") };
 
     public SettingsPage()
@@ -51,6 +55,11 @@ public class SettingsPage : ContentPage
                 Field("מחיר לשיעור של שעתיים (₪)", _price120),
                 Field("לעקוב אחרי תשלומים מתאריך", _startDate,
                       "שיעורים לפני התאריך הזה לא ייחשבו כחוב."),
+
+                Header("🗂️ שמירת סיכומים וקבצים"),
+                Field("למחוק סיכומי שיעור (וקבצים שלהם) אחרי כמה חודשים", _noteMonths,
+                      "נמחקים אוטומטית, לפי תאריך השיעור. תשלומים לא נמחקים."),
+                Field("למחוק קבצים שתלמידים צירפו לשיעור אחרי כמה חודשים", _attachmentMonths),
 
                 new Button
                 {
@@ -115,6 +124,8 @@ public class SettingsPage : ContentPage
         _fridayEnd.Time = TimeSpan.FromMinutes(rules.FridayEnd);
         _maxDaysAhead.Text = rules.MaxDaysAhead.ToString();
         _minMinutesAhead.Text = rules.MinMinutesAhead.ToString();
+        _noteMonths.SelectedItem = Pick(NoteMonthsOptions, rules.NoteRetentionMonths);
+        _attachmentMonths.SelectedItem = Pick(AttachmentMonthsOptions, rules.AttachmentRetentionMonths);
 
         try
         {
@@ -136,6 +147,10 @@ public class SettingsPage : ContentPage
             await _popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את המחירים.", "סגור");
         }
     }
+
+    /// <summary>הערך ברשימה, או הקרוב אליו (אם נשמר ערך שלא ברשימה).</summary>
+    private static string Pick(string[] options, int value) =>
+        options.OrderBy(o => Math.Abs(int.Parse(o) - value)).First();
 
     private static bool TryInt(Entry entry, int min, int max, out int value) =>
         int.TryParse(entry.Text?.Trim(), out value) && value >= min && value <= max;
@@ -176,7 +191,9 @@ public class SettingsPage : ContentPage
             FridayEnd = fridayEnd,
             MaxDaysAhead = int.Parse(_maxDaysAhead.Text!.Trim()),
             MinMinutesAhead = int.Parse(_minMinutesAhead.Text!.Trim()),
-            SlotMinutes = ScheduleRules.Current.SlotMinutes
+            SlotMinutes = ScheduleRules.Current.SlotMinutes,
+            NoteRetentionMonths = int.Parse((string?)_noteMonths.SelectedItem ?? "3"),
+            AttachmentRetentionMonths = int.Parse((string?)_attachmentMonths.SelectedItem ?? "1")
         };
 
         try
@@ -190,7 +207,9 @@ public class SettingsPage : ContentPage
                 ["lastStart"] = rules.LastStart,
                 ["fridayEnd"] = rules.FridayEnd,
                 ["maxDaysAhead"] = rules.MaxDaysAhead,
-                ["minMinutesAhead"] = rules.MinMinutesAhead
+                ["minMinutesAhead"] = rules.MinMinutesAhead,
+                ["noteRetentionMonths"] = rules.NoteRetentionMonths,
+                ["attachmentRetentionMonths"] = rules.AttachmentRetentionMonths
             });
             // Patch: מחירים מיוחדים לתלמידים (StudentPrices) נשארים
             await FirebaseService.Db.Child("Settings").Child("Payments").PatchAsync(new Dictionary<string, object>

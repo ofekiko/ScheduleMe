@@ -29,7 +29,9 @@ const RULES = {
     maxRangeDays: 21,           // טווח מקסימלי לבקשת יומן אחת
     cancelMinHours: 4,          // תלמיד יכול לבטל שיעור רק עד 4 שעות לפניו (האפליקציה מקבלת את המספר מכאן)
     dayBeforeFrom: 19 * 60,     // תזכורת "מחר יש שיעור" נשלחת בערב שלפני, בין 19:00
-    dayBeforeUntil: 22 * 60     // ל-22:00
+    dayBeforeUntil: 22 * 60,    // ל-22:00
+    noteRetentionMonths: 3,     // סיכומי שיעור (וקבצים שלהם) נמחקים 3 חודשים אחרי השיעור
+    attachmentRetentionMonths: 1 // קבצים שתלמיד צירף לשיעור נמחקים חודש אחרי השיעור
 };
 
 // ---------------- חוקים שהמורה משנה מהאפליקציה ----------------
@@ -46,7 +48,9 @@ const EDITABLE_RULES = {
     lastStart: [6 * 60, 23 * 60],
     fridayEnd: [6 * 60, 23 * 60],
     maxDaysAhead: [1, 60],
-    minMinutesAhead: [0, 24 * 60]
+    minMinutesAhead: [0, 24 * 60],
+    noteRetentionMonths: [1, 24],
+    attachmentRetentionMonths: [1, 12]
 };
 
 /** מיזוג ההגדרות השמורות עם ברירות המחדל (ערך לא תקין = ברירת המחדל). */
@@ -82,8 +86,10 @@ async function loadRules(fresh = false) {
 
 /** החוקים שהאפליקציה צריכה כדי לצייר את היומן (מגיעים עם getSchedule). */
 function publicRules() {
-    const { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes } = RULES;
-    return { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes };
+    const { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes,
+        noteRetentionMonths, attachmentRetentionMonths } = RULES;
+    return { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes,
+        noteRetentionMonths, attachmentRetentionMonths };
 }
 
 // ---------------- עזרי תאריך/שעה ----------------
@@ -1315,6 +1321,50 @@ exports.setLessonAttachments = regional.https.onCall(async (data, context) => {
 });
 
 // ==========================================
+// ניקוי אוטומטי - סיכומים וקבצים ישנים
+// ==========================================
+// פעם ביום: סיכומי שיעור (והקבצים שלהם) ששמורים יותר מ-noteRetentionMonths, וקבצים שתלמידים צירפו
+// לשיעורים ששמורים יותר מ-attachmentRetentionMonths, נמחקים. התשלומים לא נמחקים (רישום הכנסות).
+
+/** התאריך שלפניו נמחק: היום פחות months חודשים (31/05 פחות 3 חודשים = 28/02). */
+function retentionCutoff(today, months) {
+    const [y, m, d] = today.split("-").map(Number);
+    const target = new Date(Date.UTC(y, m - 1 - months, 1));
+    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+    target.setUTCDate(Math.min(d, lastDay));
+    return target.toISOString().slice(0, 10);
+}
+
+/** המפתחות (שמתחילים בתאריך השיעור) של רשומות מלפני cutoff. */
+async function keysBefore(path, cutoff, limit = 500) {
+    const snap = await admin.database().ref(path).orderByKey().endAt(cutoff).limitToFirst(limit).once("value");
+    return Object.entries(snap.val() || {}).filter(([key]) => key.slice(0, 10) < cutoff);
+}
+
+exports.cleanupOldLessonFiles = regional.pubsub.schedule("every day 03:30").timeZone(TIME_ZONE).onRun(async () => {
+    await loadRules(true);
+    const today = israelNow().date;
+    const db = admin.database();
+
+    const notesCutoff = retentionCutoff(today, RULES.noteRetentionMonths);
+    const oldNotes = await keysBefore("LessonNotes", notesCutoff);
+    for (const [key] of oldNotes) {
+        await deleteNoteFiles(key);
+        await db.ref(`LessonNotes/${key}`).remove();
+    }
+
+    const attachCutoff = retentionCutoff(today, RULES.attachmentRetentionMonths);
+    const oldAttachments = await keysBefore("LessonAttachments", attachCutoff);
+    for (const [key, record] of oldAttachments) {
+        await deleteStoragePaths(filesOf(record).map(f => f.Path).filter(Boolean));
+        await db.ref(`LessonAttachments/${key}`).remove();
+    }
+
+    console.log(`cleanup: ${oldNotes.length} notes before ${notesCutoff}, ${oldAttachments.length} attachments before ${attachCutoff}`);
+    return null;
+});
+
+// ==========================================
 // תזכורות - אילו שיעורים צריכים תזכורת עכשיו
 // ==========================================
 
@@ -1378,7 +1428,7 @@ exports._internal = {
     buildDay, validateBooking, validateAdminCreate, validateCancel, minutesUntilLesson, toAdminEntry, toStudentEntry, resolveLearner,
     lessonsNeedingReminder, lessonsNeedingDayBeforeReminder, reminderKey, dayBeforeKey,
     toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES, mergeRules, DEFAULT_RULES,
-    validateMove, planMove, buildLessonNote, toStudentNotes, lessonNoteKey, validateNoteFiles, lessonFilesPrefix, validateStudentFiles, attachmentsForEntry, filesOf
+    validateMove, planMove, buildLessonNote, toStudentNotes, lessonNoteKey, validateNoteFiles, lessonFilesPrefix, validateStudentFiles, attachmentsForEntry, filesOf, retentionCutoff
 };
 exports.studentFilesPrefix = studentFilesPrefix;
 exports.deleteStoragePaths = deleteStoragePaths;
