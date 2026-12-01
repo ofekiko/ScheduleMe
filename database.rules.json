@@ -2,6 +2,8 @@
   "rules": {
     // ברירת מחדל: אין גישה לכלום, אלא אם חוק למטה מתיר במפורש.
     // מנהל = המשתמש המחובר עם האימייל של המורה (אימיילים בטוקן של פיירבייס הם באותיות קטנות).
+    // תלמידים קוראים את היומן ומזמינים שיעורים רק דרך פונקציות הענן getSchedule ו-bookLesson
+    // (שעוקפות את החוקים האלה ואוכפות את חוקי ההזמנה בעצמן).
 
     "Students": {
       // רק המורה רואה את רשימת כל התלמידים
@@ -14,38 +16,43 @@
     },
 
     "Lessons": {
-      // כל משתמש מחובר רואה את השיעורים כדי לדעת אילו משבצות תפוסות
-      ".read": "auth != null",
+      // רק המורה קורא את כל השיעורים; תלמידים מקבלים את היומן מ-getSchedule (בלי פרטים של אחרים)
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       ".indexOn": ["DateString"],
       "$lessonId": {
-        // המורה: הכל. תלמיד: ליצור/לערוך/למחוק רק שיעור שרשום על האימייל שלו, ולא להעביר אותו לאחר.
-        ".write": "auth != null && (auth.token.email == 'ofekiko89@gmail.com' || ((!data.exists() || data.child('StudentEmail').val().toLowerCase() == auth.token.email) && (!newData.exists() || newData.child('StudentEmail').val().toLowerCase() == auth.token.email)))"
+        // המורה: הכל. תלמיד: רק למחוק (לבטל) שיעור שרשום עליו. יצירה רק דרך bookLesson.
+        ".write": "auth != null && (auth.token.email == 'ofekiko89@gmail.com' || (!newData.exists() && data.child('StudentEmail').val().toLowerCase() == auth.token.email))",
+        "StudentNotes": {
+          // תלמיד יכול לעדכן את ההערה בשיעור של עצמו
+          ".write": "auth != null && data.parent().exists() && data.parent().child('StudentEmail').val().toLowerCase() == auth.token.email",
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        }
       }
     },
 
     "RecurringLessons": {
-      ".read": "auth != null",
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       ".indexOn": ["DayOfWeek"],
       "$lessonId": {
         // רק המורה קובע/משנה/מפסיק שיעורים קבועים
         ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
         "StudentNotes": {
           // תלמיד יכול לעדכן רק את ההערה בשיעור הקבוע של עצמו
-          ".write": "auth != null && data.parent().child('StudentEmail').val().toLowerCase() == auth.token.email",
+          ".write": "auth != null && data.parent().exists() && data.parent().child('StudentEmail').val().toLowerCase() == auth.token.email",
           ".validate": "newData.isString() && newData.val().length <= 2000"
         }
       }
     },
 
     "RecurringBlocks": {
-      ".read": "auth != null",
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       "$blockId": {
         ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'"
       }
     },
 
     "CancelledRecurringLessons": {
-      ".read": "auth != null",
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       ".indexOn": ["DateString"],
       "$cancelId": {
         // המורה: הכל. תלמיד: רק להוסיף ביטול חדש על האימייל שלו (לא לערוך או למחוק ביטולים).
@@ -62,5 +69,7 @@
         ".validate": "newData.hasChildren(['Subject', 'Body']) && newData.child('Subject').isString() && newData.child('Subject').val().length <= 200 && newData.child('Body').isString() && newData.child('Body').val().length <= 2000"
       }
     }
+
+    // BookingLocks: בשימוש פנימי של bookLesson בלבד; אין גישה מהאפליקציה.
   }
 }

@@ -1,0 +1,125 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace OfekTutor;
+
+/// <summary>
+/// שגיאה שפונקציית הענן החזירה. Message היא הודעה בעברית שאפשר להציג למשתמש.
+/// </summary>
+public class CloudFunctionException : Exception
+{
+    public string Status { get; }
+    public CloudFunctionException(string status, string message) : base(message) { Status = status; }
+}
+
+/// <summary>
+/// שורה ביומן כפי ש-getSchedule מחזירה אותה.
+/// שיעורים של תלמידים אחרים מגיעים רק עם שעה ומשך (IsMine=false), בלי שם או פרטים.
+/// </summary>
+public class ScheduleEntry
+{
+    public string DateString { get; set; } = "";
+    public string StartTimeString { get; set; } = "";
+    public int DurationMinutes { get; set; }
+    public bool IsMine { get; set; }
+    public bool IsRecurring { get; set; }
+    public string? Subject { get; set; }
+    public string? StudentNotes { get; set; }
+
+    /// <summary>המפתח של שיעור רגיל ב-/Lessons (רק לשיעורים שלי).</summary>
+    public string? Id { get; set; }
+
+    /// <summary>המפתח של שיעור קבוע ב-/RecurringLessons (רק לשיעורים הקבועים שלי).</summary>
+    public string? RecurringId { get; set; }
+
+    /// <summary>כמה זמן השיעור תופס ביומן, כולל ההפסקה שאחריו.</summary>
+    public int TotalBlockedMinutes => DurationMinutes + 15;
+}
+
+public class ScheduleResult
+{
+    /// <summary>התאריך היום בישראל, לפי השרת.</summary>
+    public string Today { get; set; } = "";
+    public int NowMinutes { get; set; }
+    public Dictionary<string, List<ScheduleEntry>> Days { get; set; } = new();
+    public List<ScheduleEntry>? History { get; set; }
+}
+
+/// <summary>
+/// קריאה לפונקציות ענן מסוג Callable (https.onCall) דרך HTTP,
+/// עם טוקן ההתחברות של המשתמש.
+/// </summary>
+public static class CloudFunctions
+{
+    private const string BaseUrl = "https://us-central1-ofeks-app.cloudfunctions.net/";
+
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    public static Task<ScheduleResult> GetSchedule(DateTime from, DateTime to, bool includeHistory = false) =>
+        Call<ScheduleResult>("getSchedule", new
+        {
+            from = from.ToString("yyyy-MM-dd"),
+            to = to.ToString("yyyy-MM-dd"),
+            includeHistory
+        });
+
+    /// <summary>
+    /// קובע שיעור. עם dryRun=true רק בודק שאפשר (בלי לשמור).
+    /// זורק CloudFunctionException עם הסבר אם החוקים לא מאפשרים.
+    /// </summary>
+    public static Task BookLesson(DateTime date, string start, int duration, string? subject, string? notes, bool dryRun = false) =>
+        Call<JsonNode>("bookLesson", new
+        {
+            date = date.ToString("yyyy-MM-dd"),
+            start,
+            duration,
+            subject,
+            notes = notes ?? "",
+            dryRun
+        });
+
+    private static async Task<T> Call<T>(string name, object data)
+    {
+        var user = FirebaseService.Auth.User ?? throw new CloudFunctionException("unauthenticated", "צריך להתחבר מחדש.");
+        string token = await user.GetIdTokenAsync();
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, BaseUrl + name);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Content = new StringContent(JsonSerializer.Serialize(new { data }), Encoding.UTF8, "application/json");
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await Http.SendAsync(request);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"CloudFunctions.{name}", ex);
+            throw new CloudFunctionException("unavailable", "אין חיבור לשרת. בדוק את החיבור לאינטרנט ונסה שוב.");
+        }
+
+        string body = await response.Content.ReadAsStringAsync();
+        JsonNode? json = null;
+        try { json = JsonNode.Parse(body); } catch (JsonException) { }
+
+        // פרוטוקול Callable: הצלחה = { "result": ... }, כישלון = { "error": { "status", "message" } }
+        var error = json?["error"];
+        if (!response.IsSuccessStatusCode || error != null)
+        {
+            string status = error?["status"]?.GetValue<string>() ?? response.StatusCode.ToString();
+            string message = error?["message"]?.GetValue<string>() ?? "אירעה שגיאה בשרת. נסה שוב.";
+            // שגיאה פנימית לא צריכה להגיע למשתמש כטקסט טכני
+            if (status == "INTERNAL") message = "אירעה שגיאה בשרת. נסה שוב.";
+            AppLog.Info($"CloudFunctions.{name} failed: {status} {message}");
+            throw new CloudFunctionException(status, message);
+        }
+
+        var result = json?["result"];
+        if (typeof(T) == typeof(JsonNode)) return (T)(object)(result ?? JsonValue.Create(true)!);
+        return result.Deserialize<T>(JsonOptions) ?? throw new CloudFunctionException("INTERNAL", "תשובה לא צפויה מהשרת.");
+    }
+}

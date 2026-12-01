@@ -7,6 +7,11 @@ admin.initializeApp();
 
 const TEACHER_EMAIL = 'ofekiko89@gmail.com';
 
+// יומן וקביעת שיעורים (כל החוקים בקובץ scheduling.js)
+const scheduling = require("./scheduling");
+exports.getSchedule = scheduling.getSchedule;
+exports.bookLesson = scheduling.bookLesson;
+
 const auth = new google.auth.GoogleAuth({
     scopes: ['https://www.googleapis.com/auth/calendar']
 });
