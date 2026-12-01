@@ -25,6 +25,11 @@ exports.setLessonAttachments = scheduling.setLessonAttachments;
 exports.cleanupOldLessonFiles = scheduling.cleanupOldLessonFiles;
 exports.setLessonOnline = scheduling.setLessonOnline;
 
+// תחזוקה: גיבוי יומי וסיכום שגיאות מהאפליקציה
+const maintenance = require("./maintenance");
+exports.dailyBackup = maintenance.dailyBackup;
+exports.dailyErrorDigest = maintenance.dailyErrorDigest;
+
 // רשימת המתנה
 const waitlist = require("./waitlist");
 exports.joinWaitlist = waitlist.joinWaitlist;
@@ -156,7 +161,7 @@ exports.addLessonToCalendar = regional.database.ref('/Lessons/{lessonId}')
 
         const event = {
             summary: `${onlineMark(lesson)}📚 שיעור ${lesson.Subject} עם ${lesson.StudentName}`,
-            description: `נקבע דרך אפליקציית OfekTutor.\nהערות: ${lesson.StudentNotes || 'אין'}`,
+            description: `נקבע דרך ScheduleMe.\nהערות: ${lesson.StudentNotes || 'אין'}`,
             location: await lessonLocation(lesson),
             start: { dateTime: `${lesson.DateString}T${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
             end: { dateTime: `${lesson.DateString}T${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' }
@@ -196,7 +201,7 @@ exports.updateLessonInCalendar = regional.database.ref('/Lessons/{lessonId}')
                 await calendar.events.patch({
                     calendarId: CALENDAR_ID,
                     eventId: after.googleEventId,
-                    requestBody: { description: `נקבע דרך אפליקציית OfekTutor.\nהערות: ${after.StudentNotes || 'אין'}` }
+                    requestBody: { description: `נקבע דרך ScheduleMe.\nהערות: ${after.StudentNotes || 'אין'}` }
                 });
             } catch (e) { console.error(e); }
         }
@@ -237,7 +242,7 @@ exports.addRecurringLessonToCalendar = regional.database.ref('/RecurringLessons/
 
         const event = {
             summary: `${onlineMark(rLesson)}🔁 שיעור קבוע: ${rLesson.Subject} עם ${rLesson.StudentName}`,
-            description: `נקבע דרך אפליקציית OfekTutor.\nהערות קבועות: ${rLesson.StudentNotes || 'אין'}`,
+            description: `נקבע דרך ScheduleMe.\nהערות קבועות: ${rLesson.StudentNotes || 'אין'}`,
             location: await lessonLocation(rLesson),
             start: { dateTime: `${rLesson.ValidFromDateString}T${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
             end: { dateTime: `${rLesson.ValidFromDateString}T${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
@@ -291,7 +296,7 @@ exports.updateRecurringLessonInCalendar = regional.database.ref('/RecurringLesso
                 await calendar.events.patch({
                     calendarId: CALENDAR_ID,
                     eventId: after.googleEventId,
-                    requestBody: { description: `נקבע דרך אפליקציית OfekTutor.\nהערות קבועות: ${after.StudentNotes || 'אין'}` }
+                    requestBody: { description: `נקבע דרך ScheduleMe.\nהערות קבועות: ${after.StudentNotes || 'אין'}` }
                 });
             } catch (e) { console.error(e); }
         }

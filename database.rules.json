@@ -95,6 +95,16 @@
       ".write": false
     },
 
+    "ClientErrors": {
+      // דיווחי שגיאות מהאפליקציה: משתמש מחובר רק מוסיף דיווח חדש (לא קורא, לא עורך). המורה קורא.
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".indexOn": ["At"],
+      "$errorId": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.hasChildren(['At', 'Where', 'Message']) && newData.child('At').isNumber() && newData.child('Where').isString() && newData.child('Where').val().length <= 200 && newData.child('Message').isString() && newData.child('Message').val().length <= 4000 && (!newData.child('Uid').exists() || newData.child('Uid').val() == auth.uid)"
+      }
+    },
+
     "EmailQueue": {
       // אף אחד לא קורא מכאן (רק פונקציית הענן, שעוקפת את החוקים)
       ".read": false,

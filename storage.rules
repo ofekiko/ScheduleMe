@@ -17,6 +17,7 @@ service firebase.storage {
       allow create: if request.auth != null && request.auth.uid == uid
                     && request.resource.size < 15 * 1024 * 1024;
     }
+    // Backups/ (גיבוי יומי של המסד) - רק השרת, ולכן לא מופיע כאן: נחסם ע"י הכלל הבא
     match /{allPaths=**} {
       allow read, write: if false;
     }

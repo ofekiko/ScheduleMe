@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -103,6 +103,7 @@ public partial class AdminDashboardPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _ = AppLog.FlushPendingCrash(); // קריסה מההפעלה הקודמת, אם הייתה
         await LoadLessonsFromCloud();
     }
 

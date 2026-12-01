@@ -28,10 +28,10 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
 		<!-- Display name -->
-		<ApplicationTitle>OfekTutor</ApplicationTitle>
+		<ApplicationTitle>ScheduleMe</ApplicationTitle>
 
 		<!-- App Identifier -->
-		<ApplicationId>com.companyname.ofektutor</ApplicationId>
+		<ApplicationId>com.scheduleme.app</ApplicationId>
 
 		<!-- Versions -->
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
