@@ -88,6 +88,9 @@ public partial class AdminDashboardPage : ContentPage
     // מצב העברת שיעור: השיעור שמעבירים (null = מצב רגיל). בזמן הזה כל משבצת פנויה היא "העבר לכאן".
     private ScheduleEntry? _moving;
 
+    // מי מחכה לכל יום (רשימת המתנה של תלמידים)
+    private readonly Dictionary<string, List<string>> _waitlist = new();
+
     public AdminDashboardPage()
     {
         InitializeComponent();
@@ -130,7 +133,9 @@ public partial class AdminDashboardPage : ContentPage
             foreach (var (dateStr, entries) in result.Days)
             {
                 _days[dateStr] = entries;
+                _waitlist.Remove(dateStr);
             }
+            foreach (var (dateStr, names) in result.WaitlistByDate ?? new()) _waitlist[dateStr] = names;
             _loadedWeeks.Add(weekStart);
         }
         catch (Exception ex)
@@ -221,6 +226,20 @@ public partial class AdminDashboardPage : ContentPage
             todaysLessons = todaysLessons.Where(l => !SameLesson(l, _moving)).ToList();
         }
 
+        if (_waitlist.TryGetValue(_currentSelectedDate.ToString("yyyy-MM-dd"), out var waiting) && waiting.Count > 0)
+        {
+            TimeSlotsLayout.Children.Add(new Frame
+            {
+                CornerRadius = 10, HasShadow = false, Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 8),
+                BackgroundColor = Color.FromArgb("#FEF3C7"), BorderColor = Color.FromArgb("#F59E0B"),
+                Content = new Label
+                {
+                    Text = $"🔔 ממתינים למקום ביום הזה: {string.Join(", ", waiting)}\nאם משהו יתפנה הם יקבלו הודעה אוטומטית.",
+                    FontSize = 14, TextColor = Color.FromArgb("#92400E")
+                }
+            });
+        }
+
         while (startTime <= endTime)
         {
             string currentSlotTimeStr = startTime.ToString(@"hh\:mm");
@@ -254,6 +273,7 @@ public partial class AdminDashboardPage : ContentPage
                     _ => $"📚 {currentLesson.StudentName} ({currentLesson.Subject})\n{currentLesson.DurationMinutes} דקות"
                 };
                 if (currentLesson.FileCount > 0) text += $"  📎{currentLesson.FileCount}";
+                if (currentLesson.IsOnline) text = "💻 " + text;
 
                 slotFrame.Content = new Label
                 {
@@ -532,6 +552,7 @@ public partial class AdminDashboardPage : ContentPage
         };
         if (lesson.FileCount > 0) lines.Add($"📎 קבצים מהתלמיד: {string.Join(", ", lesson.Files!.Select(f => f.Name))}");
         if (lesson.IsRecurring) lines.Add("(שיעור קבוע)");
+        if (lesson.IsOnline) lines.Add($"💻 אונליין: {lesson.OnlineLink}");
 
         lines.Add("");
         lines.Add("--- פרטי התלמיד ---");
@@ -546,7 +567,9 @@ public partial class AdminDashboardPage : ContentPage
         const string whatsapp = "💬 WhatsApp";
 
         var buttons = new List<PopupAction>();
-        if (!string.IsNullOrWhiteSpace(lesson.StudentAddress)) buttons.Add(new PopupAction(waze, Color.FromArgb("#33CCFF"), Colors.White));
+        const string openLink = "💻 פתח קישור לשיעור";
+        if (lesson.IsOnline && !string.IsNullOrWhiteSpace(lesson.OnlineLink)) buttons.Add(new PopupAction(openLink, Color.FromArgb("#2B0B98"), Colors.White));
+        else if (!string.IsNullOrWhiteSpace(lesson.StudentAddress)) buttons.Add(new PopupAction(waze, Color.FromArgb("#33CCFF"), Colors.White));
         if (!string.IsNullOrWhiteSpace(lesson.StudentPhone))
         {
             buttons.Add(new PopupAction(call, Color.FromArgb("#3B82F6"), Colors.White));
@@ -558,6 +581,9 @@ public partial class AdminDashboardPage : ContentPage
         {
             switch (choice)
             {
+                case openLink:
+                    await Launcher.OpenAsync(new Uri(lesson.OnlineLink!));
+                    break;
                 case waze:
                     await Launcher.OpenAsync($"https://waze.com/ul?q={Uri.EscapeDataString(lesson.StudentAddress!)}&navigate=yes");
                     break;
@@ -587,9 +613,16 @@ public partial class AdminDashboardPage : ContentPage
 
     private static string FilesAction(ScheduleEntry lesson) => $"📎 קבצים מהתלמיד ({lesson.FileCount})";
 
+    private const string OpenLinkAction = "💻 פתח את הקישור לשיעור";
+    private const string ToOnlineAction = "💻 הפוך לשיעור אונליין";
+    private const string ToHomeAction = "🏠 הפוך לשיעור פרונטלי";
+
     private static void AddLessonActions(ScheduleEntry lesson, List<string> actions)
     {
         if (lesson.FileCount > 0) actions.Insert(0, FilesAction(lesson));
+        if (lesson.IsOnline && !string.IsNullOrEmpty(lesson.OnlineLink)) actions.Insert(0, OpenLinkAction);
+        // שיעור קבוע: משנה את כל הסדרה, לכן מותר גם אחרי שהשבוע הזה התחיל
+        if (!HasStarted(lesson) || lesson.IsRecurring) actions.Add(lesson.IsOnline ? ToHomeAction : ToOnlineAction);
         if (HasStarted(lesson))
         {
             actions.Add(NoteAction);
@@ -615,12 +648,55 @@ public partial class AdminDashboardPage : ContentPage
             case MoveAction:
                 StartMove(lesson);
                 return true;
+            case OpenLinkAction:
+                await OpenLink(lesson.OnlineLink!);
+                return true;
+            case ToOnlineAction:
+            case ToHomeAction:
+                await SwitchOnline(lesson, action == ToOnlineAction);
+                return true;
             case not null when lesson.FileCount > 0 && action == FilesAction(lesson):
                 await Navigation.PushAsync(new LessonAttachmentsPage(lesson, editable: false, $"{lesson.StudentName} · {lesson.Subject}"));
                 return true;
             default:
                 return false;
         }
+    }
+
+    private async Task OpenLink(string link)
+    {
+        try
+        {
+            await Launcher.OpenAsync(new Uri(link));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("AdminDashboard.OpenLink", ex);
+            await Popups.ShowAlert("שגיאה", $"לא הצלחנו לפתוח את הקישור:\n{link}", "סגור");
+        }
+    }
+
+    /// <summary>אונליין / פרונטלי. לאונליין אפשר לכתוב קישור מיוחד לשיעור (ריק = הקישור הקבוע מההגדרות).</summary>
+    private async Task SwitchOnline(ScheduleEntry lesson, bool online)
+    {
+        string scope = lesson.IsRecurring ? "\n(שיעור קבוע: השינוי חל על כל השבועות)" : "";
+        string? link = null;
+        if (online)
+        {
+            string hint = ScheduleRules.Current.OnlineEnabled
+                ? "השאר ריק כדי להשתמש בקישור הקבוע מההגדרות, או הדבק קישור מיוחד לשיעור הזה."
+                : "עדיין אין קישור קבוע בהגדרות - הדבק קישור לשיעור (זום / מיט).";
+            link = await Popups.ShowPrompt("שיעור אונליין", hint + scope, "שמור", "ביטול", "", Keyboard.Url);
+            if (link == null) return;
+        }
+        else if (!await Popups.ShowConfirm("שיעור פרונטלי", $"להפוך את השיעור של {lesson.StudentName} לפרונטלי?{scope}", "כן", "ביטול"))
+        {
+            return;
+        }
+
+        await CloudFunctions.SetLessonOnline(lesson, online, string.IsNullOrWhiteSpace(link) ? null : link.Trim());
+        await Popups.ShowAlert("עודכן", $"השיעור עכשיו {(online ? "אונליין 💻" : "פרונטלי 🏠")}. התלמיד קיבל הודעה.", "סגור");
+        await LoadLessonsFromCloud();
     }
 
     // ==========================================

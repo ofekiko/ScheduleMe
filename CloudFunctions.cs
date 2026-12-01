@@ -62,6 +62,10 @@ public class ScheduleEntry
     public List<LessonFile>? Files { get; set; }
     public int FileCount => Files?.Count ?? 0;
 
+    /// <summary>שיעור אונליין, והקישור אליו (רק לבעל השיעור ולמורה).</summary>
+    public bool IsOnline { get; set; }
+    public string? OnlineLink { get; set; }
+
     /// <summary>כמה זמן השיעור תופס ביומן, כולל ההפסקה שאחריו (לפי ההגדרות של המורה).</summary>
     public int TotalBlockedMinutes => DurationMinutes + ScheduleRules.Current.BreakMinutes;
 }
@@ -88,6 +92,9 @@ public class ScheduleRules
 
     /// <summary>כמה חודשים אחרי השיעור נמחקים קבצים שהתלמיד צירף.</summary>
     public int AttachmentRetentionMonths { get; set; } = 1;
+
+    /// <summary>האם המורה הגדיר קישור לשיעורים אונליין (ואז אפשר לבחור אונליין בקביעה).</summary>
+    public bool OnlineEnabled { get; set; }
 
     public TimeSpan FirstSlot => TimeSpan.FromMinutes(DayStart);
 
@@ -182,6 +189,12 @@ public class ScheduleResult
 
     public Dictionary<string, List<ScheduleEntry>> Days { get; set; } = new();
     public List<ScheduleEntry>? History { get; set; }
+
+    /// <summary>תלמיד: הימים בטווח שהוא ברשימת ההמתנה שלהם.</summary>
+    public List<string>? WaitlistDates { get; set; }
+
+    /// <summary>מורה: מי מחכה לכל יום.</summary>
+    public Dictionary<string, List<string>>? WaitlistByDate { get; set; }
 }
 
 /// <summary>
@@ -219,7 +232,7 @@ public static class CloudFunctions
     /// קובע שיעור. עם dryRun=true רק בודק שאפשר (בלי לשמור).
     /// זורק CloudFunctionException עם הסבר אם החוקים לא מאפשרים.
     /// </summary>
-    public static async Task<string?> BookLesson(DateTime date, string start, int duration, string? subject, string? notes, string? kidId, bool dryRun = false) =>
+    public static async Task<string?> BookLesson(DateTime date, string start, int duration, string? subject, string? notes, string? kidId, bool dryRun = false, bool online = false) =>
         (await Call<JsonNode>("bookLesson", new
         {
             date = date.ToString("yyyy-MM-dd"),
@@ -228,8 +241,26 @@ public static class CloudFunctions
             subject,
             notes = notes ?? "",
             kidId,
+            online,
             dryRun
         }))?["id"]?.GetValue<string>();
+
+    /// <summary>
+    /// שיעור אונליין / פרונטלי. מורה: כל שיעור (בשיעור קבוע - כל הסדרה), אפשר קישור מיוחד.
+    /// תלמיד: רק שיעור רגיל שלו, עם הקישור הקבוע. הצד השני מקבל הודעה.
+    /// </summary>
+    public static Task SetLessonOnline(ScheduleEntry lesson, bool online, string? link = null)
+    {
+        var (kind, id) = KeyOf(lesson);
+        return Call<JsonNode>("setLessonOnline", new { date = lesson.DateString, kind, id, online, link });
+    }
+
+    /// <summary>רשימת המתנה: הודעה כשמתפנה מקום ביום הזה.</summary>
+    public static Task JoinWaitlist(DateTime date) =>
+        Call<JsonNode>("joinWaitlist", new { date = date.ToString("yyyy-MM-dd") });
+
+    public static Task LeaveWaitlist(DateTime date) =>
+        Call<JsonNode>("leaveWaitlist", new { date = date.ToString("yyyy-MM-dd") });
 
     /// <summary>
     /// ביטול שיעור ע"י תלמיד: שיעור רגיל נמחק, שיעור קבוע מבוטל רק לתאריך הזה.

@@ -23,6 +23,15 @@ exports.saveLessonNote = scheduling.saveLessonNote;
 exports.myLessonNotes = scheduling.myLessonNotes;
 exports.setLessonAttachments = scheduling.setLessonAttachments;
 exports.cleanupOldLessonFiles = scheduling.cleanupOldLessonFiles;
+exports.setLessonOnline = scheduling.setLessonOnline;
+
+// רשימת המתנה
+const waitlist = require("./waitlist");
+exports.joinWaitlist = waitlist.joinWaitlist;
+exports.leaveWaitlist = waitlist.leaveWaitlist;
+exports.waitlistOnLessonDeleted = waitlist.waitlistOnLessonDeleted;
+exports.waitlistOnLessonMoved = waitlist.waitlistOnLessonMoved;
+exports.waitlistOnRecurringCancelled = waitlist.waitlistOnRecurringCancelled;
 
 const payments = require("./payments");
 exports.adminPayments = payments.adminPayments;
@@ -44,7 +53,7 @@ const CALENDAR_ID = 'ofekiko89@gmail.com';
 // התזכורות שנשלחו נרשמות ב-/SentReminders/{date}, כדי שלא יישלחו פעמיים.
 exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun(async (context) => {
     const db = admin.database();
-    await scheduling.loadRules();
+    const rules = await scheduling.loadRules();
     const now = scheduling.israelNow();
     const tomorrow = scheduling.addDays(now.date, 1);
 
@@ -57,6 +66,11 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
     const alreadySent = sentSnap.val() || {};
     const students = Object.entries(studentsSnap.val() || {});
     const tomorrowLabel = notify.formatDateHe(tomorrow);
+    // בשיעור אונליין - הקישור בסוף התזכורת
+    const linkSuffix = lesson => {
+        const link = lesson.online ? (lesson.link || rules.onlineLink) : "";
+        return link ? ` 💻 הקישור: ${link}` : "";
+    };
 
     const jobs = [
         ...scheduling.lessonsNeedingReminder(now, scheduling.buildDay(now.date, scheduleData), alreadySent).map(lesson => ({
@@ -64,8 +78,8 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
             key: scheduling.reminderKey(lesson),
             title: "תזכורת לשיעור! 📚",
             body: name => lesson.kidId
-                ? `היי ${name}, השיעור של ${lesson.name} ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. נתראה!`
-                : `היי ${name}, השיעור שלנו ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. מחכה לך!`
+                ? `היי ${name}, השיעור של ${lesson.name} ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. נתראה!${linkSuffix(lesson)}`
+                : `היי ${name}, השיעור שלנו ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. מחכה לך!${linkSuffix(lesson)}`
         })),
         ...scheduling.lessonsNeedingDayBeforeReminder(now, scheduling.buildDay(tomorrow, scheduleData), alreadySent).map(lesson => ({
             lesson,
@@ -103,6 +117,21 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
     return null;
 });
 
+/** המיקום באירוע ביומן: הקישור בשיעור אונליין, אחרת הכתובת של התלמיד. */
+async function lessonLocation(record) {
+    if (!record || record.StudentEmail === "Blocked") return undefined;
+    if (record.IsOnline) {
+        // קישור מיוחד לשיעור, אחרת הקישור הקבוע מההגדרות
+        if (record.OnlineLink) return record.OnlineLink;
+        const link = (await admin.database().ref("Settings/Online/Link").once("value")).val();
+        return link || undefined;
+    }
+    return studentAddress(record.StudentEmail);
+}
+
+/** "💻 " לשיעור אונליין (בכותרת האירוע ביומן). */
+const onlineMark = record => (record && record.IsOnline ? "💻 " : "");
+
 /** הכתובת של התלמיד (לשדה "מיקום" באירוע ביומן גוגל, כדי שאפשר יהיה לנווט אליה). */
 async function studentAddress(email) {
     try {
@@ -126,9 +155,9 @@ exports.addLessonToCalendar = regional.database.ref('/Lessons/{lessonId}')
         endMin = endMin % 60;
 
         const event = {
-            summary: `📚 שיעור ${lesson.Subject} עם ${lesson.StudentName}`,
+            summary: `${onlineMark(lesson)}📚 שיעור ${lesson.Subject} עם ${lesson.StudentName}`,
             description: `נקבע דרך אפליקציית OfekTutor.\nהערות: ${lesson.StudentNotes || 'אין'}`,
-            location: lesson.StudentEmail === "Blocked" ? undefined : await studentAddress(lesson.StudentEmail),
+            location: await lessonLocation(lesson),
             start: { dateTime: `${lesson.DateString}T${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
             end: { dateTime: `${lesson.DateString}T${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' }
         };
@@ -171,6 +200,20 @@ exports.updateLessonInCalendar = regional.database.ref('/Lessons/{lessonId}')
                 });
             } catch (e) { console.error(e); }
         }
+
+        // אונליין / פרונטלי: מיקום וכותרת
+        if ((!!before.IsOnline !== !!after.IsOnline || before.OnlineLink !== after.OnlineLink) && after.googleEventId) {
+            try {
+                await calendar.events.patch({
+                    calendarId: CALENDAR_ID,
+                    eventId: after.googleEventId,
+                    requestBody: {
+                        location: (await lessonLocation(after)) || "",
+                        summary: `${onlineMark(after)}📚 שיעור ${after.Subject} עם ${after.StudentName}`
+                    }
+                });
+            } catch (e) { console.error(e); }
+        }
     });
 
 exports.removeLessonFromCalendar = regional.database.ref('/Lessons/{lessonId}')
@@ -193,9 +236,9 @@ exports.addRecurringLessonToCalendar = regional.database.ref('/RecurringLessons/
         endMin = endMin % 60;
 
         const event = {
-            summary: `🔁 שיעור קבוע: ${rLesson.Subject} עם ${rLesson.StudentName}`,
+            summary: `${onlineMark(rLesson)}🔁 שיעור קבוע: ${rLesson.Subject} עם ${rLesson.StudentName}`,
             description: `נקבע דרך אפליקציית OfekTutor.\nהערות קבועות: ${rLesson.StudentNotes || 'אין'}`,
-            location: await studentAddress(rLesson.StudentEmail),
+            location: await lessonLocation(rLesson),
             start: { dateTime: `${rLesson.ValidFromDateString}T${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
             end: { dateTime: `${rLesson.ValidFromDateString}T${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
             recurrence: ['RRULE:FREQ=WEEKLY']
@@ -231,6 +274,18 @@ exports.updateRecurringLessonInCalendar = regional.database.ref('/RecurringLesso
                 }
             } catch (e) { console.error(e); }
         } 
+        else if (!!before.IsOnline !== !!after.IsOnline || before.OnlineLink !== after.OnlineLink) {
+            try {
+                await calendar.events.patch({
+                    calendarId: CALENDAR_ID,
+                    eventId: after.googleEventId,
+                    requestBody: {
+                        location: (await lessonLocation(after)) || "",
+                        summary: `${onlineMark(after)}🔁 שיעור קבוע: ${after.Subject} עם ${after.StudentName}`
+                    }
+                });
+            } catch (e) { console.error(e); }
+        }
         else if (before.StudentNotes !== after.StudentNotes) {
             try {
                 await calendar.events.patch({

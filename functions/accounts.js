@@ -17,7 +17,7 @@ const { HttpsError } = functions.https;
  * מה צריך לשנות במסד כדי למחוק את התלמיד (בלי לגעת בשיעורים שכבר עברו).
  * מחזיר אובייקט עדכון רב-נתיבי ל-db.ref().update(), ומספרים לסיכום.
  */
-function planAccountDeletion(uid, email, now, lessons, recurring, notes = {}, attachments = {}) {
+function planAccountDeletion(uid, email, now, lessons, recurring, notes = {}, attachments = {}, waitlist = {}) {
     const updates = { [`Students/${uid}`]: null };
     let futureLessons = 0;
     let recurringStopped = 0;
@@ -53,6 +53,11 @@ function planAccountDeletion(uid, email, now, lessons, recurring, notes = {}, at
         if (a && scheduling.sameEmail(a.StudentEmail, email)) updates[`LessonAttachments/${key}`] = null;
     }
 
+    // רשימות המתנה
+    for (const [date, entries] of Object.entries(waitlist || {})) {
+        if (entries && entries[uid]) updates[`Waitlist/${date}/${uid}`] = null;
+    }
+
     return { updates, futureLessons, recurringStopped };
 }
 
@@ -64,16 +69,17 @@ exports.deleteMyAccount = regional.https.onCall(async (data, context) => {
 
     const db = admin.database();
     const now = scheduling.israelNow();
-    const [studentSnap, lessonsSnap, recurringSnap, notesSnap, attachSnap] = await Promise.all([
+    const [studentSnap, lessonsSnap, recurringSnap, notesSnap, attachSnap, waitlistSnap] = await Promise.all([
         db.ref(`Students/${uid}`).once("value"),
         db.ref("Lessons").orderByChild("DateString").startAt(now.date).once("value"),
         db.ref("RecurringLessons").once("value"),
         db.ref("LessonNotes").orderByChild("StudentEmail").equalTo(email).once("value"),
-        db.ref("LessonAttachments").orderByChild("StudentEmail").equalTo(email).once("value")
+        db.ref("LessonAttachments").orderByChild("StudentEmail").equalTo(email).once("value"),
+        db.ref("Waitlist").orderByKey().startAt(now.date).once("value")
     ]);
     const student = studentSnap.val() || {};
 
-    const plan = planAccountDeletion(uid, email, now, lessonsSnap.val(), recurringSnap.val(), notesSnap.val(), attachSnap.val());
+    const plan = planAccountDeletion(uid, email, now, lessonsSnap.val(), recurringSnap.val(), notesSnap.val(), attachSnap.val(), waitlistSnap.val());
     await db.ref().update(plan.updates);
     // הקבצים שצורפו לסיכומים שנמחקו
     await Promise.all(Object.keys(plan.updates)

@@ -78,10 +78,30 @@ let rulesLoadedAt = 0;
  */
 async function loadRules(fresh = false) {
     if (!fresh && Date.now() - rulesLoadedAt < RULES_CACHE_MS) return RULES;
-    const saved = (await admin.database().ref("Settings/Rules").once("value")).val();
+    const [saved, link] = await Promise.all([
+        admin.database().ref("Settings/Rules").once("value").then(snap => snap.val()),
+        admin.database().ref("Settings/Online/Link").once("value").then(snap => snap.val())
+    ]);
     Object.assign(RULES, mergeRules(saved));
+    // הקישור הקבוע לשיעורים אונליין (זום / מיט). בלי קישור - אין אפשרות לקבוע שיעור אונליין.
+    RULES.onlineLink = isValidLink(normalizeLink(link)) ? normalizeLink(link) : "";
     rulesLoadedAt = Date.now();
     return RULES;
+}
+
+/** גוגל מיט נותן קישור בלי https:// (meet.google.com/abc-defg-hij) - מוסיפים אותו; http הופך ל-https. */
+function normalizeLink(link) {
+    if (typeof link !== "string") return "";
+    let s = link.trim();
+    if (!s) return "";
+    if (/^http:\/\//i.test(s)) s = "https://" + s.slice(7);
+    else if (!/^https:\/\//i.test(s)) s = "https://" + s;
+    return s;
+}
+
+/** קישור לשיעור אונליין: https בלבד, לא ארוך מדי. */
+function isValidLink(link) {
+    return typeof link === "string" && /^https:\/\/[^\s]+$/.test(link.trim()) && link.trim().length <= 500;
 }
 
 /** החוקים שהאפליקציה צריכה כדי לצייר את היומן (מגיעים עם getSchedule). */
@@ -89,7 +109,7 @@ function publicRules() {
     const { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes,
         noteRetentionMonths, attachmentRetentionMonths } = RULES;
     return { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes,
-        noteRetentionMonths, attachmentRetentionMonths };
+        noteRetentionMonths, attachmentRetentionMonths, onlineEnabled: !!RULES.onlineLink };
 }
 
 // ---------------- עזרי תאריך/שעה ----------------
@@ -177,7 +197,8 @@ function buildDay(dateStr, data) {
             id, kind: blocked ? "block" : "lesson",
             start: l.StartTimeString, durationMinutes: Number(l.DurationMinutes) || 0,
             email: blocked ? null : l.StudentEmail, name: l.StudentName, kidId: blocked ? null : (l.KidId || null),
-            subject: l.Subject, notes: l.StudentNotes || ""
+            subject: l.Subject, notes: l.StudentNotes || "",
+            online: !!l.IsOnline, link: l.OnlineLink || ""
         });
     }
 
@@ -198,7 +219,8 @@ function buildDay(dateStr, data) {
         items.push({
             id, kind: "recurring", start: r.StartTime, durationMinutes: Number(r.DurationMinutes) || 0,
             email: r.StudentEmail, name: r.StudentName, kidId: r.KidId || null,
-            subject: r.Subject, notes: r.StudentNotes || ""
+            subject: r.Subject, notes: r.StudentNotes || "",
+            online: !!r.IsOnline, link: r.OnlineLink || ""
         });
     }
 
@@ -218,6 +240,10 @@ function toStudentEntry(dateStr, item, viewerEmail) {
     if (mine) {
         entry.Subject = item.subject || "";
         entry.StudentNotes = item.notes || "";
+        if (item.online) {
+            entry.IsOnline = true;
+            entry.OnlineLink = item.link || RULES.onlineLink || "";
+        }
         if (item.kidId) {
             // חשבון משפחתי: לאיזה ילד השיעור
             entry.KidId = item.kidId;
@@ -255,6 +281,10 @@ function toAdminEntry(dateStr, item, students) {
         entry.StudentName = (learner && learner.FullName) || item.name || item.email || "";
         entry.Subject = item.subject || "";
         entry.StudentNotes = item.notes || "";
+        if (item.online) {
+            entry.IsOnline = true;
+            entry.OnlineLink = item.link || RULES.onlineLink || "";
+        }
         if (item.kidId) {
             entry.KidId = item.kidId;
             entry.ParentName = (student && student.FullName) || "";
@@ -317,7 +347,7 @@ function requireAuth(context) {
 // קלט: { from: "YYYY-MM-DD", to: "YYYY-MM-DD", includeHistory?: bool }
 // פלט: { today, nowMinutes, days: { "YYYY-MM-DD": [entries] }, history?: [entries] }
 exports.getSchedule = regional.https.onCall(async (data, context) => {
-    const { email } = requireAuth(context);
+    const { uid, email } = requireAuth(context);
     await loadRules(isAdminEmail(email));
     const from = data && data.from;
     const to = data && data.to;
@@ -332,10 +362,11 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
 
     const now = israelNow();
     const isAdmin = isAdminEmail(email);
-    const [scheduleData, students, attachments] = await Promise.all([
+    const [scheduleData, students, attachments, waitlist] = await Promise.all([
         loadScheduleData(from, to),
         isAdmin ? loadStudentsByEmail() : Promise.resolve(null),
-        loadAttachments(from, to)
+        loadAttachments(from, to),
+        admin.database().ref("Waitlist").orderByKey().startAt(from).endAt(to).once("value").then(snap => snap.val() || {})
     ]);
 
     const days = {};
@@ -351,6 +382,16 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
     }
 
     const result = { today: now.date, nowMinutes: now.minutes, cancelMinHours: RULES.cancelMinHours, rules: publicRules(), days };
+
+    // רשימת ההמתנה: המורה רואה מי מחכה לכל יום; תלמיד - לאילו ימים הוא נרשם
+    if (isAdmin) {
+        result.waitlistByDate = {};
+        for (const [date, entries] of Object.entries(waitlist)) {
+            result.waitlistByDate[date] = Object.values(entries || {}).map(w => w.Name || w.Email);
+        }
+    } else {
+        result.waitlistDates = Object.keys(waitlist).filter(date => waitlist[date] && waitlist[date][uid]);
+    }
 
     if (data.includeHistory) {
         // 10 השיעורים הרגילים האחרונים של התלמיד שכבר עברו
@@ -454,8 +495,12 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
         subject: data && data.subject,
         notes: (data && typeof data.notes === "string") ? data.notes : "",
         kidId: data && data.kidId,
+        online: !!(data && data.online),
         dryRun: !!(data && data.dryRun)
     };
+    if (req.online && !RULES.onlineLink) {
+        throw new HttpsError("failed-precondition", "שיעורים אונליין לא זמינים כרגע.");
+    }
 
     if (!DATE_RE.test(req.date || "") || !TIME_RE.test(req.start || "")) {
         throw new HttpsError("invalid-argument", "תאריך או שעה לא תקינים.");
@@ -497,13 +542,14 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
             ...(learner.kidId ? { KidId: learner.kidId } : {}),
             Subject: req.subject,
             StudentNotes: req.notes,
+            ...(req.online ? { IsOnline: true } : {}), // הקישור תמיד מההגדרות (Settings/Online/Link)
             IsRecurring: false
         });
 
         // מייל התראה למורה (נשלח ע"י sendQueuedEmail)
         await notify.queueEmail({
             subject: `שיעור חדש נקבע: ${studentName}`,
-            body: `התלמיד/ה ${studentName} קבע/ה שיעור ב${req.subject} לתאריך ${req.date} ב-${req.start} למשך ${req.duration} דקות.\nהערות: ${req.notes || "אין"}`
+            body: `התלמיד/ה ${studentName} קבע/ה שיעור${req.online ? " אונליין 💻" : ""} ב${req.subject} לתאריך ${req.date} ב-${req.start} למשך ${req.duration} דקות.\nהערות: ${req.notes || "אין"}`
         });
 
         return { ok: true, id: lessonRef.key };
@@ -515,6 +561,7 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
         emailSubject: `השיעור נקבע: ${when} בשעה ${req.start}`,
         emailBody: name => notify.studentEmail(name, [
             `${notify.whose(learner.kidId && learner.name)} ב${req.subject} נקבע ל${when} בשעה ${req.start} (${req.duration} דקות).`,
+            ...(req.online ? ["", `השיעור אונליין. הקישור לשיעור: ${RULES.onlineLink}`] : []),
             "",
             `אפשר לבטל דרך האפליקציה עד ${RULES.cancelMinHours} שעות לפני תחילת השיעור.`,
             "נתראה!"
@@ -905,6 +952,7 @@ function planMove(item, req, newLessonKey, cancelKey) {
             ...(item.kidId ? { KidId: item.kidId } : {}),
             Subject: item.subject || "",
             StudentNotes: item.notes || "",
+            ...(item.online ? { IsOnline: true, ...(item.link ? { OnlineLink: item.link } : {}) } : {}),
             IsRecurring: false
         }
     };
@@ -1003,6 +1051,84 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
     }
 
     return { ok: true, id: newId };
+});
+
+// ==========================================
+// setLessonOnline - שיעור אונליין / פרונטלי
+// ==========================================
+// מורה: כל שיעור שעוד לא התחיל; בשיעור קבוע - כל הסדרה. אפשר קישור מיוחד לשיעור (נשמר בשיעור);
+// בלי קישור מיוחד השיעור משתמש תמיד בקישור הקבוע מההגדרות, כך ששינוי שם חל על כל השיעורים.
+// תלמיד: רק שיעור רגיל שלו שעוד לא התחיל, ורק עם הקישור הקבוע. הצד השני מקבל הודעה.
+//
+// קלט: { date, kind: "lesson" | "recurring", id, online: bool, link? }
+
+/**
+ * השינוי במסד (null = מחיקת השדה). נשמר רק קישור מיוחד לשיעור;
+ * בלעדיו השיעור משתמש תמיד בקישור הקבוע מההגדרות (גם אם המורה משנה אותו אחר כך).
+ */
+function planOnline(item, online, customLink) {
+    const base = item.kind === "lesson" ? `Lessons/${item.id}` : `RecurringLessons/${item.id}`;
+    return {
+        [`${base}/IsOnline`]: online ? true : null,
+        [`${base}/OnlineLink`]: online && customLink ? customLink : null
+    };
+}
+
+exports.setLessonOnline = regional.https.onCall(async (data, context) => {
+    const { uid, email } = requireAuth(context);
+    await loadRules();
+    const date = data && data.date;
+    const kind = data && data.kind;
+    const id = data && data.id;
+    const online = !!(data && data.online);
+    if (!DATE_RE.test(date || "") || (kind !== "lesson" && kind !== "recurring") || typeof id !== "string" || !id || id.includes("/")) {
+        throw new HttpsError("invalid-argument", "בקשה לא תקינה.");
+    }
+
+    const byTeacher = isAdminEmail(email);
+    if (!byTeacher && kind !== "lesson") {
+        throw new HttpsError("permission-denied", "שיעור קבוע אפשר להעביר לאונליין רק דרך אופק.");
+    }
+    let link = "";
+    let custom = "";
+    if (online) {
+        custom = byTeacher && data ? normalizeLink(data.link) : "";
+        if (custom && !isValidLink(custom)) throw new HttpsError("invalid-argument", "הקישור לא תקין.");
+        link = custom || RULES.onlineLink;
+        if (!link) throw new HttpsError("failed-precondition", byTeacher ? "אין קישור לשיעור. הגדר קישור קבוע בהגדרות או כתוב קישור." : "שיעורים אונליין לא זמינים כרגע.");
+    }
+
+    const item = buildDay(date, await loadScheduleData(date, date))
+        .find(i => i.kind === kind && i.id === id && (byTeacher || sameEmail(i.email, email)));
+    if (!item) throw new HttpsError("not-found", "השיעור לא נמצא.");
+    if (minutesUntilLesson(date, item.start, israelNow()) <= 0 && kind === "lesson") {
+        throw new HttpsError("failed-precondition", "השיעור כבר התחיל.");
+    }
+
+    await admin.database().ref().update(planOnline(item, online, custom));
+
+    const when = `${notify.formatDateHe(date)} בשעה ${item.start}`;
+    const kidName = item.kidId ? item.name : null;
+    const what = kind === "recurring" ? notify.whose(kidName, true) : `${notify.whose(kidName)} ב${when}`;
+    if (byTeacher) {
+        await notify.notifyStudent(item.email, {
+            pushTitle: online ? "השיעור יהיה אונליין 💻" : "השיעור יהיה פרונטלי 🏠",
+            pushBody: name => `היי ${name}, ${what} ${online ? "יתקיים אונליין. הקישור נמצא באפליקציה." : "יתקיים פרונטלית, כרגיל."}`,
+            emailSubject: online ? `${what} יתקיים אונליין` : `${what} יתקיים פרונטלית`,
+            emailBody: name => notify.studentEmail(name, online
+                ? [`${what} יתקיים אונליין.`, "", `הקישור לשיעור: ${link}`]
+                : [`${what} יתקיים פרונטלית, כרגיל.`])
+        });
+    } else {
+        const student = (await admin.database().ref(`Students/${uid}`).once("value")).val();
+        const name = displayName({ kidId: item.kidId, name: kidName || (student && student.FullName) }, student, email);
+        await notify.queueEmail({
+            subject: `${online ? "💻 שיעור עבר לאונליין" : "🏠 שיעור חזר לפרונטלי"}: ${name}`,
+            body: `${name} ${online ? "העביר/ה לאונליין" : "החזיר/ה לפרונטלי"} את השיעור ב-${date} בשעה ${item.start}.`
+        });
+    }
+
+    return { ok: true, link };
 });
 
 // ==========================================
@@ -1360,6 +1486,12 @@ exports.cleanupOldLessonFiles = regional.pubsub.schedule("every day 03:30").time
         await db.ref(`LessonAttachments/${key}`).remove();
     }
 
+    // רשימות המתנה לימים שעברו
+    const oldWaitlist = await db.ref("Waitlist").orderByKey().endAt(addDays(today, -1)).once("value");
+    const waitlistCleanup = {};
+    Object.keys(oldWaitlist.val() || {}).forEach(date => { waitlistCleanup[date] = null; });
+    if (Object.keys(waitlistCleanup).length) await db.ref("Waitlist").update(waitlistCleanup);
+
     console.log(`cleanup: ${oldNotes.length} notes before ${notesCutoff}, ${oldAttachments.length} attachments before ${attachCutoff}`);
     return null;
 });
@@ -1428,7 +1560,7 @@ exports._internal = {
     buildDay, validateBooking, validateAdminCreate, validateCancel, minutesUntilLesson, toAdminEntry, toStudentEntry, resolveLearner,
     lessonsNeedingReminder, lessonsNeedingDayBeforeReminder, reminderKey, dayBeforeKey,
     toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES, mergeRules, DEFAULT_RULES,
-    validateMove, planMove, buildLessonNote, toStudentNotes, lessonNoteKey, validateNoteFiles, lessonFilesPrefix, validateStudentFiles, attachmentsForEntry, filesOf, retentionCutoff
+    validateMove, planMove, buildLessonNote, toStudentNotes, lessonNoteKey, validateNoteFiles, lessonFilesPrefix, validateStudentFiles, attachmentsForEntry, filesOf, retentionCutoff, planOnline, isValidLink, normalizeLink, publicRules
 };
 exports.studentFilesPrefix = studentFilesPrefix;
 exports.deleteStoragePaths = deleteStoragePaths;

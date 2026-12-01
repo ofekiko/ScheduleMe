@@ -34,6 +34,9 @@ public partial class StudentCalendarPage : ContentPage
     // מצב העברת שיעור: השיעור שמעבירים (null = מצב רגיל). בזמן הזה כל משבצת פנויה היא "העבר לכאן".
     private ScheduleEntry? _moving;
 
+    // הימים שהתלמיד ברשימת ההמתנה שלהם ("הודע לי אם יתפנה מקום")
+    private readonly HashSet<string> _waitlistDates = new();
+
     public StudentCalendarPage(string studentName, string studentEmail)
     {
         InitializeComponent();
@@ -101,7 +104,9 @@ public partial class StudentCalendarPage : ContentPage
         foreach (var (dateStr, entries) in result.Days)
         {
             _days[dateStr] = entries;
+            _waitlistDates.Remove(dateStr);
         }
+        foreach (var date in result.WaitlistDates ?? new List<string>()) _waitlistDates.Add(date);
         for (DateTime week = from; week <= to; week = week.AddDays(7))
         {
             _loadedWeeks.Add(week);
@@ -249,6 +254,25 @@ public partial class StudentCalendarPage : ContentPage
         DateTime today = IsraelTime.Today;
         TimeSpan nowTime = IsraelTime.Now.TimeOfDay;
 
+        if (_waitlistDates.Contains(_currentSelectedDate.ToString("yyyy-MM-dd")))
+        {
+            var waitBanner = new Frame
+            {
+                CornerRadius = 10, HasShadow = false, Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 8),
+                BackgroundColor = Color.FromArgb("#FEF3C7"), BorderColor = Color.FromArgb("#F59E0B"),
+                Content = new Label
+                {
+                    Text = "🔔 את/ה ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)",
+                    FontSize = 14, TextColor = Color.FromArgb("#92400E")
+                }
+            };
+            var leaveTap = new TapGestureRecognizer();
+            DateTime waitDate = _currentSelectedDate.Date;
+            leaveTap.Tapped += async (s, e) => await LeaveWaitlist(waitDate);
+            waitBanner.GestureRecognizers.Add(leaveTap);
+            TimeSlotsLayout.Children.Add(waitBanner);
+        }
+
         while (startTime <= endTime)
         {
             string currentSlotTimeStr = startTime.ToString(@"hh\:mm");
@@ -270,7 +294,7 @@ public partial class StudentCalendarPage : ContentPage
             {
                 if (currentLesson.IsMine)
                 {
-                    string prefix = LessonTitle(currentLesson);
+                    string prefix = (currentLesson.IsOnline ? "💻 " : "") + LessonTitle(currentLesson);
                     slotFrame.BackgroundColor = Color.FromArgb("#E0E7FF");
                     slotFrame.BorderColor = Color.FromArgb("#818CF8");
                     string clip = currentLesson.FileCount > 0 ? $"  📎{currentLesson.FileCount}" : "";
@@ -286,7 +310,7 @@ public partial class StudentCalendarPage : ContentPage
                     slotFrame.BorderColor = Color.FromArgb("#E5E7EB");
                     slotFrame.Content = new Label { Text = "🔒 תפוס / לא זמין", TextColor = Color.FromArgb("#9CA3AF"), VerticalOptions = LayoutOptions.Center };
 
-                    tapGesture.Tapped += async (s, e) => await Popups.ShowAlert("תפוס", "המשבצת הזו כבר תפוסה או לא זמינה.", "הבנתי");
+                    tapGesture.Tapped += async (s, e) => await OnBusySlotTapped();
                     slotFrame.GestureRecognizers.Add(tapGesture);
                 }
 
@@ -380,6 +404,16 @@ public partial class StudentCalendarPage : ContentPage
         string? subjectAction = await Popups.ShowActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
         if (string.IsNullOrEmpty(subjectAction)) return;
 
+        bool online = false;
+        if (ScheduleRules.Current.OnlineEnabled)
+        {
+            const string atHome = "🏠 פרונטלי (אופק מגיע אליך)";
+            const string remote = "💻 אונליין (בזום / מיט)";
+            string? where = await Popups.ShowActionSheet("איפה השיעור?", "ביטול", null, atHome, remote);
+            if (string.IsNullOrEmpty(where)) return;
+            online = where == remote;
+        }
+
         string? unavailableReason = await availabilityCheck;
         if (unavailableReason != null)
         {
@@ -392,7 +426,7 @@ public partial class StudentCalendarPage : ContentPage
         string? newLessonId;
         try
         {
-            newLessonId = await CloudFunctions.BookLesson(targetDate, slotTimeStr, duration, subjectAction, notes ?? "", kidId);
+            newLessonId = await CloudFunctions.BookLesson(targetDate, slotTimeStr, duration, subjectAction, notes ?? "", kidId, online: online);
             AppLog.Info($"Lesson booked: {targetDateStr} {slotTimeStr} for {_studentEmail}");
         }
         catch (CloudFunctionException ex)
@@ -450,6 +484,14 @@ public partial class StudentCalendarPage : ContentPage
         if (_currentSelectedDate.Date < today ||
             (_currentSelectedDate.Date == today && lessonTime < IsraelTime.Now.TimeOfDay))
         {
+            bool happeningNow = lesson.IsOnline && !string.IsNullOrEmpty(lesson.OnlineLink) && _currentSelectedDate.Date == today &&
+                                lessonTime.Add(TimeSpan.FromMinutes(lesson.DurationMinutes)) > IsraelTime.Now.TimeOfDay;
+            if (happeningNow)
+            {
+                if (await Popups.ShowConfirm("השיעור מתקיים עכשיו", "להצטרף לשיעור אונליין?", "💻 הצטרף", "סגור"))
+                    await OpenLink(lesson.OnlineLink!);
+                return;
+            }
             await Popups.ShowAlert("שיעור שהסתיים", "השיעור הזה כבר עבר ולכן אי אפשר לערוך או לבטל אותו.", "הבנתי");
             return;
         }
@@ -458,13 +500,21 @@ public partial class StudentCalendarPage : ContentPage
         string cancelActionText = lesson.IsRecurring ? "❌ בטל שיעור רק לשבוע זה" : "❌ בטל שיעור";
 
         string filesAction = lesson.FileCount > 0 ? $"📎 קבצים לשיעור ({lesson.FileCount})" : "📎 צרף קובץ לשיעור";
-        string? action = await Popups.ShowActionSheet(actionTitle, "סגור", null, MoveAction, cancelActionText, "📝 הוסף/ערוך הערה למורה", filesAction, "ℹ️ צפה בפרטים מלאים");
+        var actions = new List<string>();
+        if (lesson.IsOnline && !string.IsNullOrEmpty(lesson.OnlineLink)) actions.Add(JoinAction);
+        actions.AddRange(new[] { MoveAction, cancelActionText, "📝 הוסף/ערוך הערה למורה", filesAction });
+        // שיעור רגיל אפשר להעביר לאונליין ובחזרה (שיעור קבוע - רק דרך אופק)
+        if (!lesson.IsRecurring && lesson.IsOnline) actions.Add(ToHomeAction);
+        else if (!lesson.IsRecurring && ScheduleRules.Current.OnlineEnabled) actions.Add(ToOnlineAction);
+        actions.Add("ℹ️ צפה בפרטים מלאים");
+        string? action = await Popups.ShowActionSheet(actionTitle, "סגור", null, actions.ToArray());
 
         if (action == "ℹ️ צפה בפרטים מלאים")
         {
             string notesText = string.IsNullOrWhiteSpace(lesson.StudentNotes) ? "אין הערות" : lesson.StudentNotes;
             string recurringText = lesson.IsRecurring ? "\n* זהו שיעור קבוע שחוזר כל שבוע." : "";
             string kidLine = lesson.KidId != null ? $"תלמיד/ה: {lesson.StudentName}\n" : "";
+            kidLine += lesson.IsOnline ? $"מיקום: 💻 אונליין\n{lesson.OnlineLink}\n" : "מיקום: 🏠 פרונטלי\n";
             await Popups.ShowAlert("פרטי השיעור", $"{kidLine}נושא: {lesson.Subject}\nשעת התחלה: {lesson.StartTimeString}\nמשך: {lesson.DurationMinutes} דקות\nהערות: {notesText}{recurringText}", "סגור");
         }
         else if (action == cancelActionText)
@@ -481,6 +531,14 @@ public partial class StudentCalendarPage : ContentPage
         {
             await HandleAddEditNote(lesson);
         }
+        else if (action == JoinAction)
+        {
+            await OpenLink(lesson.OnlineLink!);
+        }
+        else if (action == ToOnlineAction || action == ToHomeAction)
+        {
+            await SwitchOnline(lesson, action == ToOnlineAction);
+        }
         else if (action == filesAction)
         {
             await Navigation.PushAsync(new LessonAttachmentsPage(lesson, editable: true, $"{LessonTitle(lesson, withIcon: false)} · {lesson.Subject}"));
@@ -494,6 +552,97 @@ public partial class StudentCalendarPage : ContentPage
                 return;
             }
             StartMove(lesson);
+        }
+    }
+
+    // ==========================================
+    // שיעור אונליין
+    // ==========================================
+
+    private const string JoinAction = "💻 הצטרף לשיעור אונליין";
+    private const string ToOnlineAction = "💻 העבר לשיעור אונליין";
+    private const string ToHomeAction = "🏠 העבר לשיעור פרונטלי";
+
+    private async Task OpenLink(string link)
+    {
+        try
+        {
+            await Launcher.OpenAsync(new Uri(link));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("OpenLink", ex);
+            await Popups.ShowAlert("שגיאה", $"לא הצלחנו לפתוח את הקישור:\n{link}", "סגור");
+        }
+    }
+
+    private async Task SwitchOnline(ScheduleEntry lesson, bool online)
+    {
+        string question = online
+            ? "להעביר את השיעור לאונליין? אופק יקבל הודעה, והקישור יופיע כאן בשיעור."
+            : "להחזיר את השיעור לפרונטלי (אופק מגיע אליך)? אופק יקבל הודעה.";
+        if (!await Popups.ShowConfirm(online ? "שיעור אונליין" : "שיעור פרונטלי", question, "כן", "לא")) return;
+        try
+        {
+            await CloudFunctions.SetLessonOnline(lesson, online);
+        }
+        catch (CloudFunctionException ex)
+        {
+            await Popups.ShowAlert("לא בוצע", ex.Message, "סגור");
+            return;
+        }
+        await ReloadSchedule();
+    }
+
+    // ==========================================
+    // רשימת המתנה: לחיצה על משבצת תפוסה -> "הודע לי אם יתפנה מקום ביום הזה"
+    // ==========================================
+
+    private async Task OnBusySlotTapped()
+    {
+        DateTime date = _currentSelectedDate.Date;
+        var rules = ScheduleRules.Current;
+        bool canWait = date >= IsraelTime.Today && date <= IsraelTime.Today.AddDays(rules.MaxDaysAhead) && _moving == null;
+        if (!canWait)
+        {
+            await Popups.ShowAlert("תפוס", "המשבצת הזו כבר תפוסה או לא זמינה.", "הבנתי");
+            return;
+        }
+        if (_waitlistDates.Contains(date.ToString("yyyy-MM-dd")))
+        {
+            await Popups.ShowAlert("תפוס", "המשבצת תפוסה. את/ה כבר ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום.", "הבנתי");
+            return;
+        }
+
+        if (!await Popups.ShowConfirm("תפוס",
+                $"המשבצת הזו תפוסה.\nרוצה שנודיע לך אם יתפנה מקום ב-{date:dd/MM}?\n(ההודעה נשלחת לכל מי שברשימה - מי שקובע ראשון מקבל את המקום)",
+                "🔔 הודיעו לי", "לא תודה"))
+            return;
+        try
+        {
+            await CloudFunctions.JoinWaitlist(date);
+            _waitlistDates.Add(date.ToString("yyyy-MM-dd"));
+            GenerateTimeSlots();
+            await Popups.ShowAlert("נרשמת", "נשלח לך התראה ומייל אם יתפנה מקום ביום הזה.", "מעולה");
+        }
+        catch (CloudFunctionException ex)
+        {
+            await Popups.ShowAlert("לא נרשמת", ex.Message, "סגור");
+        }
+    }
+
+    private async Task LeaveWaitlist(DateTime date)
+    {
+        if (!await Popups.ShowConfirm("רשימת המתנה", $"להסיר אותך מרשימת ההמתנה ל-{date:dd/MM}?", "כן, הסר", "לא")) return;
+        try
+        {
+            await CloudFunctions.LeaveWaitlist(date);
+            _waitlistDates.Remove(date.ToString("yyyy-MM-dd"));
+            GenerateTimeSlots();
+        }
+        catch (CloudFunctionException ex)
+        {
+            await Popups.ShowAlert("שגיאה", ex.Message, "סגור");
         }
     }
 
@@ -731,7 +880,7 @@ public partial class StudentCalendarPage : ContentPage
     }
 
     private static string FormatLesson(ScheduleEntry l) =>
-        $"• {DateTime.Parse(l.DateString):dd/MM/yyyy} ב-{l.StartTimeString} ({(l.KidId != null ? l.StudentName + " - " : "")}{(l.IsRecurring ? "קבוע - " : "")}{l.Subject})";
+        $"• {DateTime.Parse(l.DateString):dd/MM/yyyy} ב-{l.StartTimeString} ({(l.KidId != null ? l.StudentName + " - " : "")}{(l.IsRecurring ? "קבוע - " : "")}{(l.IsOnline ? "💻 אונליין - " : "")}{l.Subject})";
 
     private async Task ShowFutureLessons()
     {

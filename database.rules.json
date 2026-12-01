@@ -89,6 +89,12 @@
       ".indexOn": ["StudentEmail"]
     },
 
+    "Waitlist": {
+      // רשימת המתנה לימים: המורה קורא; נכתבת רק דרך joinWaitlist / leaveWaitlist
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".write": false
+    },
+
     "EmailQueue": {
       // אף אחד לא קורא מכאן (רק פונקציית הענן, שעוקפת את החוקים)
       ".read": false,

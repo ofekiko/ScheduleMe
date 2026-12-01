@@ -26,6 +26,13 @@ public class SettingsPage : ContentPage
     private readonly Entry _price120 = Number("מחיר לשעתיים (ריק = פי 2)");
     private readonly Picker _noteMonths = new() { Title = "חודשים", ItemsSource = NoteMonthsOptions };
     private readonly Picker _attachmentMonths = new() { Title = "חודשים", ItemsSource = AttachmentMonthsOptions };
+    private readonly Entry _onlineLink = new()
+    {
+        Placeholder = "https://meet.google.com/... או https://zoom.us/j/...",
+        Keyboard = Keyboard.Url,
+        TextColor = Color.FromArgb("#333333"),
+        PlaceholderColor = Color.FromArgb("#9CA3AF")
+    };
     private readonly DatePicker _startDate = new() { Format = "dd/MM/yyyy", TextColor = Color.FromArgb("#333333") };
 
     public SettingsPage()
@@ -55,6 +62,10 @@ public class SettingsPage : ContentPage
                 Field("מחיר לשיעור של שעתיים (₪)", _price120),
                 Field("לעקוב אחרי תשלומים מתאריך", _startDate,
                       "שיעורים לפני התאריך הזה לא ייחשבו כחוב."),
+
+                Header("💻 שיעורים אונליין"),
+                Field("הקישור הקבוע לשיעורים אונליין (זום / מיט)", _onlineLink,
+                      "כשיש קישור, תלמידים יכולים לבחור שיעור אונליין. ריק = רק שיעורים פרונטליים."),
 
                 Header("🗂️ שמירת סיכומים וקבצים"),
                 Field("למחוק סיכומי שיעור (וקבצים שלהם) אחרי כמה חודשים", _noteMonths,
@@ -129,6 +140,8 @@ public class SettingsPage : ContentPage
 
         try
         {
+            var online = await FirebaseService.Db.Child("Settings").Child("Online").OnceSingleAsync<Dictionary<string, string>>();
+            _onlineLink.Text = online != null && online.TryGetValue("Link", out var savedLink) ? savedLink : "";
             var prices = await FirebaseService.Db.Child("Settings").Child("Payments").OnceSingleAsync<PaymentSettings>();
             if (prices != null)
             {
@@ -151,6 +164,19 @@ public class SettingsPage : ContentPage
     /// <summary>הערך ברשימה, או הקרוב אליו (אם נשמר ערך שלא ברשימה).</summary>
     private static string Pick(string[] options, int value) =>
         options.OrderBy(o => Math.Abs(int.Parse(o) - value)).First();
+
+    /// <summary>
+    /// גוגל מיט נותן קישור בלי https:// (למשל meet.google.com/abc-defg-hij) - מוסיפים אותו.
+    /// http:// הופך ל-https://.
+    /// </summary>
+    public static string NormalizeLink(string? text)
+    {
+        string link = (text ?? "").Trim();
+        if (link.Length == 0) return "";
+        if (link.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) link = "https://" + link[7..];
+        else if (!link.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) link = "https://" + link;
+        return link;
+    }
 
     private static bool TryInt(Entry entry, int min, int max, out int value) =>
         int.TryParse(entry.Text?.Trim(), out value) && value >= min && value <= max;
@@ -175,6 +201,12 @@ public class SettingsPage : ContentPage
             error = "המחיר לשעה לא תקין.";
         if (error == null && !string.IsNullOrWhiteSpace(_price120.Text) && (!decimal.TryParse(_price120.Text, out price120) || price120 < 0))
             error = "המחיר לשעתיים לא תקין.";
+
+        string onlineLink = NormalizeLink(_onlineLink.Text);
+        if (error == null && onlineLink.Length > 0 &&
+            (!onlineLink.StartsWith("https://") || onlineLink.Contains(' ') || !onlineLink.Contains('.') || onlineLink.Length > 500))
+            error = "הקישור לשיעורים אונליין לא תקין. העתק אותו מגוגל מיט (למשל meet.google.com/abc-defg-hij).";
+        _onlineLink.Text = onlineLink;
 
         if (error != null)
         {
@@ -218,6 +250,12 @@ public class SettingsPage : ContentPage
                 ["price120"] = price120,
                 ["startDate"] = (_startDate.Date ?? IsraelTime.Today).ToString("yyyy-MM-dd")
             });
+
+            // אובייקט ולא מחרוזת בודדת (השרת קורא Settings/Online/Link)
+            var linkNode = FirebaseService.Db.Child("Settings").Child("Online");
+            if (onlineLink.Length > 0) await linkNode.PutAsync(new Dictionary<string, string> { ["Link"] = onlineLink });
+            else await linkNode.DeleteAsync();
+            rules.OnlineEnabled = onlineLink.Length > 0;
 
             ScheduleRules.Current = rules;
             await _popups.ShowAlert("נשמר", "ההגדרות נשמרו. אצל התלמידים השינוי ייכנס לתוקף תוך דקה.", "סגור");
