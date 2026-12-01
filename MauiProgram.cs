@@ -12,6 +12,9 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        AppLog.HookGlobalHandlers();
+        AppLog.Info("App starting");
+
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()

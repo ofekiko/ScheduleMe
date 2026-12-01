@@ -11,8 +11,6 @@ namespace OfekTutor;
 
 public partial class RegisterPage : ContentPage
 {
-    private string webApiKey = "AIzaSyB_c3dOn0-Vx8r66F12z7bNRYmMiUs41Dg"; 
-
     // ==========================================
     // מנוע החלונות המעוצבים (Popups Engine)
     // ==========================================
@@ -95,31 +93,23 @@ public partial class RegisterPage : ContentPage
 
         try
         {
-            var config = new FirebaseAuthConfig
-            {
-                ApiKey = webApiKey,
-                AuthDomain = "ofeks-app.firebaseapp.com", 
-                Providers = new FirebaseAuthProvider[] { new EmailProvider() }
-            };
-            
-            var client = new FirebaseAuthClient(config);
-            var userCredential = await client.CreateUserWithEmailAndPasswordAsync(email, password);
-            string userId = userCredential.User.Info.Uid; 
-            
+            email = email.Trim();
+            var userCredential = await FirebaseService.Auth.CreateUserWithEmailAndPasswordAsync(email, password);
+            string userId = userCredential.User.Uid;
+
             var studentData = new
             {
                 FullName = name,
                 Phone = cleanPhone,
-                Email = email,
+                // פיירבייס שומר אימיילים באותיות קטנות; שומרים גם כאן כך כדי שההשוואות יתאימו.
+                Email = email.ToLowerInvariant(),
                 Address = address, 
                 Grade = grade,
                 Units = units,
                 RegistrationDate = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
             };
 
-            var firebaseClient = new FirebaseClient("https://ofeks-app-default-rtdb.europe-west1.firebasedatabase.app/");
-            
-            await firebaseClient
+            await FirebaseService.Db
                 .Child("Students")
                 .Child(userId)
                 .PutAsync(studentData);

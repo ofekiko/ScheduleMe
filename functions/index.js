@@ -1,8 +1,11 @@
 const functions = require("firebase-functions/v1");
 const admin = require("firebase-admin");
 const { google } = require("googleapis");
+const nodemailer = require("nodemailer");
 
 admin.initializeApp();
+
+const TEACHER_EMAIL = 'ofekiko89@gmail.com';
 
 const auth = new google.auth.GoogleAuth({
     scopes: ['https://www.googleapis.com/auth/calendar']
@@ -213,8 +216,37 @@ exports.removeRecurringLessonFromCalendar = functions.database.ref('/RecurringLe
     });
 
 // ==========================================
-// פונקציה 4: ביטול נקודתי של שבוע בודד
+// פונקציה 5: שליחת מייל התראה למורה
 // ==========================================
+// האפליקציה כותבת בקשה ל-/EmailQueue (בלי שום סיסמה), והפונקציה שולחת את המייל.
+// סיסמת האפליקציה של ג'ימייל נשמרת כ-Secret בפיירבייס:
+//   firebase functions:secrets:set GMAIL_APP_PASSWORD
+exports.sendQueuedEmail = functions
+    .runWith({ secrets: ["GMAIL_APP_PASSWORD"] })
+    .database.ref('/EmailQueue/{emailId}')
+    .onCreate(async (snapshot, context) => {
+        const { Subject, Body } = snapshot.val() || {};
+        try {
+            if (typeof Subject === 'string' && typeof Body === 'string') {
+                const transporter = nodemailer.createTransport({
+                    service: 'gmail',
+                    auth: { user: TEACHER_EMAIL, pass: process.env.GMAIL_APP_PASSWORD }
+                });
+                await transporter.sendMail({
+                    from: TEACHER_EMAIL,
+                    to: TEACHER_EMAIL,
+                    subject: Subject.slice(0, 200),
+                    text: Body.slice(0, 2000)
+                });
+            }
+        } catch (e) {
+            console.error('Failed to send queued email:', e);
+        } finally {
+            // לא משאירים את ההודעות במסד
+            await snapshot.ref.remove();
+        }
+    });
+
 // ==========================================
 // פונקציה 4: ביטול נקודתי של שבוע בודד
 // ==========================================

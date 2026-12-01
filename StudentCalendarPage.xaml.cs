@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Net;
-using System.Net.Mail;
 using Firebase.Database;
 using Firebase.Database.Query;
 using Microsoft.Maui.ApplicationModel.Communication;
@@ -20,7 +18,6 @@ public partial class StudentCalendarPage : ContentPage
     private string _studentName;
     private string _studentEmail;
 
-    private FirebaseClient firebaseClient = new FirebaseClient("https://ofeks-app-default-rtdb.europe-west1.firebasedatabase.app/");
     
     private const string TEACHER_PHONE_NUMBER = "0558824368";
 
@@ -177,16 +174,16 @@ public partial class StudentCalendarPage : ContentPage
     {
         try
         {
-            var lessons = await firebaseClient.Child("Lessons").OnceAsync<LessonSession>();
-            var rBlocks = await firebaseClient.Child("RecurringBlocks").OnceAsync<RecurringBlock>();
-            var rLessons = await firebaseClient.Child("RecurringLessons").OnceAsync<RecurringLesson>();
-            var cLessons = await firebaseClient.Child("CancelledRecurringLessons").OnceAsync<CancelledRecurringLesson>();
+            var lessons = await FirebaseService.Db.Child("Lessons").OnceAsync<LessonSession>();
+            var rBlocks = await FirebaseService.Db.Child("RecurringBlocks").OnceAsync<RecurringBlock>();
+            var rLessons = await FirebaseService.Db.Child("RecurringLessons").OnceAsync<RecurringLesson>();
+            var cLessons = await FirebaseService.Db.Child("CancelledRecurringLessons").OnceAsync<CancelledRecurringLesson>();
 
-            var studentsData = await firebaseClient.Child("Students").OnceAsync<StudentModel>();
-            var updatedStudent = studentsData.FirstOrDefault(s => s.Object.Email == _studentEmail);
+            string uid = FirebaseService.CurrentUid;
+            var updatedStudent = uid == null ? null : await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
             if (updatedStudent != null)
             {
-                _studentName = updatedStudent.Object.FullName;
+                _studentName = updatedStudent.FullName;
             }
 
             _scheduledLessons.Clear();
@@ -205,27 +202,14 @@ public partial class StudentCalendarPage : ContentPage
         }
         catch (Exception ex)
         {
+            AppLog.Error("StudentCalendar.LoadLessonsFromCloud", ex);
             await ShowCustomAlert("שגיאה", "לא הצלחנו לטעון את היומן.", "סגור");
         }
     }
 
-    private async Task SendNotificationEmail(string subject, string body)
-    {
-        try
-        {
-            await Task.Run(() =>
-            {
-                var smtpClient = new SmtpClient("smtp.gmail.com")
-                {
-                    Port = 587,
-                    Credentials = new NetworkCredential("ofekiko89@gmail.com", "kbjc riww rvkc qbop"),
-                    EnableSsl = true,
-                };
-                smtpClient.Send("ofekiko89@gmail.com", "ofekiko89@gmail.com", subject, body);
-            });
-        }
-        catch (Exception) { }
-    }
+    // המייל נשלח ע"י פונקציית ענן (sendQueuedEmail), כך שאין שום סיסמה בתוך האפליקציה.
+    private Task SendNotificationEmail(string subject, string body) =>
+        FirebaseService.QueueTeacherEmail(subject, body);
 
     private void UpdateWeekDisplay()
     {
@@ -460,10 +444,21 @@ public partial class StudentCalendarPage : ContentPage
 
         var newLesson = new LessonSession { DateString = targetDateStr, StartTimeString = slotTimeStr, StudentName = _studentName, StudentEmail = _studentEmail, Subject = subjectAction, DurationMinutes = duration, StudentNotes = notes ?? "" };
         
-        await firebaseClient.Child("Lessons").PostAsync(newLesson);
+        try
+        {
+            await FirebaseService.Db.Child("Lessons").PostAsync(newLesson);
+            AppLog.Info($"Lesson saved: {targetDateStr} {slotTimeStr} for {_studentEmail}");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("OnFreeSlotTapped/PostAsync", ex);
+            await ShowCustomAlert("שגיאה", $"השיעור לא נשמר. נסה שוב.\n\n({ex.GetType().Name}: {ex.Message})", "סגור");
+            return;
+        }
+
         await SendNotificationEmail($"שיעור חדש נקבע: {_studentName}", $"התלמיד/ה {_studentName} קבע/ה שיעור ב{subjectAction} לתאריך {targetDateStr} ב-{slotTimeStr} למשך {duration} דקות.\nהערות: {notes}");
 
-        await LoadLessonsFromCloud(); 
+        await LoadLessonsFromCloud();
     }
 
     private async void OnLessonTapped(LessonSession lesson, bool isMyLesson)
@@ -519,17 +514,17 @@ public partial class StudentCalendarPage : ContentPage
                     StartTime = lesson.StartTimeString,
                     StudentEmail = _studentEmail
                 };
-                await firebaseClient.Child("CancelledRecurringLessons").PostAsync(newCancel);
+                await FirebaseService.Db.Child("CancelledRecurringLessons").PostAsync(newCancel);
                 await SendNotificationEmail($"ביטול שיעור קבוע: {_studentName}", $"התלמיד/ה {_studentName} ביטל/ה באופן נקודתי את השיעור הקבוע שנקבע לתאריך {lesson.DateString} בשעה {lesson.StartTimeString}.");
             }
             else
             {
-                var lessons = await firebaseClient.Child("Lessons").OnceAsync<LessonSession>();
+                var lessons = await FirebaseService.Db.Child("Lessons").OnceAsync<LessonSession>();
                 var lessonToDelete = lessons.FirstOrDefault(l => l.Object.DateString == lesson.DateString && l.Object.StartTimeString == lesson.StartTimeString && l.Object.StudentEmail == _studentEmail);
 
                 if (lessonToDelete != null)
                 {
-                    await firebaseClient.Child("Lessons").Child(lessonToDelete.Key).DeleteAsync();
+                    await FirebaseService.Db.Child("Lessons").Child(lessonToDelete.Key).DeleteAsync();
                     await SendNotificationEmail($"ביטול שיעור: {_studentName}", $"התלמיד/ה {_studentName} ביטל/ה שיעור רגיל בתאריך {lesson.DateString} בשעה {lesson.StartTimeString}.");
                 }
             }
@@ -554,7 +549,7 @@ public partial class StudentCalendarPage : ContentPage
             if (lesson.IsRecurring)
             {
                 DateTime targetDate = _currentSelectedDate.Date;
-                var rLessons = await firebaseClient.Child("RecurringLessons").OnceAsync<RecurringLesson>();
+                var rLessons = await FirebaseService.Db.Child("RecurringLessons").OnceAsync<RecurringLesson>();
                 var rLessonToUpdate = rLessons.FirstOrDefault(r => 
                     r.Object.StartTime == lesson.StartTimeString && 
                     r.Object.StudentEmail == lesson.StudentEmail && 
@@ -564,12 +559,12 @@ public partial class StudentCalendarPage : ContentPage
                 if (rLessonToUpdate != null)
                 {
                     var updateData = new Dictionary<string, object> { { "StudentNotes", newNote } };
-                    await firebaseClient.Child("RecurringLessons").Child(rLessonToUpdate.Key).PatchAsync(updateData);
+                    await FirebaseService.Db.Child("RecurringLessons").Child(rLessonToUpdate.Key).PatchAsync(updateData);
                 }
             }
             else
             {
-                var lessons = await firebaseClient.Child("Lessons").OnceAsync<LessonSession>();
+                var lessons = await FirebaseService.Db.Child("Lessons").OnceAsync<LessonSession>();
                 var lessonToUpdate = lessons.FirstOrDefault(l => 
                     l.Object.DateString == lesson.DateString && 
                     l.Object.StartTimeString == lesson.StartTimeString && 
@@ -578,7 +573,7 @@ public partial class StudentCalendarPage : ContentPage
                 if (lessonToUpdate != null)
                 {
                     var updateData = new Dictionary<string, object> { { "StudentNotes", newNote } };
-                    await firebaseClient.Child("Lessons").Child(lessonToUpdate.Key).PatchAsync(updateData);
+                    await FirebaseService.Db.Child("Lessons").Child(lessonToUpdate.Key).PatchAsync(updateData);
                 }
             }
 

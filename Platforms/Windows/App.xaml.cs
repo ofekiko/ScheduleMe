@@ -17,6 +17,9 @@ public partial class App : MauiWinUIApplication
 	public App()
 	{
 		this.InitializeComponent();
+
+		// בווינדוס, שגיאה שלא נתפסה ב-async void מפילה את האפליקציה בשקט - רושמים אותה ליומן.
+		this.UnhandledException += (s, e) => OfekTutor.AppLog.Info($"WINUI UNHANDLED: {e.Exception}");
 	}
 
 	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();

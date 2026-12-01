@@ -1,20 +1,14 @@
-using Firebase.Auth;
-using Firebase.Auth.Providers;
-using Firebase.Database;
-using Firebase.Database.Query;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Maui.Controls;
 using Plugin.Firebase.CloudMessaging;
+using Firebase.Database.Query;
 using System;
 
 namespace OfekTutor;
 
 public partial class LoginPage : ContentPage
 {
-    private string webApiKey = "AIzaSyB_c3dOn0-Vx8r66F12z7bNRYmMiUs41Dg"; 
-    private FirebaseClient firebaseClient = new FirebaseClient("https://ofeks-app-default-rtdb.europe-west1.firebasedatabase.app/");
-    
     // מנעול שמונע מהפונקציה לרוץ פעמיים במקביל
     private bool _isProcessingLogin = false;
 
@@ -31,7 +25,7 @@ public partial class LoginPage : ContentPage
         CustomAlertPopup.IsVisible = false;
         CustomConfirmPopup.IsVisible = false;
         CustomPromptPopup.IsVisible = false;
-        
+
         _alertTcs?.TrySetResult(true);
         _confirmTcs?.TrySetResult(false);
         _promptTcs?.TrySetResult(null);
@@ -42,10 +36,10 @@ public partial class LoginPage : ContentPage
         AlertTitleLabel.Text = title;
         AlertMessageLabel.Text = message;
         AlertOkButton.Text = cancel;
-        
+
         OverlayBackground.IsVisible = true;
         CustomAlertPopup.IsVisible = true;
-        
+
         _alertTcs = new TaskCompletionSource<bool>();
         return _alertTcs.Task;
     }
@@ -58,10 +52,10 @@ public partial class LoginPage : ContentPage
         ConfirmMessageLabel.Text = message;
         ConfirmOkButton.Text = accept;
         ConfirmCancelButton.Text = cancel;
-        
+
         OverlayBackground.IsVisible = true;
         CustomConfirmPopup.IsVisible = true;
-        
+
         _confirmTcs = new TaskCompletionSource<bool>();
         return _confirmTcs.Task;
     }
@@ -84,11 +78,11 @@ public partial class LoginPage : ContentPage
         PromptMessageLabel.Text = message;
         PromptOkButton.Text = accept;
         PromptCancelButton.Text = cancel;
-        PromptEntry.Text = ""; 
-        
+        PromptEntry.Text = "";
+
         OverlayBackground.IsVisible = true;
         CustomPromptPopup.IsVisible = true;
-        
+
         _promptTcs = new TaskCompletionSource<string>();
         return _promptTcs.Task;
     }
@@ -96,7 +90,7 @@ public partial class LoginPage : ContentPage
     private void PromptCancel_Clicked(object sender, EventArgs e)
     {
         OverlayBackground.IsVisible = false; CustomPromptPopup.IsVisible = false;
-        _promptTcs?.TrySetResult(null); 
+        _promptTcs?.TrySetResult(null);
     }
 
     private void PromptOk_Clicked(object sender, EventArgs e)
@@ -117,23 +111,58 @@ public partial class LoginPage : ContentPage
 
         if (_isProcessingLogin) return;
 
-        string savedEmail = await SecureStorage.Default.GetAsync("saved_email");
-        string savedPassword = await SecureStorage.Default.GetAsync("saved_password");
+        try
+        {
+            // גרסאות קודמות שמרו את הסיסמה עצמה במכשיר - מוחקים אותה.
+            FirebaseService.RemoveLegacySavedPassword();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("RemoveLegacySavedPassword", ex);
+        }
 
-        if (!string.IsNullOrWhiteSpace(savedEmail) && !string.IsNullOrWhiteSpace(savedPassword))
+        bool hasSavedUser;
+        try
+        {
+            hasSavedUser = FirebaseService.Auth.User != null && FirebaseService.RememberMe;
+            AppLog.Info($"LoginPage.OnAppearing: savedUser={FirebaseService.Auth.User != null}, rememberMe={FirebaseService.RememberMe}");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("LoginPage.OnAppearing/read saved user", ex);
+            hasSavedUser = false;
+        }
+
+        if (hasSavedUser)
         {
             LoginFormLayout.IsVisible = false;
             LoadingLayout.IsVisible = true;
-
-            EmailEntry.Text = savedEmail;
-            PasswordEntry.Text = savedPassword;
             RememberMeCheckBox.IsChecked = true;
 
-            await Task.Delay(200); 
-            OnLoginClicked(this, EventArgs.Empty);
+            _isProcessingLogin = true;
+            try
+            {
+                // מרענן את הטוקן; אם החשבון נמחק או הסיסמה שונתה, זה ייכשל ונחזור למסך ההתחברות.
+                await FirebaseService.Auth.User.GetIdTokenAsync(true);
+                await ContinueAfterLogin(showWelcome: false);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Auto-login", ex);
+                try { FirebaseService.SignOut(); } catch (Exception signOutEx) { AppLog.Error("SignOut", signOutEx); }
+                LoginFormLayout.IsVisible = true;
+                LoadingLayout.IsVisible = false;
+            }
+            finally
+            {
+                _isProcessingLogin = false;
+            }
         }
         else
         {
+            // המשתמש לא ביקש "זכור אותי" - לא נכנסים אוטומטית.
+            try { if (FirebaseService.Auth.User != null) FirebaseService.Auth.SignOut(); }
+            catch (Exception ex) { AppLog.Error("SignOut (no remember me)", ex); }
             LoginFormLayout.IsVisible = true;
             LoadingLayout.IsVisible = false;
         }
@@ -144,7 +173,7 @@ public partial class LoginPage : ContentPage
         if (_isProcessingLogin) return;
         _isProcessingLogin = true;
 
-        string email = EmailEntry.Text;
+        string email = EmailEntry.Text?.Trim();
         string password = PasswordEntry.Text;
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
@@ -156,75 +185,77 @@ public partial class LoginPage : ContentPage
 
         try
         {
-            var config = new FirebaseAuthConfig
-            {
-                ApiKey = webApiKey,
-                AuthDomain = "ofeks-app.firebaseapp.com",
-                Providers = new FirebaseAuthProvider[] { new EmailProvider() }
-            };
-            
-            var client = new FirebaseAuthClient(config);
-            var userCredential = await client.SignInWithEmailAndPasswordAsync(email, password);
-            string loggedInEmail = userCredential.User.Info.Email;
+            await FirebaseService.Auth.SignInWithEmailAndPasswordAsync(email, password);
+        }
+        catch (Exception)
+        {
+            LoginFormLayout.IsVisible = true;
+            LoadingLayout.IsVisible = false;
+            await ShowCustomAlert("שגיאת התחברות", "כתובת אימייל או סיסמה שגויים.", "סגור");
+            _isProcessingLogin = false;
+            return;
+        }
 
-            if (RememberMeCheckBox.IsChecked)
-            {
-                await SecureStorage.Default.SetAsync("saved_email", email);
-                await SecureStorage.Default.SetAsync("saved_password", password);
-            }
-            else
-            {
-                SecureStorage.Default.Remove("saved_email");
-                SecureStorage.Default.Remove("saved_password");
-            }
+        FirebaseService.RememberMe = RememberMeCheckBox.IsChecked;
+        PasswordEntry.Text = "";
 
-            if (loggedInEmail.ToLower() == "ofekiko89@gmail.com")
-            {
-                if (sender is Button)
-                {
-                    await ShowCustomAlert("שלום המורה!", "התחברת בהצלחה כמנהל המערכת.", "המשך");
-                }
-                Application.Current.MainPage = new NavigationPage(new AdminDashboardPage());
-            }
-            else
-            {
-                var studentsData = await firebaseClient.Child("Students").OnceAsync<StudentModel>();
-                
-                var studentNode = studentsData.FirstOrDefault(s => s.Object.Email.ToLower() == loggedInEmail.ToLower());
-                var currentStudent = studentNode?.Object;
-                string studentName = currentStudent != null ? currentStudent.FullName : loggedInEmail;
-
-                if (sender is Button)
-                {
-                    await ShowCustomAlert("מעולה!", "התחברת בהצלחה.", "המשך");
-                }
-
-                await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
-                string fcmToken = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
-
-                if (studentNode != null && !string.IsNullOrEmpty(fcmToken))
-                {
-                    await firebaseClient
-                        .Child("Students")
-                        .Child(studentNode.Key) 
-                        .PatchAsync(new { FcmToken = fcmToken });
-                }
-
-                Application.Current.MainPage = new NavigationPage(new StudentCalendarPage(studentName, loggedInEmail));
-            }
+        try
+        {
+            await ContinueAfterLogin(showWelcome: true);
         }
         catch (Exception ex)
         {
-            // חשוב להחזיר את המסך הרגיל לפני שמקפיצים את הודעת השגיאה כדי שלא יהיה רקע מוזר
+            AppLog.Error("ContinueAfterLogin", ex);
             LoginFormLayout.IsVisible = true;
             LoadingLayout.IsVisible = false;
-            
-            await ShowCustomAlert("שגיאת התחברות", "כתובת אימייל או סיסמה שגויים.", "סגור");
+            await ShowCustomAlert("שגיאה", "ההתחברות הצליחה אבל לא הצלחנו לטעון את הנתונים. נסה שוב.", "סגור");
         }
         finally
         {
             _isProcessingLogin = false;
         }
+    }
+
+    private async Task ContinueAfterLogin(bool showWelcome)
+    {
+        string loggedInEmail = FirebaseService.CurrentEmail;
+        string uid = FirebaseService.CurrentUid;
+
+        if (FirebaseService.IsAdmin(loggedInEmail))
+        {
+            if (showWelcome)
+            {
+                await ShowCustomAlert("שלום המורה!", "התחברת בהצלחה כמנהל המערכת.", "המשך");
+            }
+            Application.Current.MainPage = new NavigationPage(new AdminDashboardPage());
+            return;
+        }
+
+        // קוראים רק את הרשומה של התלמיד עצמו (לפי ה-UID), לא את כל התלמידים.
+        var currentStudent = await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
+        string studentName = currentStudent?.FullName ?? loggedInEmail;
+
+        if (showWelcome)
+        {
+            await ShowCustomAlert("מעולה!", "התחברת בהצלחה.", "המשך");
+        }
+
+        try
+        {
+            await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
+            string fcmToken = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
+
+            if (currentStudent != null && !string.IsNullOrEmpty(fcmToken))
+            {
+                await FirebaseService.Db.Child("Students").Child(uid).PatchAsync(new { FcmToken = fcmToken });
+            }
+        }
+        catch (Exception)
+        {
+            // התראות פוש לא זמינות (למשל בווינדוס) - ממשיכים בלי.
+        }
+
+        Application.Current.MainPage = new NavigationPage(new StudentCalendarPage(studentName, loggedInEmail));
     }
 
     private async void OnGoToRegisterClicked(object sender, EventArgs e)
@@ -249,15 +280,7 @@ public partial class LoginPage : ContentPage
 
         try
         {
-            var config = new FirebaseAuthConfig 
-            { 
-                ApiKey = webApiKey, 
-                AuthDomain = "ofeks-app.firebaseapp.com", 
-                Providers = new FirebaseAuthProvider[] { new EmailProvider() } 
-            };
-            var client = new FirebaseAuthClient(config);
-            
-            await client.ResetEmailPasswordAsync(email.Trim());
+            await FirebaseService.Auth.ResetEmailPasswordAsync(email.Trim());
             await ShowCustomAlert("נשלח בהצלחה", "שלחנו לך קישור לאיפוס הסיסמה למייל (בדוק גם בתיקיית הספאם/קידומי מכירות).", "הבנתי");
         }
         catch (Exception)

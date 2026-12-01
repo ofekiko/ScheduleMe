@@ -73,7 +73,6 @@ public partial class AdminDashboardPage : ContentPage
     private List<RecurringLesson> _recurringLessons = new List<RecurringLesson>(); 
     private List<CancelledRecurringLesson> _cancelledRecurringLessons = new List<CancelledRecurringLesson>(); 
     
-    private FirebaseClient firebaseClient = new FirebaseClient("https://ofeks-app-default-rtdb.europe-west1.firebasedatabase.app/");
 
     // ==========================================
     // מנוע החלונות המעוצבים (Popups Engine)
@@ -223,12 +222,12 @@ public partial class AdminDashboardPage : ContentPage
     {
         try
         {
-            var lessons = await firebaseClient.Child("Lessons").OnceAsync<LessonSession>();
-            var rBlocks = await firebaseClient.Child("RecurringBlocks").OnceAsync<RecurringBlock>(); 
-            var rLessons = await firebaseClient.Child("RecurringLessons").OnceAsync<RecurringLesson>(); 
-            var cLessons = await firebaseClient.Child("CancelledRecurringLessons").OnceAsync<CancelledRecurringLesson>(); 
+            var lessons = await FirebaseService.Db.Child("Lessons").OnceAsync<LessonSession>();
+            var rBlocks = await FirebaseService.Db.Child("RecurringBlocks").OnceAsync<RecurringBlock>(); 
+            var rLessons = await FirebaseService.Db.Child("RecurringLessons").OnceAsync<RecurringLesson>(); 
+            var cLessons = await FirebaseService.Db.Child("CancelledRecurringLessons").OnceAsync<CancelledRecurringLesson>(); 
 
-            var studentsData = await firebaseClient.Child("Students").OnceAsync<StudentModel>();
+            var studentsData = await FirebaseService.Db.Child("Students").OnceAsync<StudentModel>();
             
             var studentNamesMap = new Dictionary<string, string>();
             foreach (var s in studentsData)
@@ -512,7 +511,7 @@ public partial class AdminDashboardPage : ContentPage
                     EndTime = endTimeAction,
                     ValidFromDateString = targetDateStr 
                 };
-                await firebaseClient.Child("RecurringBlocks").PostAsync(newRecurring);
+                await FirebaseService.Db.Child("RecurringBlocks").PostAsync(newRecurring);
                 await LoadLessonsFromCloud();
             }
             return;
@@ -544,7 +543,7 @@ public partial class AdminDashboardPage : ContentPage
                 if (actualDurationForDb < 0) actualDurationForDb = 0;
 
                 var blockedLesson = new LessonSession { DateString = targetDateStr, StartTimeString = slotTimeStr, StudentName = $"זמן חסום עד {endTimeAction}", StudentEmail = "Blocked", Subject = "-", DurationMinutes = actualDurationForDb, StudentNotes = "" };
-                await firebaseClient.Child("Lessons").PostAsync(blockedLesson);
+                await FirebaseService.Db.Child("Lessons").PostAsync(blockedLesson);
                 await LoadLessonsFromCloud(); 
             }
             return; 
@@ -580,7 +579,7 @@ public partial class AdminDashboardPage : ContentPage
         string subjectAction = await ShowCustomActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
         if (subjectAction == "ביטול" || string.IsNullOrEmpty(subjectAction)) return;
 
-        var studentsData = await firebaseClient.Child("Students").OnceAsync<StudentModel>();
+        var studentsData = await FirebaseService.Db.Child("Students").OnceAsync<StudentModel>();
         var studentNames = studentsData.Select(s => s.Object.FullName).ToArray();
         if (studentNames.Length == 0) return;
 
@@ -601,12 +600,12 @@ public partial class AdminDashboardPage : ContentPage
                 DurationMinutes = duration,
                 ValidFromDateString = targetDateStr 
             };
-            await firebaseClient.Child("RecurringLessons").PostAsync(newRL);
+            await FirebaseService.Db.Child("RecurringLessons").PostAsync(newRL);
         }
         else
         {
             var newLesson = new LessonSession { DateString = targetDateStr, StartTimeString = slotTimeStr, StudentName = studentAction, StudentEmail = selectedStudentEmail, Subject = subjectAction, DurationMinutes = duration, StudentNotes = "" };
-            await firebaseClient.Child("Lessons").PostAsync(newLesson);
+            await FirebaseService.Db.Child("Lessons").PostAsync(newLesson);
         }
         
         await LoadLessonsFromCloud(); 
@@ -626,7 +625,7 @@ public partial class AdminDashboardPage : ContentPage
                     StartTime = lesson.StartTimeString,
                     StudentEmail = lesson.StudentEmail 
                 };
-                await firebaseClient.Child("CancelledRecurringLessons").PostAsync(newCancel);
+                await FirebaseService.Db.Child("CancelledRecurringLessons").PostAsync(newCancel);
                 await LoadLessonsFromCloud();
             }
             else if (actionRL == "🛑 הפסק שיעור קבוע מכאן והלאה")
@@ -635,7 +634,7 @@ public partial class AdminDashboardPage : ContentPage
                 if (confirm)
                 {
                     DateTime targetDate = _currentSelectedDate.Date;
-                    var rLessons = await firebaseClient.Child("RecurringLessons").OnceAsync<RecurringLesson>();
+                    var rLessons = await FirebaseService.Db.Child("RecurringLessons").OnceAsync<RecurringLesson>();
                     
                     var lessonToUpdate = rLessons.FirstOrDefault(r => 
                         r.Object.DayOfWeek == (int)targetDate.DayOfWeek && 
@@ -646,7 +645,7 @@ public partial class AdminDashboardPage : ContentPage
                     if (lessonToUpdate != null)
                     {
                         var updateData = new Dictionary<string, object> { { "ValidUntilDateString", targetDate.AddDays(-1).ToString("yyyy-MM-dd") } };
-                        await firebaseClient.Child("RecurringLessons").Child(lessonToUpdate.Key).PatchAsync(updateData);
+                        await FirebaseService.Db.Child("RecurringLessons").Child(lessonToUpdate.Key).PatchAsync(updateData);
                         await LoadLessonsFromCloud();
                     }
                 }
@@ -664,7 +663,7 @@ public partial class AdminDashboardPage : ContentPage
             if (unblock)
             {
                 DateTime targetDate = _currentSelectedDate.Date;
-                var blocks = await firebaseClient.Child("RecurringBlocks").OnceAsync<RecurringBlock>();
+                var blocks = await FirebaseService.Db.Child("RecurringBlocks").OnceAsync<RecurringBlock>();
                 
                 var blockToUpdate = blocks.FirstOrDefault(b => 
                     b.Object.DayOfWeek == (int)targetDate.DayOfWeek && 
@@ -674,7 +673,7 @@ public partial class AdminDashboardPage : ContentPage
                 if (blockToUpdate != null)
                 {
                     var updateData = new Dictionary<string, object> { { "ValidUntilDateString", targetDate.AddDays(-1).ToString("yyyy-MM-dd") } };
-                    await firebaseClient.Child("RecurringBlocks").Child(blockToUpdate.Key).PatchAsync(updateData);
+                    await FirebaseService.Db.Child("RecurringBlocks").Child(blockToUpdate.Key).PatchAsync(updateData);
                     await LoadLessonsFromCloud();
                 }
             }
@@ -686,11 +685,11 @@ public partial class AdminDashboardPage : ContentPage
             bool unblock = await ShowCustomConfirm("שחרור חסימה", "האם תרצה לפנות את המשבצת הזו בחזרה?", "כן, שחרר", "ביטול");
             if (unblock)
             {
-                var lessons = await firebaseClient.Child("Lessons").OnceAsync<LessonSession>();
+                var lessons = await FirebaseService.Db.Child("Lessons").OnceAsync<LessonSession>();
                 var lessonToDelete = lessons.FirstOrDefault(l => l.Object.DateString == lesson.DateString && l.Object.StartTimeString == lesson.StartTimeString && l.Object.StudentEmail == "Blocked");
                 if (lessonToDelete != null)
                 {
-                    await firebaseClient.Child("Lessons").Child(lessonToDelete.Key).DeleteAsync();
+                    await FirebaseService.Db.Child("Lessons").Child(lessonToDelete.Key).DeleteAsync();
                     await LoadLessonsFromCloud();
                 }
             }
@@ -708,12 +707,12 @@ public partial class AdminDashboardPage : ContentPage
             bool confirm = await ShowCustomConfirm("ביטול שיעור", $"האם אתה בטוח שברצונך למחוק את השיעור של {lesson.StudentName}?", "כן, מחק", "ביטול");
             if (confirm)
             {
-                var lessons = await firebaseClient.Child("Lessons").OnceAsync<LessonSession>();
+                var lessons = await FirebaseService.Db.Child("Lessons").OnceAsync<LessonSession>();
                 var lessonToDelete = lessons.FirstOrDefault(l => l.Object.DateString == lesson.DateString && l.Object.StartTimeString == lesson.StartTimeString && l.Object.StudentEmail == lesson.StudentEmail);
 
                 if (lessonToDelete != null)
                 {
-                    await firebaseClient.Child("Lessons").Child(lessonToDelete.Key).DeleteAsync();
+                    await FirebaseService.Db.Child("Lessons").Child(lessonToDelete.Key).DeleteAsync();
                     await LoadLessonsFromCloud();
                 }
             }
@@ -722,7 +721,7 @@ public partial class AdminDashboardPage : ContentPage
 
     private async Task ShowLessonDetails(LessonSession lesson)
     {
-        var studentsData = await firebaseClient.Child("Students").OnceAsync<StudentModel>();
+        var studentsData = await FirebaseService.Db.Child("Students").OnceAsync<StudentModel>();
         var studentInfo = studentsData.FirstOrDefault(s => s.Object.Email == lesson.StudentEmail)?.Object;
         
         string studentDetailsText = "לא נמצאו פרטים נוספים";
@@ -753,8 +752,7 @@ public partial class AdminDashboardPage : ContentPage
         bool confirm = await ShowCustomConfirm("התנתקות", "האם ברצונך להתנתק ממערכת הניהול?", "כן", "ביטול");
         if (confirm)
         {
-            SecureStorage.Default.Remove("saved_email");
-            SecureStorage.Default.Remove("saved_password");
+            FirebaseService.SignOut();
             
             Application.Current.MainPage = new NavigationPage(new LoginPage());
         }

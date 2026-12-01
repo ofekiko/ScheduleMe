@@ -15,8 +15,6 @@ public partial class StudentProfilePage : ContentPage
     private string _studentDbKey; 
     private StudentModel _currentStudent;
     
-    private FirebaseClient firebaseClient = new FirebaseClient("https://ofeks-app-default-rtdb.europe-west1.firebasedatabase.app/");
-    private string webApiKey = "AIzaSyB_c3dOn0-Vx8r66F12z7bNRYmMiUs41Dg"; 
 
     // ==========================================
     // מנוע החלונות המעוצבים (Popups Engine)
@@ -87,13 +85,14 @@ public partial class StudentProfilePage : ContentPage
     {
         try
         {
-            var students = await firebaseClient.Child("Students").OnceAsync<StudentModel>();
-            var studentNode = students.FirstOrDefault(s => s.Object.Email == _studentEmail);
-            
-            if (studentNode != null)
+            // קוראים רק את הרשומה של התלמיד המחובר (לפי ה-UID).
+            string uid = FirebaseService.CurrentUid;
+            var student = uid == null ? null : await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
+
+            if (student != null)
             {
-                _studentDbKey = studentNode.Key;
-                _currentStudent = studentNode.Object;
+                _studentDbKey = uid;
+                _currentStudent = student;
 
                 NameEntry.Text = _currentStudent.FullName;
                 PhoneEntry.Text = _currentStudent.Phone;
@@ -141,7 +140,16 @@ public partial class StudentProfilePage : ContentPage
 
         try
         {
-            await firebaseClient.Child("Students").Child(_studentDbKey).PutAsync(_currentStudent);
+            // Patch ולא Put: Put היה מוחק שדות שלא קיימים במודל (FcmToken, RegistrationDate).
+            await FirebaseService.Db.Child("Students").Child(_studentDbKey).PatchAsync(new
+            {
+                _currentStudent.FullName,
+                Phone = cleanPhone,
+                _currentStudent.Address,
+                _currentStudent.Grade,
+                _currentStudent.Units,
+                _currentStudent.WantsNotifications
+            });
             await ShowCustomAlert("הצלחה", "הפרטים עודכנו בהצלחה!", "סגור");
             await Navigation.PopAsync(); 
         }
@@ -156,9 +164,8 @@ public partial class StudentProfilePage : ContentPage
         bool confirm = await ShowCustomConfirm("התנתקות", "האם אתה בטוח שברצונך להתנתק?", "כן, התנתק", "ביטול");
         if (confirm)
         {
-            SecureStorage.Default.Remove("saved_email");
-            SecureStorage.Default.Remove("saved_password");
-            
+            FirebaseService.SignOut();
+
             Application.Current.MainPage = new NavigationPage(new LoginPage());
         }
     }
@@ -170,15 +177,7 @@ public partial class StudentProfilePage : ContentPage
         {
             try
             {
-                var config = new FirebaseAuthConfig 
-                { 
-                    ApiKey = webApiKey, 
-                    AuthDomain = "ofeks-app.firebaseapp.com", 
-                    Providers = new FirebaseAuthProvider[] { new EmailProvider() } 
-                };
-                var client = new FirebaseAuthClient(config);
-                
-                await client.ResetEmailPasswordAsync(_studentEmail);
+                await FirebaseService.Auth.ResetEmailPasswordAsync(_studentEmail);
                 await ShowCustomAlert("נשלח בהצלחה", "בדוק את תיבת הדואר הנכנס שלך (או הספאם) כדי להגדיר סיסמה חדשה.", "הבנתי");
             }
             catch (Exception)

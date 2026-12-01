@@ -1,0 +1,66 @@
+{
+  "rules": {
+    // ברירת מחדל: אין גישה לכלום, אלא אם חוק למטה מתיר במפורש.
+    // מנהל = המשתמש המחובר עם האימייל של המורה (אימיילים בטוקן של פיירבייס הם באותיות קטנות).
+
+    "Students": {
+      // רק המורה רואה את רשימת כל התלמידים
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      "$uid": {
+        // כל תלמיד קורא וכותב רק את הרשומה של עצמו
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && (auth.uid == $uid || auth.token.email == 'ofekiko89@gmail.com')"
+      }
+    },
+
+    "Lessons": {
+      // כל משתמש מחובר רואה את השיעורים כדי לדעת אילו משבצות תפוסות
+      ".read": "auth != null",
+      ".indexOn": ["DateString"],
+      "$lessonId": {
+        // המורה: הכל. תלמיד: ליצור/לערוך/למחוק רק שיעור שרשום על האימייל שלו, ולא להעביר אותו לאחר.
+        ".write": "auth != null && (auth.token.email == 'ofekiko89@gmail.com' || ((!data.exists() || data.child('StudentEmail').val().toLowerCase() == auth.token.email) && (!newData.exists() || newData.child('StudentEmail').val().toLowerCase() == auth.token.email)))"
+      }
+    },
+
+    "RecurringLessons": {
+      ".read": "auth != null",
+      ".indexOn": ["DayOfWeek"],
+      "$lessonId": {
+        // רק המורה קובע/משנה/מפסיק שיעורים קבועים
+        ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+        "StudentNotes": {
+          // תלמיד יכול לעדכן רק את ההערה בשיעור הקבוע של עצמו
+          ".write": "auth != null && data.parent().child('StudentEmail').val().toLowerCase() == auth.token.email",
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        }
+      }
+    },
+
+    "RecurringBlocks": {
+      ".read": "auth != null",
+      "$blockId": {
+        ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'"
+      }
+    },
+
+    "CancelledRecurringLessons": {
+      ".read": "auth != null",
+      ".indexOn": ["DateString"],
+      "$cancelId": {
+        // המורה: הכל. תלמיד: רק להוסיף ביטול חדש על האימייל שלו (לא לערוך או למחוק ביטולים).
+        ".write": "auth != null && (auth.token.email == 'ofekiko89@gmail.com' || (!data.exists() && newData.child('StudentEmail').val().toLowerCase() == auth.token.email))"
+      }
+    },
+
+    "EmailQueue": {
+      // אף אחד לא קורא מכאן (רק פונקציית הענן, שעוקפת את החוקים)
+      ".read": false,
+      "$emailId": {
+        // משתמש מחובר יכול רק להוסיף בקשה חדשה, לא לערוך או למחוק
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.hasChildren(['Subject', 'Body']) && newData.child('Subject').isString() && newData.child('Subject').val().length <= 200 && newData.child('Body').isString() && newData.child('Body').val().length <= 2000"
+      }
+    }
+  }
+}
