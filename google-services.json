@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "787218808612",
+    "firebase_url": "https://ofeks-app-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "ofeks-app",
+    "storage_bucket": "ofeks-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:787218808612:android:09d5d92e1f3dc3d4fefdb1",
+        "android_client_info": {
+          "package_name": "com.companyname.ofektutor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCRfJUqxz_HNiZUMnxPGyQhL68ams42_8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

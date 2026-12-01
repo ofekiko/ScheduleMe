@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="OfekTutor.StudentProfilePage"
+             Title="הפרופיל שלי"
+             FlowDirection="RightToLeft"
+             BackgroundColor="White"> <!-- הפקודה הזו מונעת מהמסך להיות שחור גם ב-Dark Mode -->
+
+    <Grid>
+        <!-- השכבה הרגילה של הפרופיל -->
+        <ScrollView>
+            <VerticalStackLayout Padding="30" Spacing="20">
+                <Label Text="עדכון פרטים אישיים" FontSize="24" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98" />
+
+                <Entry x:Name="NameEntry" Placeholder="שם מלא" TextColor="#333333" PlaceholderColor="#9CA3AF" />
+                <Entry x:Name="PhoneEntry" Placeholder="מספר טלפון" Keyboard="Telephone" TextColor="#333333" PlaceholderColor="#9CA3AF" />
+                <Entry x:Name="AddressEntry" Placeholder="כתובת מגורים" TextColor="#333333" PlaceholderColor="#9CA3AF" />
+                
+                <Picker x:Name="GradePicker" Title="בחר כיתה" TextColor="#333333" TitleColor="#9CA3AF">
+                    <Picker.Items>
+                        <x:String>א'</x:String>
+                        <x:String>ב'</x:String>
+                        <x:String>ג'</x:String>
+                        <x:String>ד'</x:String>
+                        <x:String>ה'</x:String>
+                        <x:String>ו'</x:String>
+                        <x:String>ז'</x:String>
+                        <x:String>ח'</x:String>
+                        <x:String>ט'</x:String>
+                        <x:String>י'</x:String>
+                        <x:String>י"א</x:String>
+                        <x:String>י"ב</x:String>
+                    </Picker.Items>
+                </Picker>
+                
+                <Picker x:Name="UnitsPicker" Title="יחידות לימוד" TextColor="#333333" TitleColor="#9CA3AF">
+                    <Picker.Items>
+                        <x:String>3 יחידות</x:String>
+                        <x:String>4 יחידות</x:String>
+                        <x:String>5 יחידות</x:String>
+                        <x:String>חטיבת ביניים/יסודי (ללא יחידות)</x:String>
+                    </Picker.Items>
+                </Picker>
+
+                <BoxView HeightRequest="1" Color="#E5E7EB" Margin="0,5" />
+
+                <!-- מתג ההתראות -->
+                <HorizontalStackLayout Spacing="15" VerticalOptions="Center">
+                    <Switch x:Name="NotificationsSwitch" OnColor="#2B0B98" />
+                    <Label Text="קבלת תזכורת שעה לפני שיעור" VerticalOptions="Center" FontSize="16" TextColor="#333333" />
+                </HorizontalStackLayout>
+
+                <Button Text="שמור שינויים" Clicked="OnSaveClicked" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="8" HeightRequest="50" Margin="0,10,0,0"/>
+                
+                <BoxView HeightRequest="1" Color="#E5E7EB" Margin="0,10" />
+                
+                <Button Text="שנה סיסמה (שליחת מייל איפוס)" Clicked="OnResetPasswordClicked" BackgroundColor="Transparent" TextColor="#DC2626" FontAttributes="Bold" />
+                <Button Text="התנתק מהחשבון" Clicked="OnLogoutClicked" BackgroundColor="Transparent" TextColor="#6B7280" FontAttributes="Bold" Margin="0,30,0,0" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- ========================================== -->
+        <!-- שכבת מנוע החלונות המעוצבים (Popups)        -->
+        <!-- ========================================== -->
+        
+        <!-- רקע מחשיך -->
+        <BoxView x:Name="OverlayBackground" BackgroundColor="Black" Opacity="0.6" IsVisible="False">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="CloseAllPopups_Tapped" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <!-- Alert (הודעות מערכת רגילות) -->
+        <Frame x:Name="CustomAlertPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="AlertTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <Label x:Name="AlertMessageLabel" Grid.Row="1" FontSize="16" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                <Button x:Name="AlertOkButton" Grid.Row="2" Text="אישור" Clicked="AlertOk_Clicked" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+            </Grid>
+        </Frame>
+
+        <!-- Confirm (שאלות כן/לא) -->
+        <Frame x:Name="CustomConfirmPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="ConfirmTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <Label x:Name="ConfirmMessageLabel" Grid.Row="1" FontSize="16" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                <Grid Grid.Row="2" ColumnDefinitions="*, *" ColumnSpacing="10">
+                    <Button x:Name="ConfirmCancelButton" Grid.Column="0" Text="ביטול" Clicked="ConfirmCancel_Clicked" BackgroundColor="#E5E7EB" TextColor="#4B5563" CornerRadius="10" FontAttributes="Bold"/>
+                    <Button x:Name="ConfirmOkButton" Grid.Column="1" Text="אישור" Clicked="ConfirmOk_Clicked" BackgroundColor="#EF4444" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+                </Grid>
+            </Grid>
+        </Frame>
+
+    </Grid>
+</ContentPage>

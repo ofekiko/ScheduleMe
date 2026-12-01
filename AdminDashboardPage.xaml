@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="OfekTutor.AdminDashboardPage"
+             FlowDirection="RightToLeft"
+             Title="יומן מורה">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="🚪 התנתק" Clicked="OnLogoutClicked" />
+    </ContentPage.ToolbarItems>
+
+    <Grid>
+        <!-- 1. שכבת הבסיס של היומן (הקוד המקורי שלך) -->
+        <Grid RowDefinitions="Auto, Auto, *">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto, *, Auto" Padding="15,10" BackgroundColor="#F3F4F6">
+                <Button Grid.Column="0" Text="&lt; קודם" FontSize="14" FontAttributes="Bold" Clicked="OnPreviousWeekClicked" BackgroundColor="Transparent" TextColor="#2B0B98" Padding="10,5"/>
+                <Label Grid.Column="1" x:Name="CurrentWeekLabel" Text="13 - 19 ספטמבר" HorizontalOptions="Center" VerticalOptions="Center" FontSize="16" FontAttributes="Bold" TextColor="#333" />
+                <Button Grid.Column="2" Text="הבא &gt;" FontSize="14" FontAttributes="Bold" Clicked="OnNextWeekClicked" BackgroundColor="Transparent" TextColor="#2B0B98" Padding="10,5"/>
+            </Grid>
+
+            <Grid x:Name="DaysGrid" Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*,*" Margin="10,5" Padding="5,0">
+            </Grid>
+
+            <ScrollView Grid.Row="2">
+                <VerticalStackLayout x:Name="TimeSlotsLayout" Padding="15" Spacing="8">
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+
+        <!-- ========================================== -->
+        <!-- 2. מנוע החלוניות המעוצבות שלנו (Popups) -->
+        <!-- ========================================== -->
+        
+        <!-- רקע מחשיך -->
+        <BoxView x:Name="OverlayBackground" BackgroundColor="Black" Opacity="0.6" IsVisible="False">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="CloseAllPopups_Tapped" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <!-- חלונית Alert (הודעות מערכת רגילות) -->
+        <Frame x:Name="CustomAlertPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="AlertTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <Label x:Name="AlertMessageLabel" Grid.Row="1" FontSize="16" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                <Button x:Name="AlertOkButton" Grid.Row="2" Text="אישור" Clicked="AlertOk_Clicked" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+            </Grid>
+        </Frame>
+
+        <!-- חלונית Confirm (שאלות כן/לא) -->
+        <Frame x:Name="CustomConfirmPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="ConfirmTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <Label x:Name="ConfirmMessageLabel" Grid.Row="1" FontSize="16" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                <Grid Grid.Row="2" ColumnDefinitions="*, *" ColumnSpacing="10">
+                    <Button x:Name="ConfirmCancelButton" Grid.Column="0" Text="ביטול" Clicked="ConfirmCancel_Clicked" BackgroundColor="#E5E7EB" TextColor="#4B5563" CornerRadius="10" FontAttributes="Bold"/>
+                    <Button x:Name="ConfirmOkButton" Grid.Column="1" Text="אישור" Clicked="ConfirmOk_Clicked" BackgroundColor="#EF4444" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+                </Grid>
+            </Grid>
+        </Frame>
+
+        <!-- חלונית Prompt (הכנסת טקסט חופשי / שעות) -->
+        <Frame x:Name="CustomPromptPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, Auto, Auto, Auto" RowSpacing="15">
+                <Label x:Name="PromptTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <Label x:Name="PromptMessageLabel" Grid.Row="1" FontSize="14" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                <Entry x:Name="PromptEntry" Grid.Row="2" Placeholder="הקלד כאן..." HorizontalTextAlignment="Center" BackgroundColor="#F9FAFB" TextColor="Black"/>
+                <Grid Grid.Row="3" ColumnDefinitions="*, *" ColumnSpacing="10">
+                    <Button x:Name="PromptCancelButton" Grid.Column="0" Text="ביטול" Clicked="PromptCancel_Clicked" BackgroundColor="#E5E7EB" TextColor="#4B5563" CornerRadius="10" FontAttributes="Bold"/>
+                    <Button x:Name="PromptOkButton" Grid.Column="1" Text="אישור" Clicked="PromptOk_Clicked" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+                </Grid>
+            </Grid>
+        </Frame>
+
+        <!-- חלונית Action Sheet (תפריט אפשרויות דינמי) -->
+        <Frame x:Name="CustomActionSheetPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="320" MaximumHeightRequest="500" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="ActionSheetTitleLabel" Grid.Row="0" FontSize="18" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <ScrollView Grid.Row="1">
+                    <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="10"/>
+                </ScrollView>
+                <Button x:Name="ActionSheetCancelButton" Grid.Row="2" Text="ביטול" Clicked="ActionSheetCancel_Clicked" BackgroundColor="Transparent" TextColor="#6B7280" FontAttributes="Bold" Margin="0,5,0,0"/>
+            </Grid>
+        </Frame>
+
+    </Grid>
+</ContentPage>

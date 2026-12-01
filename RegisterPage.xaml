@@ -1,0 +1,116 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="OfekTutor.RegisterPage"
+             FlowDirection="RightToLeft">
+
+    <Grid>
+        <!-- שכבה 1: הטופס המקורי שלך -->
+        <ScrollView>
+            <VerticalStackLayout
+                Spacing="20"
+                Padding="30,50,30,30"
+                VerticalOptions="Center">
+
+                <Label
+                    Text="ברוכים הבאים ל-OfekTutor! 📚"
+                    FontSize="28"
+                    FontAttributes="Bold"
+                    HorizontalOptions="Center"
+                    TextColor="#2B0B98"
+                    Margin="0,0,0,30" />
+
+                <Entry
+                    x:Name="NameEntry"
+                    Placeholder="שם מלא"
+                    ClearButtonVisibility="WhileEditing" />
+
+                <Entry
+                    x:Name="PhoneEntry"
+                    Placeholder="מספר טלפון"
+                    Keyboard="Telephone"
+                    ClearButtonVisibility="WhileEditing" />
+                
+                <Entry 
+                    x:Name="AddressEntry"
+                    Placeholder="כתובת מגורים (עיר, רחוב ומספר בית)"
+                    ClearButtonVisibility="WhileEditing" />
+
+                <Entry
+                    x:Name="EmailEntry"
+                    Placeholder="כתובת אימייל"
+                    Keyboard="Email"
+                    ClearButtonVisibility="WhileEditing" />
+
+                <Picker x:Name="GradePicker" Title="בחר כיתה...">
+                    <Picker.Items>
+                        <x:String>א'</x:String>
+                        <x:String>ב'</x:String>
+                        <x:String>ג'</x:String>
+                        <x:String>ד'</x:String>
+                        <x:String>ה'</x:String>
+                        <x:String>ו'</x:String>
+                        <x:String>ז'</x:String>
+                        <x:String>ח'</x:String>
+                        <x:String>ט'</x:String>
+                        <x:String>י'</x:String>
+                        <x:String>י"א</x:String>
+                        <x:String>י"ב</x:String>
+                    </Picker.Items>
+                </Picker>
+
+                <Picker x:Name="UnitsPicker" Title="בחר יחידות לימוד...">
+                    <Picker.Items>
+                        <x:String>3 יחידות</x:String>
+                        <x:String>4 יחידות</x:String>
+                        <x:String>5 יחידות</x:String>
+                        <x:String>חטיבת ביניים/יסודי (ללא יחידות)</x:String>
+                    </Picker.Items>
+                </Picker>
+
+                <Entry
+                    x:Name="PasswordEntry"
+                    Placeholder="סיסמה"
+                    IsPassword="True"
+                    ClearButtonVisibility="WhileEditing" />
+                    
+                <Entry
+                    x:Name="ConfirmPasswordEntry"
+                    Placeholder="אימות סיסמה (הקלד שוב)"
+                    IsPassword="True"
+                    ClearButtonVisibility="WhileEditing" />
+
+                <Button
+                    Text="הרשמה / כניסה"
+                    FontSize="18"
+                    FontAttributes="Bold"
+                    BackgroundColor="#2B0B98"
+                    TextColor="White"
+                    CornerRadius="10"
+                    Padding="10"
+                    Margin="0,20,0,0"
+                    Clicked="OnLoginClicked" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- ========================================== -->
+        <!-- שכבה 2: מנוע החלוניות המעוצבות (Popups) -->
+        <!-- ========================================== -->
+        
+        <BoxView x:Name="OverlayBackground" BackgroundColor="Black" Opacity="0.6" IsVisible="False">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="CloseAllPopups_Tapped" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <Frame x:Name="CustomAlertPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="AlertTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <Label x:Name="AlertMessageLabel" Grid.Row="1" FontSize="16" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                <Button x:Name="AlertOkButton" Grid.Row="2" Text="אישור" Clicked="AlertOk_Clicked" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+            </Grid>
+        </Frame>
+
+    </Grid>
+</ContentPage>

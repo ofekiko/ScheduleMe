@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="OfekTutor.LoginPage"
+             FlowDirection="RightToLeft"
+             Title="כניסה">
+
+    <Grid>
+        <!-- קבוצה 1: טופס ההתחברות הרגיל -->
+        <ScrollView x:Name="LoginFormLayout" IsVisible="True">
+            <VerticalStackLayout Spacing="20" Padding="30,50,30,30" VerticalOptions="Center">
+
+                <Label Text="ברוך שובך! 🎓" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98" Margin="0,0,0,30" />
+
+                <Entry x:Name="EmailEntry" Placeholder="כתובת אימייל" Keyboard="Email" ClearButtonVisibility="WhileEditing" />
+                
+                <Entry x:Name="PasswordEntry" Placeholder="סיסמה" IsPassword="True" ClearButtonVisibility="WhileEditing" />
+
+                <HorizontalStackLayout Spacing="8" Margin="0,5,0,15">
+                    <CheckBox x:Name="RememberMeCheckBox" />
+                    <Label Text="תזכור אותי" VerticalOptions="Center" FontAttributes="Bold" TextColor="#555"/>
+                </HorizontalStackLayout>
+
+                <Button Text="התחברות" FontSize="18" FontAttributes="Bold" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="10" Padding="10" Margin="0,20,0,0" Clicked="OnLoginClicked" />
+
+                <Button Text="תלמיד חדש? לחץ כאן להרשמה" FontSize="15" BackgroundColor="Transparent" TextColor="#2B0B98" Margin="0,10,0,0" Clicked="OnGoToRegisterClicked" />
+
+                <Button Text="שכחתי סיסמה" Clicked="OnForgotPasswordClicked" BackgroundColor="Transparent" TextColor="#DC2626" FontAttributes="Bold" Margin="0,10,0,0" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- קבוצה 2: מסך הטעינה (מוסתר כברירת מחדל) -->
+        <VerticalStackLayout x:Name="LoadingLayout" IsVisible="False" VerticalOptions="Center" HorizontalOptions="Center" Spacing="15">
+            <ActivityIndicator IsRunning="True" Color="#2B0B98" WidthRequest="60" HeightRequest="60" />
+            <Label Text="מתחבר, אנא המתן..." FontSize="18" FontAttributes="Bold" TextColor="#333" HorizontalOptions="Center"/>
+        </VerticalStackLayout>
+
+        <!-- ========================================== -->
+        <!-- מנוע החלוניות המעוצבות שלנו (Popups) -->
+        <!-- ========================================== -->
+        
+        <!-- רקע מחשיך -->
+        <BoxView x:Name="OverlayBackground" BackgroundColor="Black" Opacity="0.6" IsVisible="False">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="CloseAllPopups_Tapped" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <!-- 1. Alert (הודעות מערכת רגילות) -->
+        <Frame x:Name="CustomAlertPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="AlertTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <Label x:Name="AlertMessageLabel" Grid.Row="1" FontSize="16" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                <Button x:Name="AlertOkButton" Grid.Row="2" Text="אישור" Clicked="AlertOk_Clicked" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+            </Grid>
+        </Frame>
+
+        <!-- 2. Confirm (שאלות כן/לא) -->
+        <Frame x:Name="CustomConfirmPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="ConfirmTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <Label x:Name="ConfirmMessageLabel" Grid.Row="1" FontSize="16" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                <Grid Grid.Row="2" ColumnDefinitions="*, *" ColumnSpacing="10">
+                    <Button x:Name="ConfirmCancelButton" Grid.Column="0" Text="ביטול" Clicked="ConfirmCancel_Clicked" BackgroundColor="#E5E7EB" TextColor="#4B5563" CornerRadius="10" FontAttributes="Bold"/>
+                    <Button x:Name="ConfirmOkButton" Grid.Column="1" Text="אישור" Clicked="ConfirmOk_Clicked" BackgroundColor="#EF4444" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+                </Grid>
+            </Grid>
+        </Frame>
+
+        <!-- 3. Prompt (הכנסת טקסט חופשי / אימייל לשחזור סיסמה) -->
+        <Frame x:Name="CustomPromptPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
+            <Grid RowDefinitions="Auto, Auto, Auto, Auto" RowSpacing="15">
+                <Label x:Name="PromptTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
+                <Label x:Name="PromptMessageLabel" Grid.Row="1" FontSize="14" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
+                <Entry x:Name="PromptEntry" Grid.Row="2" Placeholder="הקלד כאן..." Keyboard="Email" HorizontalTextAlignment="Center" BackgroundColor="#F9FAFB" TextColor="Black"/>
+                <Grid Grid.Row="3" ColumnDefinitions="*, *" ColumnSpacing="10">
+                    <Button x:Name="PromptCancelButton" Grid.Column="0" Text="ביטול" Clicked="PromptCancel_Clicked" BackgroundColor="#E5E7EB" TextColor="#4B5563" CornerRadius="10" FontAttributes="Bold"/>
+                    <Button x:Name="PromptOkButton" Grid.Column="1" Text="אישור" Clicked="PromptOk_Clicked" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
+                </Grid>
+            </Grid>
+        </Frame>
+
+    </Grid>
+</ContentPage>
