@@ -11,6 +11,7 @@ const TEACHER_EMAIL = 'ofekiko89@gmail.com';
 const scheduling = require("./scheduling");
 exports.getSchedule = scheduling.getSchedule;
 exports.bookLesson = scheduling.bookLesson;
+exports.adminCreate = scheduling.adminCreate;
 
 const auth = new google.auth.GoogleAuth({
     scopes: ['https://www.googleapis.com/auth/calendar']

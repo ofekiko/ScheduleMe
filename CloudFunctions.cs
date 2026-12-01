@@ -34,6 +34,18 @@ public class ScheduleEntry
     /// <summary>המפתח של שיעור קבוע ב-/RecurringLessons (רק לשיעורים הקבועים שלי).</summary>
     public string? RecurringId { get; set; }
 
+    // ---- שדות שמגיעים רק למורה ----
+
+    /// <summary>"lesson" / "recurring" / "block" / "recurringBlock" (רק למורה).</summary>
+    public string? Kind { get; set; }
+    public string? StudentEmail { get; set; }
+    public string? StudentName { get; set; }
+
+    /// <summary>שעת הסיום של חסימה (רק למורה).</summary>
+    public string? EndTime { get; set; }
+
+    public bool IsBlock => Kind == "block" || Kind == "recurringBlock";
+
     /// <summary>כמה זמן השיעור תופס ביומן, כולל ההפסקה שאחריו.</summary>
     public int TotalBlockedMinutes => DurationMinutes + 15;
 }
@@ -80,6 +92,23 @@ public static class CloudFunctions
             subject,
             notes = notes ?? "",
             dryRun
+        });
+
+    /// <summary>
+    /// יצירה ע"י המורה: type = "lesson" / "recurringLesson" / "block" / "recurringBlock".
+    /// לשיעורים: duration, subject, studentUid. לחסימות: endTime ("HH:mm").
+    /// </summary>
+    public static Task AdminCreate(string type, DateTime date, string start,
+                                   int? duration = null, string? subject = null, string? studentUid = null, string? endTime = null) =>
+        Call<JsonNode>("adminCreate", new
+        {
+            type,
+            date = date.ToString("yyyy-MM-dd"),
+            start,
+            duration,
+            subject,
+            studentUid,
+            endTime
         });
 
     private static async Task<T> Call<T>(string name, object data)

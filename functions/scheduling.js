@@ -111,7 +111,7 @@ function buildDay(dateStr, data) {
         items.push({
             id, kind: blocked ? "block" : "lesson",
             start: l.StartTimeString, durationMinutes: Number(l.DurationMinutes) || 0,
-            email: blocked ? null : l.StudentEmail,
+            email: blocked ? null : l.StudentEmail, name: l.StudentName,
             subject: l.Subject, notes: l.StudentNotes || ""
         });
     }
@@ -119,7 +119,7 @@ function buildDay(dateStr, data) {
     for (const [id, b] of Object.entries(data.blocks)) {
         if (b.DayOfWeek !== dow || !isActiveOn(b, dateStr) || !b.StartTime || !b.EndTime) continue;
         items.push({
-            id, kind: "recurringBlock", start: b.StartTime,
+            id, kind: "recurringBlock", start: b.StartTime, endTime: b.EndTime,
             durationMinutes: Math.max(0, toMinutes(b.EndTime) - toMinutes(b.StartTime) - RULES.breakMinutes),
             email: null
         });
@@ -132,7 +132,7 @@ function buildDay(dateStr, data) {
         if (cancelled) continue;
         items.push({
             id, kind: "recurring", start: r.StartTime, durationMinutes: Number(r.DurationMinutes) || 0,
-            email: r.StudentEmail, subject: r.Subject, notes: r.StudentNotes || ""
+            email: r.StudentEmail, name: r.StudentName, subject: r.Subject, notes: r.StudentNotes || ""
         });
     }
 
@@ -157,6 +157,43 @@ function toStudentEntry(dateStr, item, viewerEmail) {
     }
     return entry;
 }
+
+/**
+ * מה שהמורה מקבל: כל הפרטים של כל פריט, כולל המפתח שלו במסד (כדי לבטל/למחוק ישירות).
+ * שם התלמיד נלקח מהפרופיל העדכני שלו (studentNames), ואם אין - מהשם ששמור בשיעור.
+ */
+function toAdminEntry(dateStr, item, studentNames) {
+    const isBlock = item.kind === "block" || item.kind === "recurringBlock";
+    const entry = {
+        DateString: dateStr,
+        StartTimeString: item.start,
+        DurationMinutes: item.durationMinutes,
+        Kind: item.kind,
+        Id: item.id,
+        IsRecurring: item.kind === "recurring" || item.kind === "recurringBlock"
+    };
+    if (isBlock) {
+        entry.EndTime = item.endTime || fromMinutes(toMinutes(item.start) + item.durationMinutes + RULES.breakMinutes);
+    } else {
+        entry.StudentEmail = item.email || "";
+        entry.StudentName = studentNames[String(item.email || "").toLowerCase()] || item.name || item.email || "";
+        entry.Subject = item.subject || "";
+        entry.StudentNotes = item.notes || "";
+    }
+    return entry;
+}
+
+/** מפה מאימייל (באותיות קטנות) לשם המלא העדכני של התלמיד. */
+async function loadStudentNames() {
+    const snap = await admin.database().ref("Students").once("value");
+    const names = {};
+    Object.values(snap.val() || {}).forEach(s => {
+        if (s && s.Email) names[String(s.Email).toLowerCase()] = s.FullName || s.Email;
+    });
+    return names;
+}
+
+const isAdminEmail = email => sameEmail(email, ADMIN_EMAIL);
 
 function requireAuth(context) {
     if (!context.auth || !context.auth.token || !context.auth.token.email) {
@@ -184,12 +221,18 @@ exports.getSchedule = functions.https.onCall(async (data, context) => {
     }
 
     const now = israelNow();
-    const scheduleData = await loadScheduleData(from, to);
+    const isAdmin = isAdminEmail(email);
+    const [scheduleData, studentNames] = await Promise.all([
+        loadScheduleData(from, to),
+        isAdmin ? loadStudentNames() : Promise.resolve(null)
+    ]);
 
     const days = {};
     for (let i = 0; i <= span; i++) {
         const dateStr = addDays(from, i);
-        days[dateStr] = buildDay(dateStr, scheduleData).map(item => toStudentEntry(dateStr, item, email));
+        days[dateStr] = buildDay(dateStr, scheduleData).map(item => isAdmin
+            ? toAdminEntry(dateStr, item, studentNames)
+            : toStudentEntry(dateStr, item, email));
     }
 
     const result = { today: now.date, nowMinutes: now.minutes, days };
@@ -346,5 +389,130 @@ exports.bookLesson = functions.https.onCall(async (data, context) => {
     });
 });
 
+// ==========================================
+// adminCreate - יצירת שיעור / שיעור קבוע / חסימה ע"י המורה
+// ==========================================
+// המורה לא כפוף לחוקי התלמידים (שבועיים מראש, שיעור אחד ביום וכו'),
+// אבל עדיין נבדקת חפיפה ביום שנבחר, עם אותו חישוב יום כמו אצל התלמידים.
+//
+// קלט: { type: "lesson" | "recurringLesson" | "block" | "recurringBlock",
+//         date, start, duration? (שיעורים), endTime? (חסימות), subject?, studentUid? }
+
+const ADMIN_TYPES = ["lesson", "recurringLesson", "block", "recurringBlock"];
+
+/** האם הטווח [startMin, endMin) חופף לאחד הפריטים ביום (כל פריט תופס גם את ההפסקה שאחריו). */
+function findConflict(startMin, endMin, dayItems) {
+    return dayItems.find(item => {
+        const s = toMinutes(item.start);
+        const e = s + item.durationMinutes + RULES.breakMinutes;
+        return startMin < e && endMin > s;
+    });
+}
+
+/** בודק בקשה של המורה. זורק HttpsError עם הסבר אם אי אפשר. */
+function validateAdminCreate(req, dayItems) {
+    const { type, date, start } = req;
+    const startMin = toMinutes(start);
+    const isLesson = type === "lesson" || type === "recurringLesson";
+    const dow = dayOfWeek(date);
+
+    if (dow === 6) throw new HttpsError("failed-precondition", "בשבת אין שיעורים.");
+
+    let endMin;
+    if (isLesson) {
+        endMin = startMin + req.duration + RULES.breakMinutes;
+        if (dow === 5 && endMin > RULES.fridayEnd) {
+            throw new HttpsError("failed-precondition", "בימי שישי לא ניתן לסיים שיעור אחרי השעה 14:00.");
+        }
+    } else {
+        endMin = toMinutes(req.endTime);
+        if (endMin <= startMin) {
+            throw new HttpsError("failed-precondition", "שעת הסיום חייבת להיות מאוחרת מההתחלה.");
+        }
+    }
+
+    if (findConflict(startMin, endMin, dayItems)) {
+        throw new HttpsError("failed-precondition", isLesson
+            ? "לא ניתן לקבוע את השיעור מכיוון שהוא מתנגש עם שיעור קיים או חסימה."
+            : "לא ניתן לחסום את הזמן הזה כי כבר יש בו שיעור או חסימה. אנא פנה את המשבצת קודם.");
+    }
+}
+
+exports.adminCreate = functions.https.onCall(async (data, context) => {
+    const { email } = requireAuth(context);
+    if (!isAdminEmail(email)) {
+        throw new HttpsError("permission-denied", "רק המורה יכול לבצע פעולה זו.");
+    }
+
+    const req = {
+        type: data && data.type,
+        date: data && data.date,
+        start: data && data.start,
+        duration: Number(data && data.duration),
+        endTime: data && data.endTime,
+        subject: data && data.subject,
+        studentUid: data && data.studentUid
+    };
+    const isLesson = req.type === "lesson" || req.type === "recurringLesson";
+
+    if (!ADMIN_TYPES.includes(req.type)) throw new HttpsError("invalid-argument", "סוג פעולה לא תקין.");
+    if (!DATE_RE.test(req.date || "") || !TIME_RE.test(req.start || "")) {
+        throw new HttpsError("invalid-argument", "תאריך או שעה לא תקינים.");
+    }
+    if (isLesson) {
+        if (!RULES.durations.includes(req.duration)) throw new HttpsError("invalid-argument", "משך שיעור לא תקין.");
+        if (!RULES.subjects.includes(req.subject)) throw new HttpsError("invalid-argument", "מקצוע לא תקין.");
+        if (typeof req.studentUid !== "string" || !req.studentUid) throw new HttpsError("invalid-argument", "לא נבחר תלמיד.");
+    } else if (!TIME_RE.test(req.endTime || "")) {
+        throw new HttpsError("invalid-argument", "שעת סיום לא תקינה (לדוגמה 18:30).");
+    }
+
+    const db = admin.database();
+    let student = null;
+    if (isLesson) {
+        student = (await db.ref(`Students/${req.studentUid}`).once("value")).val();
+        if (!student || !student.Email) throw new HttpsError("not-found", "התלמיד לא נמצא.");
+    }
+
+    return withDayLock(req.date, async () => {
+        const scheduleData = await loadScheduleData(req.date, req.date);
+        validateAdminCreate(req, buildDay(req.date, scheduleData));
+
+        const dow = dayOfWeek(req.date);
+        let ref;
+        switch (req.type) {
+            case "lesson":
+                ref = await db.ref("Lessons").push({
+                    DateString: req.date, StartTimeString: req.start,
+                    StudentName: student.FullName || student.Email, StudentEmail: String(student.Email).toLowerCase(),
+                    Subject: req.subject, DurationMinutes: req.duration, StudentNotes: "", IsRecurring: false
+                });
+                break;
+            case "recurringLesson":
+                ref = await db.ref("RecurringLessons").push({
+                    DayOfWeek: dow, StartTime: req.start,
+                    StudentName: student.FullName || student.Email, StudentEmail: String(student.Email).toLowerCase(),
+                    Subject: req.subject, DurationMinutes: req.duration,
+                    ValidFromDateString: req.date, StudentNotes: ""
+                });
+                break;
+            case "block":
+                ref = await db.ref("Lessons").push({
+                    DateString: req.date, StartTimeString: req.start,
+                    StudentName: `זמן חסום עד ${req.endTime}`, StudentEmail: "Blocked", Subject: "-",
+                    DurationMinutes: Math.max(0, toMinutes(req.endTime) - toMinutes(req.start) - RULES.breakMinutes),
+                    StudentNotes: ""
+                });
+                break;
+            case "recurringBlock":
+                ref = await db.ref("RecurringBlocks").push({
+                    DayOfWeek: dow, StartTime: req.start, EndTime: req.endTime, ValidFromDateString: req.date
+                });
+                break;
+        }
+        return { ok: true, id: ref.key };
+    });
+});
+
 // לבדיקות
-exports._internal = { buildDay, validateBooking, toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES };
+exports._internal = { buildDay, validateBooking, validateAdminCreate, toAdminEntry, toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES };
