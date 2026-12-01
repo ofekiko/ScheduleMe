@@ -22,86 +22,62 @@ const CALENDAR_ID = 'ofekiko89@gmail.com';
 // ==========================================
 // פונקציה 1: תזכורות
 // ==========================================
+// רצה כל 15 דקות ושולחת תזכורת לכל שיעור שמתחיל בעוד 0-70 דקות ועוד לא קיבל תזכורת.
+// (בגרסה הקודמת נבדקה רק שעה אחת מעוגלת, כך שריצה באיחור קטן הייתה מדלגת על שיעורים.)
+// התזכורות שנשלחו נרשמות ב-/SentReminders/{date}, כדי שלא יישלחו פעמיים.
 exports.sendLessonReminders = functions.pubsub.schedule("every 15 minutes").onRun(async (context) => {
-    const now = new Date();
-    const roundedNowMs = Math.round(now.getTime() / (15 * 60 * 1000)) * (15 * 60 * 1000);
-    const targetDateObj = new Date(roundedNowMs + 60 * 60 * 1000);
-    
-    const options = { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short' };
-    const parts = new Intl.DateTimeFormat('en-US', options).formatToParts(targetDateObj);
-    const p = {}; parts.forEach(part => p[part.type] = part.value);
-    
-    const targetDateStr = `${p.year}-${p.month}-${p.day}`; 
-    const targetTimeStr = `${p.hour}:${p.minute}`; 
-    const daysMap = { 'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3, 'Thu': 4, 'Fri': 5, 'Sat': 6 };
-    const targetDayOfWeek = daysMap[p.weekday];
-
     const db = admin.database();
-    
-    try {
-        const [lessonsSnap, recurringSnap, cancelledSnap, studentsSnap] = await Promise.all([
-            db.ref("Lessons").orderByChild("DateString").equalTo(targetDateStr).once("value"),
-            db.ref("RecurringLessons").orderByChild("DayOfWeek").equalTo(targetDayOfWeek).once("value"),
-            db.ref("CancelledRecurringLessons").orderByChild("DateString").equalTo(targetDateStr).once("value"),
-            db.ref("Students").once("value")
-        ]);
+    const now = scheduling.israelNow();
 
-        const lessons = lessonsSnap.val() || {};
-        const recurringLessons = recurringSnap.val() || {};
-        const cancelledLessons = cancelledSnap.val() || {};
-        const students = studentsSnap.val() || {};
+    const [scheduleData, studentsSnap, sentSnap] = await Promise.all([
+        scheduling.loadScheduleData(now.date, now.date),
+        db.ref("Students").once("value"),
+        db.ref(`SentReminders/${now.date}`).once("value")
+    ]);
 
-        let lessonsToNotify = [];
+    const due = scheduling.lessonsNeedingReminder(now, scheduling.buildDay(now.date, scheduleData), sentSnap.val() || {});
+    const students = Object.entries(studentsSnap.val() || {});
 
-        for (const key in lessons) {
-            if (lessons[key].StartTimeString === targetTimeStr && !lessons[key].StudentEmail.includes("Blocked")) {
-                lessonsToNotify.push(lessons[key]);
+    let sent = 0;
+    for (const lesson of due) {
+        // מסמנים קודם, כך שגם אם השליחה נכשלת לא ננסה שוב ושוב כל 15 דקות
+        await db.ref(`SentReminders/${now.date}/${scheduling.reminderKey(lesson)}`).set(true);
+
+        const studentEntry = students.find(([, s]) => s && scheduling.sameEmail(s.Email, lesson.email));
+        if (!studentEntry) {
+            console.warn(`Reminder: no student profile for ${lesson.email}`);
+            continue;
+        }
+        const [studentUid, student] = studentEntry;
+        if (student.WantsNotifications === false || !student.FcmToken) continue;
+
+        const name = student.FullName || lesson.name || "";
+        try {
+            await admin.messaging().send({
+                notification: {
+                    title: "תזכורת לשיעור! 📚",
+                    body: `היי ${name}, השיעור שלנו ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. מחכה לך!`
+                },
+                android: { priority: "high", notification: { channelId: "default_channel", sound: "default" } },
+                token: student.FcmToken
+            });
+            sent++;
+        } catch (e) {
+            console.error(`Reminder to ${lesson.email} failed:`, e.code || e.message);
+            // הטוקן כבר לא תקף (למשל אחרי התקנה מחדש) - מוחקים אותו; הוא יתעדכן בהתחברות הבאה
+            if (e.code === "messaging/registration-token-not-registered" || e.code === "messaging/invalid-registration-token") {
+                await db.ref(`Students/${studentUid}/FcmToken`).remove();
             }
         }
+    }
 
-        for (const key in recurringLessons) {
-            const rLesson = recurringLessons[key];
-            if (rLesson.StartTime === targetTimeStr && !rLesson.StudentEmail.includes("Blocked")) {
-                if (rLesson.ValidFromDateString && targetDateStr < rLesson.ValidFromDateString) continue;
-                if (rLesson.ValidUntilDateString && targetDateStr > rLesson.ValidUntilDateString) continue;
+    // ניקוי רישומי תזכורות מימים קודמים
+    const oldDays = await db.ref("SentReminders").orderByKey().endAt(scheduling.addDays(now.date, -1)).once("value");
+    const cleanup = {};
+    Object.keys(oldDays.val() || {}).forEach(day => { cleanup[day] = null; });
+    if (Object.keys(cleanup).length) await db.ref("SentReminders").update(cleanup);
 
-                let isCancelled = false;
-                for (const cKey in cancelledLessons) {
-                    if (cancelledLessons[cKey].StartTime === targetTimeStr && cancelledLessons[cKey].StudentEmail === rLesson.StudentEmail) {
-                        isCancelled = true; break;
-                    }
-                }
-                
-                if (!isCancelled) {
-                    lessonsToNotify.push({
-                        StudentEmail: rLesson.StudentEmail,
-                        StudentName: rLesson.StudentName,
-                        Subject: rLesson.Subject,
-                        StartTimeString: rLesson.StartTime
-                    });
-                }
-            }
-        }
-
-        if (lessonsToNotify.length === 0) return null;
-
-        for (const lesson of lessonsToNotify) {
-            let student = Object.values(students).find(s => s.Email.toLowerCase() === lesson.StudentEmail.toLowerCase());
-            if (!student) continue;
-
-            if (student.WantsNotifications !== false && student.FcmToken) {
-                const payload = {
-                    notification: {
-                        title: "תזכורת לשיעור! 📚",
-                        body: `היי ${lesson.StudentName}, בעוד שעה בדיוק (${lesson.StartTimeString}) מתחיל השיעור שלנו ב${lesson.Subject}. מחכה לך!`
-                    },
-                    android: { priority: "high", notification: { channelId: "default_channel", sound: "default" } },
-                    token: student.FcmToken
-                };
-                try { await admin.messaging().send(payload); } catch (e) {}
-            }
-        }
-    } catch (e) {}
+    if (due.length) console.log(`Reminders: ${due.length} due, ${sent} sent`);
     return null;
 });
 

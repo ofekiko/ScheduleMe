@@ -514,5 +514,39 @@ exports.adminCreate = functions.https.onCall(async (data, context) => {
     });
 });
 
+// ==========================================
+// תזכורות - אילו שיעורים צריכים תזכורת עכשיו
+// ==========================================
+
+/** כל כמה זמן לפני השיעור התזכורת יוצאת (הפונקציה רצה כל 15 דקות, אז בפועל 55-70 דקות לפני). */
+const REMINDER_WINDOW_MINUTES = 70;
+
+/** מפתח ייחודי לתזכורת של שיעור מסוים ביום מסוים (כדי לא לשלוח פעמיים). */
+function reminderKey(item) {
+    return `${item.kind}_${item.id}`;
+}
+
+/**
+ * השיעורים (רגילים וקבועים, בלי חסימות) שמתחילים בחלון הקרוב ועוד לא נשלחה עליהם תזכורת.
+ * now = { date, minutes } בשעון ישראל; alreadySent = { [reminderKey]: true } להיום.
+ */
+function lessonsNeedingReminder(now, dayItems, alreadySent) {
+    return dayItems.filter(item => {
+        if (item.kind !== "lesson" && item.kind !== "recurring") return false;
+        if (!item.email) return false;
+        const minutesUntil = toMinutes(item.start) - now.minutes;
+        if (minutesUntil <= 0 || minutesUntil > REMINDER_WINDOW_MINUTES) return false;
+        return !alreadySent[reminderKey(item)];
+    });
+}
+
+exports.israelNow = israelNow;
+exports.loadScheduleData = loadScheduleData;
+exports.buildDay = buildDay;
+exports.lessonsNeedingReminder = lessonsNeedingReminder;
+exports.reminderKey = reminderKey;
+exports.sameEmail = sameEmail;
+exports.addDays = addDays;
+
 // לבדיקות
-exports._internal = { buildDay, validateBooking, validateAdminCreate, toAdminEntry, toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES };
+exports._internal = { buildDay, validateBooking, validateAdminCreate, toAdminEntry, lessonsNeedingReminder, reminderKey, toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES };
