@@ -21,6 +21,12 @@
                     TextColor="#2B0B98"
                     Margin="0,0,0,30" />
 
+                <!-- חשבון משפחתי: הורה שרושם ילד אחד או יותר -->
+                <HorizontalStackLayout Spacing="12">
+                    <Switch x:Name="ParentSwitch" OnColor="#2B0B98" Toggled="OnParentToggled" />
+                    <Label Text="אני הורה ורושם/ת ילד/ים" VerticalOptions="Center" FontSize="16" />
+                </HorizontalStackLayout>
+
                 <Entry
                     x:Name="NameEntry"
                     Placeholder="שם מלא"
@@ -42,6 +48,8 @@
                     Placeholder="כתובת אימייל"
                     Keyboard="Email"
                     ClearButtonVisibility="WhileEditing" />
+
+                <controls:KidsEditor x:Name="KidsEditor" IsVisible="False" />
 
                 <Picker x:Name="GradePicker" Title="בחר כיתה...">
                     <Picker.Items>
@@ -80,6 +88,16 @@
                     Placeholder="אימות סיסמה (הקלד שוב)"
                     IsPassword="True"
                     ClearButtonVisibility="WhileEditing" />
+
+                <!-- העדפות הודעות (אפשר לשנות אחר כך בפרופיל) -->
+                <HorizontalStackLayout Spacing="12">
+                    <Switch x:Name="NotificationsSwitch" OnColor="#2B0B98" IsToggled="True" />
+                    <Label Text="התראות על שיעורים (תזכורות ושינויים)" VerticalOptions="Center" FontSize="15" />
+                </HorizontalStackLayout>
+                <HorizontalStackLayout Spacing="12">
+                    <Switch x:Name="EmailsSwitch" OnColor="#2B0B98" IsToggled="True" />
+                    <Label Text="מיילים על קביעה וביטול של שיעורים" VerticalOptions="Center" FontSize="15" />
+                </HorizontalStackLayout>
 
                 <Button
                     Text="הרשמה / כניסה"

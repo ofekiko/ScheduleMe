@@ -116,7 +116,7 @@ function buildDay(dateStr, data) {
         items.push({
             id, kind: blocked ? "block" : "lesson",
             start: l.StartTimeString, durationMinutes: Number(l.DurationMinutes) || 0,
-            email: blocked ? null : l.StudentEmail, name: l.StudentName,
+            email: blocked ? null : l.StudentEmail, name: l.StudentName, kidId: blocked ? null : (l.KidId || null),
             subject: l.Subject, notes: l.StudentNotes || ""
         });
     }
@@ -137,7 +137,8 @@ function buildDay(dateStr, data) {
         if (cancelled) continue;
         items.push({
             id, kind: "recurring", start: r.StartTime, durationMinutes: Number(r.DurationMinutes) || 0,
-            email: r.StudentEmail, name: r.StudentName, subject: r.Subject, notes: r.StudentNotes || ""
+            email: r.StudentEmail, name: r.StudentName, kidId: r.KidId || null,
+            subject: r.Subject, notes: r.StudentNotes || ""
         });
     }
 
@@ -157,6 +158,11 @@ function toStudentEntry(dateStr, item, viewerEmail) {
     if (mine) {
         entry.Subject = item.subject || "";
         entry.StudentNotes = item.notes || "";
+        if (item.kidId) {
+            // חשבון משפחתי: לאיזה ילד השיעור
+            entry.KidId = item.kidId;
+            entry.StudentName = item.name || "";
+        }
         if (item.kind === "recurring") entry.RecurringId = item.id;
         else entry.Id = item.id;
     }
@@ -164,10 +170,11 @@ function toStudentEntry(dateStr, item, viewerEmail) {
 }
 
 /**
- * מה שהמורה מקבל: כל הפרטים של כל פריט, כולל המפתח שלו במסד (כדי לבטל/למחוק ישירות).
- * שם התלמיד נלקח מהפרופיל העדכני שלו (studentNames), ואם אין - מהשם ששמור בשיעור.
+ * מה שהמורה מקבל: כל הפרטים של כל פריט, כולל המפתח שלו במסד (כדי לבטל/למחוק ישירות),
+ * ופרטי התלמיד מהפרופיל העדכני שלו (students = מפה מאימייל לפרופיל): שם, טלפון, כתובת, כיתה.
+ * בחשבון משפחתי השם, הכיתה והיחידות הם של הילד, והטלפון והכתובת של החשבון.
  */
-function toAdminEntry(dateStr, item, studentNames) {
+function toAdminEntry(dateStr, item, students) {
     const isBlock = item.kind === "block" || item.kind === "recurringBlock";
     const entry = {
         DateString: dateStr,
@@ -180,22 +187,59 @@ function toAdminEntry(dateStr, item, studentNames) {
     if (isBlock) {
         entry.EndTime = item.endTime || fromMinutes(toMinutes(item.start) + item.durationMinutes + RULES.breakMinutes);
     } else {
+        const student = students[String(item.email || "").toLowerCase()] || null;
+        const kid = item.kidId && student && student.Kids ? student.Kids[item.kidId] : null;
+        const learner = kid || (item.kidId ? null : student);
+
         entry.StudentEmail = item.email || "";
-        entry.StudentName = studentNames[String(item.email || "").toLowerCase()] || item.name || item.email || "";
+        entry.StudentName = (learner && learner.FullName) || item.name || item.email || "";
         entry.Subject = item.subject || "";
         entry.StudentNotes = item.notes || "";
+        if (item.kidId) {
+            entry.KidId = item.kidId;
+            entry.ParentName = (student && student.FullName) || "";
+        }
+        if (student) {
+            entry.StudentPhone = student.Phone || "";
+            entry.StudentAddress = student.Address || "";
+        }
+        if (learner) {
+            entry.Grade = learner.Grade || "";
+            entry.Units = learner.Units || "";
+        }
     }
     return entry;
 }
 
-/** מפה מאימייל (באותיות קטנות) לשם המלא העדכני של התלמיד. */
-async function loadStudentNames() {
+/** מפה מאימייל (באותיות קטנות) לפרופיל העדכני של התלמיד. */
+async function loadStudentsByEmail() {
     const snap = await admin.database().ref("Students").once("value");
-    const names = {};
+    const byEmail = {};
     Object.values(snap.val() || {}).forEach(s => {
-        if (s && s.Email) names[String(s.Email).toLowerCase()] = s.FullName || s.Email;
+        if (s && s.Email) byEmail[String(s.Email).toLowerCase()] = s;
     });
-    return names;
+    return byEmail;
+}
+
+/**
+ * מי לומד בשיעור. בחשבון רגיל - בעל החשבון. בחשבון משפחתי (IsParent) חובה לבחור ילד מהרשימה שלו.
+ * מחזיר { kidId, name } (kidId = null בחשבון רגיל).
+ */
+function resolveLearner(student, kidId) {
+    if (student && student.IsParent) {
+        const kid = typeof kidId === "string" && kidId && student.Kids ? student.Kids[kidId] : null;
+        if (!kid || !kid.FullName) {
+            throw new HttpsError("invalid-argument", "צריך לבחור עבור איזה ילד/ה השיעור.");
+        }
+        return { kidId, name: kid.FullName };
+    }
+    return { kidId: null, name: (student && (student.FullName || student.Email)) || "" };
+}
+
+/** שם לתצוגה במיילים למורה: "נועה (ילד/ה של רינה)" בחשבון משפחתי. */
+function displayName(learner, student, email) {
+    if (learner.kidId) return `${learner.name} (${(student && student.FullName) || email})`;
+    return learner.name || email;
 }
 
 const isAdminEmail = email => sameEmail(email, ADMIN_EMAIL);
@@ -227,16 +271,16 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
 
     const now = israelNow();
     const isAdmin = isAdminEmail(email);
-    const [scheduleData, studentNames] = await Promise.all([
+    const [scheduleData, students] = await Promise.all([
         loadScheduleData(from, to),
-        isAdmin ? loadStudentNames() : Promise.resolve(null)
+        isAdmin ? loadStudentsByEmail() : Promise.resolve(null)
     ]);
 
     const days = {};
     for (let i = 0; i <= span; i++) {
         const dateStr = addDays(from, i);
         days[dateStr] = buildDay(dateStr, scheduleData).map(item => isAdmin
-            ? toAdminEntry(dateStr, item, studentNames)
+            ? toAdminEntry(dateStr, item, students)
             : toStudentEntry(dateStr, item, email));
     }
 
@@ -251,7 +295,8 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
             .map(([id, l]) => ({
                 DateString: l.DateString, StartTimeString: l.StartTimeString,
                 DurationMinutes: Number(l.DurationMinutes) || 0, IsMine: true, IsRecurring: false,
-                Subject: l.Subject || "", StudentNotes: l.StudentNotes || "", Id: id
+                Subject: l.Subject || "", StudentNotes: l.StudentNotes || "", Id: id,
+                ...(l.KidId ? { KidId: l.KidId, StudentName: l.StudentName || "" } : {})
             }))
             .sort((a, b) => (b.DateString + b.StartTimeString).localeCompare(a.DateString + a.StartTimeString))
             .slice(0, 10);
@@ -268,7 +313,7 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
 // dryRun=true בודק את החוקים בלי לשמור (כדי להודיע על התנגשות מוקדם).
 
 /** בודק שהתלמיד רשאי לקבוע את השיעור הזה. זורק HttpsError עם הסבר בעברית אם לא. */
-function validateBooking(req, now, dayItems, email) {
+function validateBooking(req, now, dayItems, email, kidId = null) {
     const { date, start, duration } = req;
     const startMin = toMinutes(start);
     const endWithBreak = startMin + duration + RULES.breakMinutes;
@@ -290,8 +335,9 @@ function validateBooking(req, now, dayItems, email) {
         throw new HttpsError("failed-precondition", "לא ניתן לקבוע שיעור יותר משבועיים מראש.");
     }
 
-    if (dayItems.some(item => sameEmail(item.email, email))) {
-        throw new HttpsError("failed-precondition", "ניתן לקבוע רק שיעור אחד ביום.");
+    // שיעור אחד ביום לכל תלמיד (בחשבון משפחתי - לכל ילד בנפרד)
+    if (dayItems.some(item => sameEmail(item.email, email) && (item.kidId || null) === (kidId || null))) {
+        throw new HttpsError("failed-precondition", kidId ? "לילד/ה הזה/ו כבר יש שיעור ביום הזה." : "ניתן לקבוע רק שיעור אחד ביום.");
     }
 
     const conflict = dayItems.some(item => {
@@ -340,6 +386,7 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
         duration: Number(data && data.duration),
         subject: data && data.subject,
         notes: (data && typeof data.notes === "string") ? data.notes : "",
+        kidId: data && data.kidId,
         dryRun: !!(data && data.dryRun)
     };
 
@@ -356,9 +403,13 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
         throw new HttpsError("invalid-argument", "ההערה ארוכה מדי.");
     }
 
+    const db = admin.database();
+    const student = (await db.ref(`Students/${uid}`).once("value")).val();
+    const learner = resolveLearner(student, req.kidId);
+
     const check = async () => {
         const scheduleData = await loadScheduleData(req.date, req.date);
-        validateBooking(req, israelNow(), buildDay(req.date, scheduleData), email);
+        validateBooking(req, israelNow(), buildDay(req.date, scheduleData), email, learner.kidId);
     };
 
     if (req.dryRun) {
@@ -369,16 +420,14 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
     const result = await withDayLock(req.date, async () => {
         await check();
 
-        const db = admin.database();
-        const studentSnap = await db.ref(`Students/${uid}`).once("value");
-        const studentName = (studentSnap.val() && studentSnap.val().FullName) || email;
-
+        const studentName = displayName(learner, student, email);
         const lessonRef = await db.ref("Lessons").push({
             DateString: req.date,
             StartTimeString: req.start,
             DurationMinutes: req.duration,
             StudentEmail: email,
-            StudentName: studentName,
+            StudentName: learner.name || email,
+            ...(learner.kidId ? { KidId: learner.kidId } : {}),
             Subject: req.subject,
             StudentNotes: req.notes,
             IsRecurring: false
@@ -398,7 +447,7 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
     await notify.notifyStudent(email, {
         emailSubject: `השיעור נקבע: ${when} בשעה ${req.start}`,
         emailBody: name => notify.studentEmail(name, [
-            `השיעור שלך ב${req.subject} נקבע ל${when} בשעה ${req.start} (${req.duration} דקות).`,
+            `${notify.whose(learner.kidId && learner.name)} ב${req.subject} נקבע ל${when} בשעה ${req.start} (${req.duration} דקות).`,
             "",
             `אפשר לבטל דרך האפליקציה עד ${RULES.cancelMinHours} שעות לפני תחילת השיעור.`,
             "נתראה!"
@@ -467,17 +516,18 @@ exports.cancelLesson = regional.https.onCall(async (data, context) => {
 
     const when = notify.formatDateHe(date, true);
     const subject = item.subject || "שיעור";
+    const kidName = item.kidId ? item.name : null;
 
     if (byTeacher) {
         // מודיעים לתלמיד רק על שיעור שעוד לא התחיל (אין טעם להודיע על ביטול של שיעור שעבר)
         if (minutesUntilLesson(date, item.start, now) > 0) {
             await notify.notifyStudent(item.email, {
                 pushTitle: "השיעור בוטל ❌",
-                pushBody: name => `היי ${name}, אופק ביטל את השיעור ב${subject} שנקבע ל${notify.formatDateHe(date)} בשעה ${item.start}.`,
+                pushBody: name => `היי ${name}, אופק ביטל את השיעור${kidName ? ` של ${kidName}` : ""} ב${subject} שנקבע ל${notify.formatDateHe(date)} בשעה ${item.start}.`,
                 emailSubject: `השיעור בוטל: ${when} בשעה ${item.start}`,
                 emailBody: name => notify.studentEmail(name, [
-                    `השיעור שלך ב${subject} שנקבע ל${when} בשעה ${item.start} בוטל.`,
-                    ...(kind === "recurring" ? ["השיעור הקבוע שלך ממשיך כרגיל בשבועות הבאים."] : []),
+                    `${notify.whose(kidName)} ב${subject} שנקבע ל${when} בשעה ${item.start} בוטל.`,
+                    ...(kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות הבאים.`] : []),
                     "",
                     "אפשר לקבוע שיעור אחר דרך האפליקציה. אם יש שאלות, אפשר פשוט להשיב למייל הזה."
                 ])
@@ -486,8 +536,8 @@ exports.cancelLesson = regional.https.onCall(async (data, context) => {
         return { ok: true };
     }
 
-    const studentSnap = await db.ref(`Students/${uid}`).once("value");
-    const studentName = (studentSnap.val() && studentSnap.val().FullName) || email;
+    const student = (await db.ref(`Students/${uid}`).once("value")).val();
+    const studentName = displayName({ kidId: item.kidId, name: kidName || (student && student.FullName) }, student, email);
 
     await Promise.all([
         notify.queueEmail(kind === "lesson"
@@ -502,8 +552,8 @@ exports.cancelLesson = regional.https.onCall(async (data, context) => {
         notify.notifyStudent(email, {
             emailSubject: `השיעור בוטל: ${when} בשעה ${item.start}`,
             emailBody: name => notify.studentEmail(name, [
-                `ביטלת את השיעור ב${subject} שנקבע ל${when} בשעה ${item.start}.`,
-                ...(kind === "recurring" ? ["השיעור הקבוע שלך ממשיך כרגיל בשבועות הבאים."] : []),
+                `ביטלת את השיעור${kidName ? ` של ${kidName}` : ""} ב${subject} שנקבע ל${when} בשעה ${item.start}.`,
+                ...(kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות הבאים.`] : []),
                 "",
                 "מוזמן/ת לקבוע שיעור אחר דרך האפליקציה."
             ])
@@ -548,12 +598,13 @@ exports.adminStopRecurring = regional.https.onCall(async (data, context) => {
         const day = notify.HEBREW_DAYS[record.DayOfWeek] || "";
         const subject = record.Subject || "שיעור";
         const from = notify.formatDateHe(fromDate, true);
+        const kidName = record.KidId ? record.StudentName : null;
         await notify.notifyStudent(record.StudentEmail, {
             pushTitle: "השיעור הקבוע הופסק",
-            pushBody: name => `היי ${name}, השיעור הקבוע שלך ב${subject} בימי ${day} בשעה ${record.StartTime} הופסק החל מ${notify.formatDateHe(fromDate)}.`,
-            emailSubject: `השיעור הקבוע שלך בימי ${day} הופסק`,
+            pushBody: name => `היי ${name}, ${notify.whose(kidName, true)} ב${subject} בימי ${day} בשעה ${record.StartTime} הופסק החל מ${notify.formatDateHe(fromDate)}.`,
+            emailSubject: `${notify.whose(kidName, true)} בימי ${day} הופסק`,
             emailBody: name => notify.studentEmail(name, [
-                `השיעור הקבוע שלך ב${subject} בימי ${day} בשעה ${record.StartTime} הופסק החל מ${from}.`,
+                `${notify.whose(kidName, true)} ב${subject} בימי ${day} בשעה ${record.StartTime} הופסק החל מ${from}.`,
                 "",
                 "אפשר להמשיך לקבוע שיעורים דרך האפליקציה. אם יש שאלות, אפשר פשוט להשיב למייל הזה."
             ])
@@ -625,7 +676,8 @@ exports.adminCreate = regional.https.onCall(async (data, context) => {
         duration: Number(data && data.duration),
         endTime: data && data.endTime,
         subject: data && data.subject,
-        studentUid: data && data.studentUid
+        studentUid: data && data.studentUid,
+        kidId: data && data.kidId
     };
     const isLesson = req.type === "lesson" || req.type === "recurringLesson";
 
@@ -643,9 +695,11 @@ exports.adminCreate = regional.https.onCall(async (data, context) => {
 
     const db = admin.database();
     let student = null;
+    let learner = null;
     if (isLesson) {
         student = (await db.ref(`Students/${req.studentUid}`).once("value")).val();
         if (!student || !student.Email) throw new HttpsError("not-found", "התלמיד לא נמצא.");
+        learner = resolveLearner(student, req.kidId);
     }
 
     const result = await withDayLock(req.date, async () => {
@@ -658,14 +712,16 @@ exports.adminCreate = regional.https.onCall(async (data, context) => {
             case "lesson":
                 ref = await db.ref("Lessons").push({
                     DateString: req.date, StartTimeString: req.start,
-                    StudentName: student.FullName || student.Email, StudentEmail: String(student.Email).toLowerCase(),
+                    StudentName: learner.name, StudentEmail: String(student.Email).toLowerCase(),
+                    ...(learner.kidId ? { KidId: learner.kidId } : {}),
                     Subject: req.subject, DurationMinutes: req.duration, StudentNotes: "", IsRecurring: false
                 });
                 break;
             case "recurringLesson":
                 ref = await db.ref("RecurringLessons").push({
                     DayOfWeek: dow, StartTime: req.start,
-                    StudentName: student.FullName || student.Email, StudentEmail: String(student.Email).toLowerCase(),
+                    StudentName: learner.name, StudentEmail: String(student.Email).toLowerCase(),
+                    ...(learner.kidId ? { KidId: learner.kidId } : {}),
                     Subject: req.subject, DurationMinutes: req.duration,
                     ValidFromDateString: req.date, StudentNotes: ""
                 });
@@ -692,18 +748,19 @@ exports.adminCreate = regional.https.onCall(async (data, context) => {
         const when = notify.formatDateHe(req.date, true);
         const day = notify.HEBREW_DAYS[dayOfWeek(req.date)];
         const recurring = req.type === "recurringLesson";
+        const forWhom = learner.kidId ? `ל${learner.name}` : "לך";
         await notify.notifyStudent(student.Email, {
-            pushTitle: recurring ? "נקבע לך שיעור קבוע 🔁" : "נקבע לך שיעור 📚",
+            pushTitle: recurring ? `נקבע ${forWhom} שיעור קבוע 🔁` : `נקבע ${forWhom} שיעור 📚`,
             pushBody: name => recurring
-                ? `היי ${name}, אופק קבע לך שיעור קבוע ב${req.subject} בכל יום ${day} בשעה ${req.start}.`
-                : `היי ${name}, אופק קבע לך שיעור ב${req.subject} ל${notify.formatDateHe(req.date)} בשעה ${req.start}.`,
+                ? `היי ${name}, אופק קבע ${forWhom} שיעור קבוע ב${req.subject} בכל יום ${day} בשעה ${req.start}.`
+                : `היי ${name}, אופק קבע ${forWhom} שיעור ב${req.subject} ל${notify.formatDateHe(req.date)} בשעה ${req.start}.`,
             emailSubject: recurring
-                ? `נקבע לך שיעור קבוע בימי ${day} בשעה ${req.start}`
-                : `נקבע לך שיעור: ${when} בשעה ${req.start}`,
+                ? `נקבע ${forWhom} שיעור קבוע בימי ${day} בשעה ${req.start}`
+                : `נקבע ${forWhom} שיעור: ${when} בשעה ${req.start}`,
             emailBody: name => notify.studentEmail(name, [
                 recurring
-                    ? `קבעתי לך שיעור קבוע ב${req.subject} בכל יום ${day} בשעה ${req.start} (${req.duration} דקות), החל מ${when}.`
-                    : `קבעתי לך שיעור ב${req.subject} ל${when} בשעה ${req.start} (${req.duration} דקות).`,
+                    ? `קבעתי ${forWhom} שיעור קבוע ב${req.subject} בכל יום ${day} בשעה ${req.start} (${req.duration} דקות), החל מ${when}.`
+                    : `קבעתי ${forWhom} שיעור ב${req.subject} ל${when} בשעה ${req.start} (${req.duration} דקות).`,
                 "",
                 "אפשר לראות את השיעור באפליקציה. נתראה!"
             ])
@@ -768,7 +825,7 @@ exports.dayOfWeek = dayOfWeek;
 
 // לבדיקות
 exports._internal = {
-    buildDay, validateBooking, validateAdminCreate, validateCancel, minutesUntilLesson, toAdminEntry,
+    buildDay, validateBooking, validateAdminCreate, validateCancel, minutesUntilLesson, toAdminEntry, toStudentEntry, resolveLearner,
     lessonsNeedingReminder, lessonsNeedingDayBeforeReminder, reminderKey, dayBeforeKey,
     toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES
 };

@@ -39,7 +39,19 @@ public class ScheduleEntry
     /// <summary>"lesson" / "recurring" / "block" / "recurringBlock" (רק למורה).</summary>
     public string? Kind { get; set; }
     public string? StudentEmail { get; set; }
+
+    /// <summary>שם התלמיד. לתלמיד עצמו מגיע רק בחשבון משפחתי (שם הילד).</summary>
     public string? StudentName { get; set; }
+
+    /// <summary>בחשבון משפחתי: איזה ילד (גם לתלמיד, על השיעורים שלו).</summary>
+    public string? KidId { get; set; }
+
+    /// <summary>שם ההורה בחשבון משפחתי (רק למורה).</summary>
+    public string? ParentName { get; set; }
+    public string? StudentPhone { get; set; }
+    public string? StudentAddress { get; set; }
+    public string? Grade { get; set; }
+    public string? Units { get; set; }
 
     /// <summary>שעת הסיום של חסימה (רק למורה).</summary>
     public string? EndTime { get; set; }
@@ -87,7 +99,7 @@ public static class CloudFunctions
     /// קובע שיעור. עם dryRun=true רק בודק שאפשר (בלי לשמור).
     /// זורק CloudFunctionException עם הסבר אם החוקים לא מאפשרים.
     /// </summary>
-    public static Task BookLesson(DateTime date, string start, int duration, string? subject, string? notes, bool dryRun = false) =>
+    public static Task BookLesson(DateTime date, string start, int duration, string? subject, string? notes, string? kidId, bool dryRun = false) =>
         Call<JsonNode>("bookLesson", new
         {
             date = date.ToString("yyyy-MM-dd"),
@@ -95,6 +107,7 @@ public static class CloudFunctions
             duration,
             subject,
             notes = notes ?? "",
+            kidId,
             dryRun
         });
 
@@ -124,7 +137,8 @@ public static class CloudFunctions
     /// לשיעורים: duration, subject, studentUid. לחסימות: endTime ("HH:mm").
     /// </summary>
     public static Task AdminCreate(string type, DateTime date, string start,
-                                   int? duration = null, string? subject = null, string? studentUid = null, string? endTime = null) =>
+                                   int? duration = null, string? subject = null, string? studentUid = null, string? kidId = null,
+                                   string? endTime = null) =>
         Call<JsonNode>("adminCreate", new
         {
             type,
@@ -133,6 +147,7 @@ public static class CloudFunctions
             duration,
             subject,
             studentUid,
+            kidId,
             endTime
         });
 

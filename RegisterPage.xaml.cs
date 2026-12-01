@@ -17,8 +17,20 @@ public partial class RegisterPage : ContentPage
         InitializeComponent();
     }
 
+    /// <summary>הורה: השם הוא של ההורה, והכיתה/יחידות נבחרות לכל ילד ברשימת הילדים.</summary>
+    private void OnParentToggled(object? sender, ToggledEventArgs e)
+    {
+        bool parent = e.Value;
+        KidsEditor.IsVisible = parent;
+        GradePicker.IsVisible = !parent;
+        UnitsPicker.IsVisible = !parent;
+        NameEntry.Placeholder = parent ? "שם מלא (של ההורה)" : "שם מלא";
+        if (parent && KidsEditor.GetKids().Count == 0) KidsEditor.SetKids(null);
+    }
+
     private async void OnLoginClicked(object? sender, EventArgs e)
     {
+        bool isParent = ParentSwitch.IsToggled;
         string name = NameEntry.Text;
         string phone = PhoneEntry.Text;
         string email = EmailEntry.Text;
@@ -31,11 +43,17 @@ public partial class RegisterPage : ContentPage
 
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(phone) || 
             string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(address) || 
-            string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(confirmPassword) || 
-            grade == null || units == null)
+            string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(confirmPassword) ||
+            (!isParent && (grade == null || units == null)))
         {
             await Popups.ShowAlert("שגיאה", "אנא מלא/י את כל השדות כדי להמשיך.", "הבנתי");
-            return; 
+            return;
+        }
+
+        if (isParent && KidsEditor.Validate() is string kidsError)
+        {
+            await Popups.ShowAlert("שגיאה", kidsError, "הבנתי");
+            return;
         }
 
         if (!email.Contains("@") || !email.Contains("."))
@@ -69,17 +87,27 @@ public partial class RegisterPage : ContentPage
             var userCredential = await FirebaseService.Auth.CreateUserWithEmailAndPasswordAsync(email, password);
             string userId = userCredential.User.Uid;
 
-            var studentData = new
+            var studentData = new Dictionary<string, object?>
             {
-                FullName = name,
-                Phone = cleanPhone,
+                ["FullName"] = name.Trim(),
+                ["Phone"] = cleanPhone,
                 // פיירבייס שומר אימיילים באותיות קטנות; שומרים גם כאן כך כדי שההשוואות יתאימו.
-                Email = email.ToLowerInvariant(),
-                Address = address, 
-                Grade = grade,
-                Units = units,
-                RegistrationDate = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+                ["Email"] = email.ToLowerInvariant(),
+                ["Address"] = address.Trim(),
+                ["WantsNotifications"] = NotificationsSwitch.IsToggled,
+                ["WantsEmails"] = EmailsSwitch.IsToggled,
+                ["RegistrationDate"] = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
             };
+            if (isParent)
+            {
+                studentData["IsParent"] = true;
+                studentData["Kids"] = KidsEditor.GetKids();
+            }
+            else
+            {
+                studentData["Grade"] = grade;
+                studentData["Units"] = units;
+            }
 
             await FirebaseService.Db
                 .Child("Students")

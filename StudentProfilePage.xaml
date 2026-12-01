@@ -17,6 +17,14 @@
                 <Entry x:Name="PhoneEntry" Placeholder="מספר טלפון" Keyboard="Telephone" TextColor="#333333" PlaceholderColor="#9CA3AF" />
                 <Entry x:Name="AddressEntry" Placeholder="כתובת מגורים" TextColor="#333333" PlaceholderColor="#9CA3AF" />
                 
+                <!-- חשבון משפחתי: הורה עם ילד אחד או יותר -->
+                <HorizontalStackLayout Spacing="15">
+                    <Switch x:Name="ParentSwitch" OnColor="#2B0B98" Toggled="OnParentToggled" />
+                    <Label Text="אני הורה - השיעורים הם לילדים שלי" VerticalOptions="Center" FontSize="16" TextColor="#333333" />
+                </HorizontalStackLayout>
+
+                <controls:KidsEditor x:Name="KidsEditor" IsVisible="False" />
+
                 <Picker x:Name="GradePicker" Title="בחר כיתה" TextColor="#333333" TitleColor="#9CA3AF">
                     <Picker.Items>
                         <x:String>א'</x:String>
@@ -45,10 +53,14 @@
 
                 <BoxView HeightRequest="1" Color="#E5E7EB" Margin="0,5" />
 
-                <!-- מתג ההתראות -->
+                <!-- העדפות הודעות -->
                 <HorizontalStackLayout Spacing="15" VerticalOptions="Center">
                     <Switch x:Name="NotificationsSwitch" OnColor="#2B0B98" />
-                    <Label Text="קבלת תזכורת שעה לפני שיעור" VerticalOptions="Center" FontSize="16" TextColor="#333333" />
+                    <Label Text="התראות על שיעורים (תזכורות ושינויים)" VerticalOptions="Center" FontSize="16" TextColor="#333333" />
+                </HorizontalStackLayout>
+                <HorizontalStackLayout Spacing="15" VerticalOptions="Center">
+                    <Switch x:Name="EmailsSwitch" OnColor="#2B0B98" />
+                    <Label Text="מיילים על קביעה וביטול של שיעורים" VerticalOptions="Center" FontSize="16" TextColor="#333333" />
                 </HorizontalStackLayout>
 
                 <Button Text="שמור שינויים" Clicked="OnSaveClicked" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="8" HeightRequest="50" Margin="0,10,0,0"/>
@@ -56,7 +68,6 @@
                 <BoxView HeightRequest="1" Color="#E5E7EB" Margin="0,10" />
                 
                 <Button Text="שנה סיסמה (שליחת מייל איפוס)" Clicked="OnResetPasswordClicked" BackgroundColor="Transparent" TextColor="#DC2626" FontAttributes="Bold" />
-                <Button Text="התנתק מהחשבון" Clicked="OnLogoutClicked" BackgroundColor="Transparent" TextColor="#6B7280" FontAttributes="Bold" Margin="0,30,0,0" />
             </VerticalStackLayout>
         </ScrollView>
 

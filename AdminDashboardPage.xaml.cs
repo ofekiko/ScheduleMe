@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Firebase.Database;
 using Firebase.Database.Query;
+using OfekTutor.Controls;
 
 namespace OfekTutor;
 
@@ -16,6 +17,17 @@ public class StudentModel
     public string Grade { get; set; }
     public string Units { get; set; }
     public bool WantsNotifications { get; set; } = true;
+    public bool WantsEmails { get; set; } = true;
+
+    /// <summary>חשבון משפחתי: בעל החשבון הוא הורה, והשיעורים נקבעים לילדים שב-Kids.</summary>
+    public bool IsParent { get; set; }
+    public Dictionary<string, KidModel>? Kids { get; set; }
+
+    /// <summary>הילדים בחשבון משפחתי, ממוינים לפי שם (ריק בחשבון רגיל).</summary>
+    public List<KeyValuePair<string, KidModel>> KidList =>
+        IsParent && Kids != null
+            ? Kids.Where(k => !string.IsNullOrWhiteSpace(k.Value?.FullName)).OrderBy(k => k.Value.FullName).ToList()
+            : new();
 }
 
 public class LessonSession
@@ -315,11 +327,12 @@ public partial class AdminDashboardPage : ContentPage
                 string? subject = await Popups.ShowActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
                 if (string.IsNullOrEmpty(subject)) return;
 
-                string? studentUid = await PickStudent();
-                if (studentUid == null) return;
+                var picked = await PickStudent();
+                if (picked == null) return;
 
                 await CloudFunctions.AdminCreate(recurring ? "recurringLesson" : "lesson", targetDate, slotTimeStr,
-                                                 duration: duration, subject: subject, studentUid: studentUid);
+                                                 duration: duration, subject: subject,
+                                                 studentUid: picked.Value.Uid, kidId: picked.Value.KidId);
             }
         }
         catch (CloudFunctionException ex)
@@ -338,10 +351,10 @@ public partial class AdminDashboardPage : ContentPage
     }
 
     /// <summary>
-    /// בחירת תלמיד מהרשימה. מחזיר את ה-UID שלו, או null אם בוטל.
-    /// אם יש שני תלמידים עם אותו שם, מוצג גם האימייל כדי שאפשר יהיה להבדיל.
+    /// בחירת תלמיד מהרשימה. מחזיר את ה-UID של החשבון (ובחשבון משפחתי גם איזה ילד), או null אם בוטל.
+    /// בחשבון משפחתי כל ילד מופיע בנפרד: "נועה (רינה)". אם יש שני תלמידים עם אותו שם, מוצג גם האימייל.
     /// </summary>
-    private async Task<string?> PickStudent()
+    private async Task<(string Uid, string? KidId)?> PickStudent()
     {
         var students = (await FirebaseService.Db.Child("Students").OnceAsync<StudentModel>())
             .Where(s => s.Object != null && !string.IsNullOrEmpty(s.Object.FullName))
@@ -354,16 +367,32 @@ public partial class AdminDashboardPage : ContentPage
             return null;
         }
 
-        var duplicateNames = students.GroupBy(s => s.Object.FullName).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
-        var labelToUid = new Dictionary<string, string>();
+        // כל אפשרות: (שם להצגה, uid, kidId)
+        var options = new List<(string Name, string Uid, string? KidId, string Email)>();
         foreach (var s in students)
         {
-            string label = duplicateNames.Contains(s.Object.FullName) ? $"{s.Object.FullName} ({s.Object.Email})" : s.Object.FullName;
-            labelToUid.TryAdd(label, s.Key);
+            var kids = s.Object.KidList;
+            if (kids.Count > 0)
+            {
+                foreach (var (kidId, kid) in kids) options.Add(($"{kid.FullName} ({s.Object.FullName})", s.Key, kidId, s.Object.Email));
+            }
+            else if (!s.Object.IsParent)
+            {
+                options.Add((s.Object.FullName, s.Key, null, s.Object.Email));
+            }
+        }
+        options = options.OrderBy(o => o.Name).ToList();
+
+        var duplicateNames = options.GroupBy(o => o.Name).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+        var labelToChoice = new Dictionary<string, (string Uid, string? KidId)>();
+        foreach (var o in options)
+        {
+            string label = duplicateNames.Contains(o.Name) ? $"{o.Name} ({o.Email})" : o.Name;
+            labelToChoice.TryAdd(label, (o.Uid, o.KidId));
         }
 
-        string? choice = await Popups.ShowActionSheet("בחר תלמיד:", "ביטול", null, labelToUid.Keys.ToArray());
-        return choice != null && labelToUid.TryGetValue(choice, out var uid) ? uid : null;
+        string? choice = await Popups.ShowActionSheet("בחר תלמיד:", "ביטול", null, labelToChoice.Keys.ToArray());
+        return choice != null && labelToChoice.TryGetValue(choice, out var picked) ? picked : null;
     }
 
     // ==========================================
@@ -461,23 +490,50 @@ public partial class AdminDashboardPage : ContentPage
         }
     }
 
+    /// <summary>
+    /// פרטי השיעור והתלמיד (מגיעים מהשרת יחד עם היומן), כולל הכתובת - עם כפתור ניווט ב-Waze.
+    /// </summary>
     private async Task ShowLessonDetails(ScheduleEntry lesson)
     {
-        string studentDetailsText = "לא נמצאו פרטים נוספים";
-        try
+        string Or(string? value, string fallback = "לא צוין") => string.IsNullOrWhiteSpace(value) ? fallback : value;
+
+        var lines = new List<string>
         {
-            var studentsData = await FirebaseService.Db.Child("Students").OnceAsync<StudentModel>();
-            var studentInfo = studentsData.FirstOrDefault(s => string.Equals(s.Object?.Email, lesson.StudentEmail, StringComparison.OrdinalIgnoreCase))?.Object;
-            if (studentInfo != null) studentDetailsText = $"טלפון: {studentInfo.Phone}\nכיתה: {studentInfo.Grade}\nיחידות לימוד: {studentInfo.Units}";
-        }
-        catch (Exception ex)
+            $"שם תלמיד: {lesson.StudentName}",
+            $"נושא השיעור: {lesson.Subject}",
+            $"שעת התחלה: {lesson.StartTimeString}",
+            $"משך השיעור: {lesson.DurationMinutes} דקות",
+            $"הערת התלמיד: {Or(lesson.StudentNotes, "אין הערות")}"
+        };
+        if (lesson.IsRecurring) lines.Add("(שיעור קבוע)");
+
+        lines.Add("");
+        lines.Add("--- פרטי התלמיד ---");
+        lines.Add($"📍 כתובת: {Or(lesson.StudentAddress)}");
+        if (lesson.ParentName != null) lines.Add($"הורה: {lesson.ParentName}");
+        lines.Add($"טלפון: {Or(lesson.StudentPhone)}");
+        lines.Add($"כיתה: {Or(lesson.Grade)}");
+        lines.Add($"יחידות לימוד: {Or(lesson.Units)}");
+
+        string text = string.Join("\n", lines);
+        if (string.IsNullOrWhiteSpace(lesson.StudentAddress))
         {
-            AppLog.Error("ShowLessonDetails", ex);
+            await Popups.ShowAlert("פרטי שיעור ותלמיד", text, "סגור");
+            return;
         }
 
-        string notesText = string.IsNullOrWhiteSpace(lesson.StudentNotes) ? "אין הערות" : lesson.StudentNotes;
-        string recurringText = lesson.IsRecurring ? "\n(שיעור קבוע)" : "";
-        await Popups.ShowAlert("פרטי שיעור ותלמיד", $"שם תלמיד: {lesson.StudentName}\nנושא השיעור: {lesson.Subject}\nשעת התחלה: {lesson.StartTimeString}\nמשך השיעור: {lesson.DurationMinutes} דקות\nהערת התלמיד: {notesText}{recurringText}\n\n--- פרטי התלמיד ---\n{studentDetailsText}", "סגור");
+        if (await Popups.ShowConfirm("פרטי שיעור ותלמיד", text, "🧭 ניווט בוויז", "סגור"))
+        {
+            try
+            {
+                await Launcher.OpenAsync($"https://waze.com/ul?q={Uri.EscapeDataString(lesson.StudentAddress)}&navigate=yes");
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("ShowLessonDetails/Waze", ex);
+                await Popups.ShowAlert("שגיאה", "לא הצלחנו לפתוח את הניווט.", "סגור");
+            }
+        }
     }
 
     private async void OnPreviousWeekClicked(object? sender, EventArgs e)

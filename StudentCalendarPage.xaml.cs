@@ -24,6 +24,11 @@ public partial class StudentCalendarPage : ContentPage
     private string _studentName;
     private string _studentEmail;
 
+    // הפרופיל של בעל החשבון (נטען בכל כניסה לעמוד). בחשבון משפחתי - הילדים שאפשר לקבוע להם.
+    private StudentModel? _profile;
+    private List<KeyValuePair<string, KidModel>> Kids => _profile?.KidList ?? new();
+    private bool IsFamily => _profile?.IsParent == true;
+
     private const string TEACHER_PHONE_NUMBER = "0558824368";
 
     public StudentCalendarPage(string studentName, string studentEmail)
@@ -45,10 +50,14 @@ public partial class StudentCalendarPage : ContentPage
 
     private static DateTime WeekStart(DateTime date) => date.Date.AddDays(-(int)date.DayOfWeek);
 
-    /// <summary>שם התלמיד והיומן נטענים במקביל (לא אחד אחרי השני).</summary>
-    private Task LoadLessonsFromCloud() => Task.WhenAll(LoadStudentName(), ReloadSchedule());
+    /// <summary>הפרופיל והיומן נטענים במקביל (לא אחד אחרי השני).</summary>
+    private async Task LoadLessonsFromCloud()
+    {
+        await Task.WhenAll(LoadProfile(), ReloadSchedule());
+        GenerateTimeSlots(); // הפרופיל משפיע על התצוגה (בחשבון משפחתי)
+    }
 
-    private async Task LoadStudentName()
+    private async Task LoadProfile()
     {
         try
         {
@@ -56,12 +65,13 @@ public partial class StudentCalendarPage : ContentPage
             var updatedStudent = uid == null ? null : await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
             if (updatedStudent != null)
             {
+                _profile = updatedStudent;
                 _studentName = updatedStudent.FullName;
             }
         }
         catch (Exception ex)
         {
-            AppLog.Error("StudentCalendar.LoadStudentName", ex);
+            AppLog.Error("StudentCalendar.LoadProfile", ex);
         }
     }
 
@@ -216,7 +226,10 @@ public partial class StudentCalendarPage : ContentPage
         if (_currentSelectedDate.DayOfWeek == DayOfWeek.Friday) endTime = new TimeSpan(13, 45, 0);
 
         var todaysLessons = EntriesFor(_currentSelectedDate);
-        bool hasLessonToday = todaysLessons.Any(l => l.IsMine);
+        // שיעור אחד ביום לכל תלמיד. בחשבון משפחתי היום סגור רק כשלכל הילדים כבר יש שיעור בו.
+        bool hasLessonToday = IsFamily && Kids.Count > 0
+            ? Kids.All(k => todaysLessons.Any(l => l.IsMine && l.KidId == k.Key))
+            : todaysLessons.Any(l => l.IsMine);
 
         DateTime today = IsraelTime.Today;
         TimeSpan nowTime = IsraelTime.Now.TimeOfDay;
@@ -242,7 +255,7 @@ public partial class StudentCalendarPage : ContentPage
             {
                 if (currentLesson.IsMine)
                 {
-                    string prefix = currentLesson.IsRecurring ? "🔁 השיעור הקבוע שלי" : "📚 השיעור שלי";
+                    string prefix = LessonTitle(currentLesson);
                     slotFrame.BackgroundColor = Color.FromArgb("#E0E7FF");
                     slotFrame.BorderColor = Color.FromArgb("#818CF8");
                     slotFrame.Content = new Label { Text = $"{prefix}\n{currentLesson.DurationMinutes} דקות", TextColor = Color.FromArgb("#3730A3"), FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center };
@@ -296,16 +309,54 @@ public partial class StudentCalendarPage : ContentPage
     /// אחרי בחירת משך השיעור נשלחת בדיקה מוקדמת (dryRun) - ברקע, בזמן שהתלמיד בוחר מקצוע,
     /// כדי שלא יחכה לה וגם ישמע על התנגשות לפני שימלא הערות.
     /// </summary>
+    /// <summary>"📚 השיעור שלי" / "🔁 השיעור הקבוע של נועה".</summary>
+    private static string LessonTitle(ScheduleEntry lesson, bool withIcon = true)
+    {
+        string whose = lesson.KidId != null ? $"של {lesson.StudentName}" : "שלי";
+        string title = lesson.IsRecurring ? $"השיעור הקבוע {whose}" : $"השיעור {whose}";
+        return withIcon ? (lesson.IsRecurring ? "🔁 " : "📚 ") + title : title;
+    }
+
+    /// <summary>
+    /// בחשבון משפחתי: עבור איזה ילד השיעור (רק ילדים שאין להם עדיין שיעור באותו יום).
+    /// מחזיר (true, kidId) אם נבחר, (true, null) בחשבון רגיל, (false, null) אם בוטל.
+    /// </summary>
+    private async Task<(bool Ok, string? KidId, string? KidName)> PickKid(DateTime date)
+    {
+        if (!IsFamily) return (true, null, null);
+
+        var busy = EntriesFor(date).Where(l => l.IsMine && l.KidId != null).Select(l => l.KidId).ToHashSet();
+        var free = Kids.Where(k => !busy.Contains(k.Key)).ToList();
+        if (Kids.Count == 0)
+        {
+            await Popups.ShowAlert("אין ילדים בחשבון", "כדי לקבוע שיעור, הוסיפו את הילדים בעמוד \"הפרופיל שלי\".", "הבנתי");
+            return (false, null, null);
+        }
+        if (free.Count == 0)
+        {
+            await Popups.ShowAlert("לא ניתן לקבוע", "לכל הילדים כבר יש שיעור ביום הזה.", "הבנתי");
+            return (false, null, null);
+        }
+        if (Kids.Count == 1) return (true, free[0].Key, free[0].Value.FullName);
+
+        string? choice = await Popups.ShowActionSheet("עבור מי השיעור?", "ביטול", null, free.Select(k => k.Value.FullName).ToArray());
+        var picked = free.FirstOrDefault(k => k.Value.FullName == choice);
+        return picked.Key == null ? (false, null, null) : (true, picked.Key, picked.Value.FullName);
+    }
+
     private async void OnFreeSlotTapped(string slotTimeStr)
     {
         DateTime targetDate = _currentSelectedDate.Date;
         string targetDateStr = targetDate.ToString("yyyy-MM-dd");
 
+        var (kidOk, kidId, kidName) = await PickKid(targetDate);
+        if (!kidOk) return;
+
         string? durationAction = await Popups.ShowActionSheet($"קביעת שיעור לשעה {slotTimeStr}\nבחר משך שיעור:", "ביטול", null, "שיעור רגיל (שעה)", "שיעור כפול (שעתיים)");
         if (string.IsNullOrEmpty(durationAction)) return;
         int duration = durationAction.Contains("שעתיים") ? 120 : 60;
 
-        Task<string?> availabilityCheck = CheckSlotAvailable(targetDate, slotTimeStr, duration);
+        Task<string?> availabilityCheck = CheckSlotAvailable(targetDate, slotTimeStr, duration, kidId);
 
         string? subjectAction = await Popups.ShowActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
         if (string.IsNullOrEmpty(subjectAction)) return;
@@ -321,7 +372,7 @@ public partial class StudentCalendarPage : ContentPage
 
         try
         {
-            await CloudFunctions.BookLesson(targetDate, slotTimeStr, duration, subjectAction, notes ?? "");
+            await CloudFunctions.BookLesson(targetDate, slotTimeStr, duration, subjectAction, notes ?? "", kidId);
             AppLog.Info($"Lesson booked: {targetDateStr} {slotTimeStr} for {_studentEmail}");
         }
         catch (CloudFunctionException ex)
@@ -334,16 +385,17 @@ public partial class StudentCalendarPage : ContentPage
 
         // היומן מתעדכן ברקע בזמן שהודעת האישור מוצגת
         Task reload = ReloadSchedule();
-        await Popups.ShowAlert("נקבע!", $"השיעור נקבע ל-{targetDate:dd/MM} בשעה {slotTimeStr}.", "מעולה");
+        string whose = kidName != null ? $"של {kidName} " : "";
+        await Popups.ShowAlert("נקבע!", $"השיעור {whose}נקבע ל-{targetDate:dd/MM} בשעה {slotTimeStr}.", "מעולה");
         await reload;
     }
 
     /// <summary>בדיקה מוקדמת מול השרת. מחזירה null אם אפשר לקבוע, אחרת את הסיבה.</summary>
-    private static async Task<string?> CheckSlotAvailable(DateTime date, string start, int duration)
+    private static async Task<string?> CheckSlotAvailable(DateTime date, string start, int duration, string? kidId)
     {
         try
         {
-            await CloudFunctions.BookLesson(date, start, duration, null, null, dryRun: true);
+            await CloudFunctions.BookLesson(date, start, duration, null, null, kidId, dryRun: true);
             return null;
         }
         catch (CloudFunctionException ex)
@@ -371,7 +423,7 @@ public partial class StudentCalendarPage : ContentPage
             return;
         }
 
-        string actionTitle = lesson.IsRecurring ? $"השיעור הקבוע שלי ({lesson.StartTimeString})" : $"השיעור שלי ({lesson.StartTimeString})";
+        string actionTitle = $"{LessonTitle(lesson, withIcon: false)} ({lesson.StartTimeString})";
         string cancelActionText = lesson.IsRecurring ? "❌ בטל שיעור רק לשבוע זה" : "❌ בטל שיעור";
 
         string? action = await Popups.ShowActionSheet(actionTitle, "סגור", null, cancelActionText, "📝 הוסף/ערוך הערה למורה", "ℹ️ צפה בפרטים מלאים");
@@ -380,7 +432,8 @@ public partial class StudentCalendarPage : ContentPage
         {
             string notesText = string.IsNullOrWhiteSpace(lesson.StudentNotes) ? "אין הערות" : lesson.StudentNotes;
             string recurringText = lesson.IsRecurring ? "\n* זהו שיעור קבוע שחוזר כל שבוע." : "";
-            await Popups.ShowAlert("פרטי השיעור", $"נושא: {lesson.Subject}\nשעת התחלה: {lesson.StartTimeString}\nמשך: {lesson.DurationMinutes} דקות\nהערות: {notesText}{recurringText}", "סגור");
+            string kidLine = lesson.KidId != null ? $"תלמיד/ה: {lesson.StudentName}\n" : "";
+            await Popups.ShowAlert("פרטי השיעור", $"{kidLine}נושא: {lesson.Subject}\nשעת התחלה: {lesson.StartTimeString}\nמשך: {lesson.DurationMinutes} דקות\nהערות: {notesText}{recurringText}", "סגור");
         }
         else if (action == cancelActionText)
         {
@@ -444,7 +497,8 @@ public partial class StudentCalendarPage : ContentPage
             }
 
             Task reload = ReloadSchedule();
-            await SendNotificationEmail($"עדכון הערה: {_studentName}", $"התלמיד/ה {_studentName} עדכן/ה את ההערה לשיעור ב-{lesson.DateString} ({lesson.StartTimeString}):\n\n\"{newNote}\"");
+            string who = lesson.KidId != null ? $"{lesson.StudentName} ({_studentName})" : _studentName;
+            await SendNotificationEmail($"עדכון הערה: {who}", $"התלמיד/ה {who} עדכן/ה את ההערה לשיעור ב-{lesson.DateString} ({lesson.StartTimeString}):\n\n\"{newNote}\"");
             await Popups.ShowAlert("הצלחה", "ההערה נשמרה בהצלחה.", "אישור");
             await reload;
         }
@@ -479,10 +533,11 @@ public partial class StudentCalendarPage : ContentPage
     private const string MenuFuture = "📅 שיעורים עתידיים";
     private const string MenuPast = "🕰️ היסטוריית שיעורים";
     private const string MenuContact = "📞 צור קשר עם המורה";
+    private const string MenuLogout = "🚪 התנתקות";
 
     private async void OnMenuClicked(object sender, EventArgs e)
     {
-        string? choice = await Popups.ShowActionSheet("תפריט", "סגור", null, MenuProfile, MenuFuture, MenuPast, MenuContact);
+        string? choice = await Popups.ShowActionSheet("תפריט", "סגור", null, MenuProfile, MenuFuture, MenuPast, MenuContact, MenuLogout);
 
         switch (choice)
         {
@@ -498,7 +553,18 @@ public partial class StudentCalendarPage : ContentPage
             case MenuContact:
                 await ShowContactOptions();
                 break;
+            case MenuLogout:
+                await Logout();
+                break;
         }
+    }
+
+    private async Task Logout()
+    {
+        if (!await Popups.ShowConfirm("התנתקות", "האם אתה בטוח שברצונך להתנתק?", "כן, התנתק", "ביטול")) return;
+
+        FirebaseService.SignOut();
+        Application.Current!.Windows[0].Page = new NavigationPage(new LoginPage());
     }
 
     private async Task ShowContactOptions()
@@ -552,7 +618,7 @@ public partial class StudentCalendarPage : ContentPage
     }
 
     private static string FormatLesson(ScheduleEntry l) =>
-        $"• {DateTime.Parse(l.DateString):dd/MM/yyyy} ב-{l.StartTimeString} ({(l.IsRecurring ? "קבוע - " : "")}{l.Subject})";
+        $"• {DateTime.Parse(l.DateString):dd/MM/yyyy} ב-{l.StartTimeString} ({(l.KidId != null ? l.StudentName + " - " : "")}{(l.IsRecurring ? "קבוע - " : "")}{l.Subject})";
 
     private async Task ShowFutureLessons()
     {

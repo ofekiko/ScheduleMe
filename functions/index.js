@@ -52,13 +52,17 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
             lesson,
             key: scheduling.reminderKey(lesson),
             title: "תזכורת לשיעור! 📚",
-            body: name => `היי ${name}, השיעור שלנו ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. מחכה לך!`
+            body: name => lesson.kidId
+                ? `היי ${name}, השיעור של ${lesson.name} ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. נתראה!`
+                : `היי ${name}, השיעור שלנו ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. מחכה לך!`
         })),
         ...scheduling.lessonsNeedingDayBeforeReminder(now, scheduling.buildDay(tomorrow, scheduleData), alreadySent).map(lesson => ({
             lesson,
             key: scheduling.dayBeforeKey(lesson),
             title: "תזכורת: מחר יש שיעור 📅",
-            body: name => `היי ${name}, מחר (${tomorrowLabel}) יש לנו שיעור ב${lesson.subject || "שיעור"} בשעה ${lesson.start}. נתראה!`
+            body: name => lesson.kidId
+                ? `היי ${name}, מחר (${tomorrowLabel}) יש ל${lesson.name} שיעור ב${lesson.subject || "שיעור"} בשעה ${lesson.start}. נתראה!`
+                : `היי ${name}, מחר (${tomorrowLabel}) יש לנו שיעור ב${lesson.subject || "שיעור"} בשעה ${lesson.start}. נתראה!`
         }))
     ];
 
@@ -88,6 +92,17 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
     return null;
 });
 
+/** הכתובת של התלמיד (לשדה "מיקום" באירוע ביומן גוגל, כדי שאפשר יהיה לנווט אליה). */
+async function studentAddress(email) {
+    try {
+        const found = await notify.findStudentByEmail(email);
+        return (found && found.student.Address) || undefined;
+    } catch (e) {
+        console.error("studentAddress failed:", e);
+        return undefined;
+    }
+}
+
 // ==========================================
 // פונקציה 2: שיעורים רגילים
 // ==========================================
@@ -102,6 +117,7 @@ exports.addLessonToCalendar = regional.database.ref('/Lessons/{lessonId}')
         const event = {
             summary: `📚 שיעור ${lesson.Subject} עם ${lesson.StudentName}`,
             description: `נקבע דרך אפליקציית OfekTutor.\nהערות: ${lesson.StudentNotes || 'אין'}`,
+            location: lesson.StudentEmail === "Blocked" ? undefined : await studentAddress(lesson.StudentEmail),
             start: { dateTime: `${lesson.DateString}T${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
             end: { dateTime: `${lesson.DateString}T${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' }
         };
@@ -150,6 +166,7 @@ exports.addRecurringLessonToCalendar = regional.database.ref('/RecurringLessons/
         const event = {
             summary: `🔁 שיעור קבוע: ${rLesson.Subject} עם ${rLesson.StudentName}`,
             description: `נקבע דרך אפליקציית OfekTutor.\nהערות קבועות: ${rLesson.StudentNotes || 'אין'}`,
+            location: await studentAddress(rLesson.StudentEmail),
             start: { dateTime: `${rLesson.ValidFromDateString}T${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
             end: { dateTime: `${rLesson.ValidFromDateString}T${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
             recurrence: ['RRULE:FREQ=WEEKLY']

@@ -66,7 +66,7 @@ async function queueEmail({ to, subject, body }) {
 
 /**
  * הודעה לתלמיד על שינוי בשיעור שלו: פוש (אם אפשר) + מייל.
- * המייל נשלח גם אם התלמיד כיבה התראות פוש - זה אישור על פעולה, לא תזכורת.
+ * כל אחד מהם נשלח רק אם התלמיד לא כיבה אותו בהגדרות (WantsNotifications / WantsEmails).
  */
 async function notifyStudent(email, { pushTitle, pushBody, emailSubject, emailBody }) {
     try {
@@ -74,7 +74,11 @@ async function notifyStudent(email, { pushTitle, pushBody, emailSubject, emailBo
         const name = (found && found.student.FullName) || "";
         const tasks = [];
         if (pushTitle && found) tasks.push(sendPush(found.uid, found.student, pushTitle, pushBody(name)));
-        if (emailSubject) tasks.push(queueEmail({ to: email, subject: emailSubject, body: emailBody(name) }));
+        if (emailSubject && found && found.student.WantsEmails === false) {
+            console.log(`Email "${emailSubject}" to ${email} skipped: emails turned off`);
+        } else if (emailSubject) {
+            tasks.push(queueEmail({ to: email, subject: emailSubject, body: emailBody(name) }));
+        }
         await Promise.all(tasks);
     } catch (e) {
         // הודעה שלא נשלחה לא צריכה להכשיל את הפעולה עצמה (הביטול/הקביעה כבר בוצעו)
@@ -82,9 +86,18 @@ async function notifyStudent(email, { pushTitle, pushBody, emailSubject, emailBo
     }
 }
 
+/**
+ * "השיעור שלך" / "השיעור של נועה" (בחשבון משפחתי ההודעות הולכות להורה).
+ * recurring: "השיעור הקבוע שלך" / "השיעור הקבוע של נועה".
+ */
+function whose(kidName, recurring = false) {
+    const lesson = recurring ? "השיעור הקבוע" : "השיעור";
+    return kidName ? `${lesson} של ${kidName}` : `${lesson} שלך`;
+}
+
 /** חתימה וברכה אחידות למיילים לתלמידים. */
 function studentEmail(name, lines) {
     return [`היי${name ? " " + name : ""},`, "", ...lines, "", "אופק"].join("\n");
 }
 
-module.exports = { HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, queueEmail, notifyStudent, studentEmail };
+module.exports = { HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, queueEmail, notifyStudent, studentEmail, whose };

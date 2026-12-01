@@ -44,6 +44,10 @@ public partial class StudentProfilePage : ContentPage
                 UnitsPicker.SelectedItem = _currentStudent.Units;
                 
                 NotificationsSwitch.IsToggled = _currentStudent.WantsNotifications;
+                EmailsSwitch.IsToggled = _currentStudent.WantsEmails;
+
+                KidsEditor.SetKids(_currentStudent.Kids);
+                ParentSwitch.IsToggled = _currentStudent.IsParent; // מפעיל את OnParentToggled
             }
         }
         catch (Exception)
@@ -52,9 +56,26 @@ public partial class StudentProfilePage : ContentPage
         }
     }
 
+    /// <summary>הורה: השם הוא של ההורה, והכיתה/יחידות של כל ילד נמצאות ברשימת הילדים.</summary>
+    private void OnParentToggled(object? sender, ToggledEventArgs e)
+    {
+        bool parent = e.Value;
+        KidsEditor.IsVisible = parent;
+        GradePicker.IsVisible = !parent;
+        UnitsPicker.IsVisible = !parent;
+        NameEntry.Placeholder = parent ? "שם מלא (של ההורה)" : "שם מלא";
+    }
+
     private async void OnSaveClicked(object sender, EventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_studentDbKey)) return;
+
+        bool isParent = ParentSwitch.IsToggled;
+        if (isParent && KidsEditor.Validate() is string kidsError)
+        {
+            await Popups.ShowAlert("שגיאה", kidsError, "הבנתי");
+            return;
+        }
 
         string name = NameEntry.Text;
         string phone = PhoneEntry.Text;
@@ -80,19 +101,26 @@ public partial class StudentProfilePage : ContentPage
         _currentStudent.Units = UnitsPicker.SelectedItem?.ToString() ?? _currentStudent.Units;
         
         _currentStudent.WantsNotifications = NotificationsSwitch.IsToggled;
+        _currentStudent.WantsEmails = EmailsSwitch.IsToggled;
 
         try
         {
             // Patch ולא Put: Put היה מוחק שדות שלא קיימים במודל (FcmToken, RegistrationDate).
-            await FirebaseService.Db.Child("Students").Child(_studentDbKey).PatchAsync(new
+            var update = new Dictionary<string, object?>
             {
-                _currentStudent.FullName,
-                Phone = cleanPhone,
-                _currentStudent.Address,
-                _currentStudent.Grade,
-                _currentStudent.Units,
-                _currentStudent.WantsNotifications
-            });
+                ["FullName"] = _currentStudent.FullName?.Trim(),
+                ["Phone"] = cleanPhone,
+                ["Address"] = _currentStudent.Address?.Trim(),
+                ["Grade"] = _currentStudent.Grade,
+                ["Units"] = _currentStudent.Units,
+                ["WantsNotifications"] = _currentStudent.WantsNotifications,
+                ["WantsEmails"] = _currentStudent.WantsEmails,
+                ["IsParent"] = isParent
+            };
+            // רשימת הילדים נשמרת רק כשהחשבון משפחתי (אם מכבים - היא נשארת שמורה למקרה שידליקו שוב)
+            if (isParent) update["Kids"] = KidsEditor.GetKids();
+
+            await FirebaseService.Db.Child("Students").Child(_studentDbKey).PatchAsync(update);
             await Popups.ShowAlert("הצלחה", "הפרטים עודכנו בהצלחה!", "סגור");
             await Navigation.PopAsync(); 
         }
@@ -102,17 +130,6 @@ public partial class StudentProfilePage : ContentPage
         }
     }
 
-    private async void OnLogoutClicked(object sender, EventArgs e)
-    {
-        bool confirm = await Popups.ShowConfirm("התנתקות", "האם אתה בטוח שברצונך להתנתק?", "כן, התנתק", "ביטול");
-        if (confirm)
-        {
-            FirebaseService.SignOut();
-
-            Application.Current.MainPage = new NavigationPage(new LoginPage());
-        }
-    }
-    
     private async void OnResetPasswordClicked(object sender, EventArgs e)
     {
         bool confirm = await Popups.ShowConfirm("שינוי סיסמה", "האם לשלוח לך קישור לאיפוס הסיסמה למייל?", "כן, שלח", "ביטול");
