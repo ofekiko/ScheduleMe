@@ -30,16 +30,16 @@ public class SettingsPage : ContentPage
     {
         Placeholder = "https://meet.google.com/... או https://zoom.us/j/...",
         Keyboard = Keyboard.Url,
-        TextColor = Color.FromArgb("#333333"),
+        TextColor = Color.FromArgb("#111827"),
         PlaceholderColor = Color.FromArgb("#9CA3AF")
     };
-    private readonly DatePicker _startDate = new() { Format = "dd/MM/yyyy", TextColor = Color.FromArgb("#333333") };
+    private readonly DatePicker _startDate = new() { Format = "dd/MM/yyyy", TextColor = Color.FromArgb("#111827") };
 
     public SettingsPage()
     {
         Title = "הגדרות";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Colors.White;
+        BackgroundColor = Theme.Surface;
 
         var form = new VerticalStackLayout
         {
@@ -75,12 +75,30 @@ public class SettingsPage : ContentPage
                 new Button
                 {
                     Text = "שמור הגדרות",
-                    BackgroundColor = Color.FromArgb("#2B0B98"),
-                    TextColor = Colors.White,
-                    CornerRadius = 8,
+                    BackgroundColor = Theme.Primary,
+                    TextColor = Theme.OnPrimary,
+                    CornerRadius = 12,
+                    FontAttributes = FontAttributes.Bold,
                     HeightRequest = 50,
                     Margin = new Thickness(0, 20, 0, 0),
                     Command = new Command(async () => await Save())
+                },
+
+                // התנתקות (במקום התפריט שהיה ביומן)
+                new Button
+                {
+                    Text = "התנתקות",
+                    BackgroundColor = Theme.ButtonBg,
+                    TextColor = Theme.Danger,
+                    CornerRadius = 12,
+                    HeightRequest = 50,
+                    Margin = new Thickness(0, 4, 0, 10),
+                    Command = new Command(async () =>
+                    {
+                        if (!await _popups.ShowConfirm("התנתקות", "להתנתק ממערכת הניהול?", "כן, התנתק", "ביטול")) return;
+                        FirebaseService.SignOut();
+                        Application.Current!.Windows[0].Page = new NavigationPage(new LoginPage());
+                    })
                 }
             }
         };
@@ -98,18 +116,18 @@ public class SettingsPage : ContentPage
     {
         Placeholder = placeholder,
         Keyboard = Keyboard.Numeric,
-        TextColor = Color.FromArgb("#333333"),
+        TextColor = Color.FromArgb("#111827"),
         PlaceholderColor = Color.FromArgb("#9CA3AF")
     };
 
-    private static TimePicker Time() => new() { Format = "HH:mm", TextColor = Color.FromArgb("#333333") };
+    private static TimePicker Time() => new() { Format = "HH:mm", TextColor = Color.FromArgb("#111827") };
 
     private static Label Header(string text) => new()
     {
         Text = text,
         FontSize = 20,
         FontAttributes = FontAttributes.Bold,
-        TextColor = Color.FromArgb("#2B0B98"),
+        TextColor = Color.FromArgb("#111827"),
         Margin = new Thickness(0, 15, 0, 0)
     };
 
@@ -118,7 +136,7 @@ public class SettingsPage : ContentPage
         var stack = new VerticalStackLayout
         {
             Spacing = 2,
-            Children = { new Label { Text = label, FontSize = 15, TextColor = Color.FromArgb("#333333") }, input }
+            Children = { new Label { Text = label, FontSize = 15, TextColor = Color.FromArgb("#111827") }, input }
         };
         if (hint != null) stack.Children.Add(new Label { Text = hint, FontSize = 12, TextColor = Color.FromArgb("#6B7280") });
         return stack;
@@ -259,7 +277,8 @@ public class SettingsPage : ContentPage
 
             ScheduleRules.Current = rules;
             await _popups.ShowAlert("נשמר", "ההגדרות נשמרו. אצל התלמידים השינוי ייכנס לתוקף תוך דקה.", "סגור");
-            await Navigation.PopAsync();
+            // בטאב "הגדרות" זה המסך הראשון - אין לאן לחזור
+            if (Navigation.NavigationStack.Count > 1) await Navigation.PopAsync();
         }
         catch (Exception ex)
         {

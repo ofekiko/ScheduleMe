@@ -12,7 +12,16 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        
+
+        // סרגל המצב (שעון, סוללה): רקע אוף-וויט עם אייקונים כהים, שיהיו קריאים על הרקע הבהיר של האפליקציה
+        if (Window != null)
+        {
+#pragma warning disable CA1422 // SetStatusBarColor - עדיין עובד בגרסאות שבהן הסרגל לא שקוף
+            Window.SetStatusBarColor(Android.Graphics.Color.ParseColor("#FBFAF7"));
+#pragma warning restore CA1422
+            AndroidX.Core.View.WindowCompat.GetInsetsController(Window, Window.DecorView).AppearanceLightStatusBars = true;
+        }
+
         // יצירת ערוץ ההתראות (חובה כדי שאנדרואיד לא יזרוק את ההתראה לפח)
         CreateNotificationChannel();
         

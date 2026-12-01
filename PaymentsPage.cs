@@ -12,10 +12,10 @@ namespace OfekTutor;
 public class PaymentsPage : ContentPage
 {
     private static readonly CultureInfo Hebrew = new("he-IL");
-    private static readonly Color Purple = Color.FromArgb("#2B0B98");
+    private static readonly Color Purple = Color.FromArgb("#2563EB");
 
     private readonly PopupHost _popups = new();
-    private readonly Label _title = new() { FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#333333"), HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+    private readonly Label _title = new() { FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827"), HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
     private readonly Button _prev = NavButton("< קודם");
     private readonly Button _next = NavButton("הבא >");
     private readonly Button _monthTab = TabButton("חודש");
@@ -32,7 +32,7 @@ public class PaymentsPage : ContentPage
     {
         Title = "תשלומים";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Colors.White;
+        BackgroundColor = Theme.Surface;
 
         _prev.Clicked += async (s, e) => { _month = _month.AddMonths(-1); await Reload(); };
         _next.Clicked += async (s, e) => { _month = _month.AddMonths(1); await Reload(); };
@@ -43,7 +43,7 @@ public class PaymentsPage : ContentPage
         tabs.Add(_monthTab, 0);
         tabs.Add(_debtsTab, 1);
 
-        var nav = new Grid { ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }, Padding = new Thickness(15, 5), BackgroundColor = Color.FromArgb("#F3F4F6") };
+        var nav = new Grid { ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }, Padding = new Thickness(15, 5), BackgroundColor = Color.FromArgb("#EFF6FF") };
         nav.Add(_prev, 0);
         nav.Add(_title, 1);
         nav.Add(_next, 2);
@@ -51,7 +51,7 @@ public class PaymentsPage : ContentPage
         var summaryCard = new Border
         {
             Stroke = Color.FromArgb("#C7D2FE"),
-            BackgroundColor = Color.FromArgb("#EEF2FF"),
+            BackgroundColor = Color.FromArgb("#EFF6FF"),
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
             Padding = 12,
             Content = _summary
@@ -179,7 +179,7 @@ public class PaymentsPage : ContentPage
             Children =
             {
                 Chip(row.Paid ? "✅ שולם" : "⏳ לא שולם", row.Paid ? "#DCFCE7" : "#FEF3C7", row.Paid ? "#166534" : "#92400E"),
-                Chip(row.Receipt ? "🧾 קבלה" : "בלי קבלה", row.Receipt ? "#DBEAFE" : "#F3F4F6", row.Receipt ? "#1E40AF" : "#6B7280")
+                Chip(row.Receipt ? "🧾 קבלה" : "בלי קבלה", row.Receipt ? "#EFF6FF" : "#EFF6FF", row.Receipt ? "#1E40AF" : "#6B7280")
             }
         };
 
@@ -193,7 +193,7 @@ public class PaymentsPage : ContentPage
                 Spacing = 4,
                 Children =
                 {
-                    new Label { Text = $"{ShortDate(row.Date)} {row.Start} · {who}", FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#333333") },
+                    new Label { Text = $"{ShortDate(row.Date)} {row.Start} · {who}", FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827") },
                     new Label { Text = $"{row.Subject} · {row.DurationMinutes} דק' · {Money(row.Price)}{(row.CustomPrice ? " (מחיר מיוחד)" : "")}", FontSize = 13, TextColor = Color.FromArgb("#4B5563") },
                     status
                 }
@@ -326,7 +326,7 @@ public class PaymentsPage : ContentPage
             var lines = new VerticalStackLayout
             {
                 Spacing = 2,
-                Children = { new Label { Text = payer.Name, FontAttributes = FontAttributes.Bold, FontSize = 16, TextColor = Color.FromArgb("#333333") } }
+                Children = { new Label { Text = payer.Name, FontAttributes = FontAttributes.Bold, FontSize = 16, TextColor = Color.FromArgb("#111827") } }
             };
             if (payer.Unpaid.Count > 0)
                 lines.Children.Add(new Label { Text = $"חייב/ת {Money(payer.Unpaid.Sum(r => r.Price))} ({payer.Unpaid.Count} שיעורים)", TextColor = Color.FromArgb("#92400E") });

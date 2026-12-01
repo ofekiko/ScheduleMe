@@ -29,12 +29,12 @@ public class LessonNoteEditorPage : ContentPage
         _lesson = lesson;
         Title = "סיכום שיעור";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Colors.White;
+        BackgroundColor = Theme.Surface;
 
         _save = new Button
         {
             Text = "שמור",
-            BackgroundColor = Color.FromArgb("#2B0B98"),
+            BackgroundColor = Color.FromArgb("#2563EB"),
             TextColor = Colors.White,
             CornerRadius = 8,
             HeightRequest = 50,
@@ -46,8 +46,8 @@ public class LessonNoteEditorPage : ContentPage
         _attach = new Button
         {
             Text = "📎 צרף קובץ",
-            BackgroundColor = Color.FromArgb("#EEF2FF"),
-            TextColor = Color.FromArgb("#3730A3"),
+            BackgroundColor = Color.FromArgb("#EFF6FF"),
+            TextColor = Color.FromArgb("#111827"),
             CornerRadius = 8,
             FontAttributes = FontAttributes.Bold,
             IsEnabled = false,
@@ -63,7 +63,7 @@ public class LessonNoteEditorPage : ContentPage
                 new Label
                 {
                     Text = $"{lesson.StudentName} · {lesson.Subject}",
-                    FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#2B0B98")
+                    FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827")
                 },
                 new Label
                 {
@@ -98,15 +98,15 @@ public class LessonNoteEditorPage : ContentPage
         AutoSize = EditorAutoSizeOption.TextChanges,
         MinimumHeightRequest = 110,
         MaxLength = 3000,
-        TextColor = Color.FromArgb("#333333"),
+        TextColor = Color.FromArgb("#111827"),
         PlaceholderColor = Color.FromArgb("#9CA3AF"),
-        BackgroundColor = Color.FromArgb("#F9FAFB")
+        BackgroundColor = Color.FromArgb("#FBFAF7")
     };
 
     private static Label Caption(string text) => new()
     {
         Text = text, FontSize = 16, FontAttributes = FontAttributes.Bold,
-        TextColor = Color.FromArgb("#333333"), Margin = new Thickness(0, 10, 0, 0)
+        TextColor = Color.FromArgb("#111827"), Margin = new Thickness(0, 10, 0, 0)
     };
 
     private async Task Load()
@@ -181,13 +181,13 @@ public class LessonNoteEditorPage : ContentPage
                 ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
                 ColumnSpacing = 8,
                 Padding = new Thickness(10, 6),
-                BackgroundColor = Color.FromArgb("#F9FAFB")
+                BackgroundColor = Color.FromArgb("#FBFAF7")
             };
             var name = new Label
             {
                 Text = $"📄 {file.Name} ({file.SizeText})",
                 FontSize = 14,
-                TextColor = Color.FromArgb("#333333"),
+                TextColor = Color.FromArgb("#111827"),
                 VerticalOptions = LayoutOptions.Center,
                 LineBreakMode = LineBreakMode.MiddleTruncation
             };
@@ -196,13 +196,13 @@ public class LessonNoteEditorPage : ContentPage
                 var open = new TapGestureRecognizer();
                 open.Tapped += async (s, e) => await OpenFile(file);
                 name.GestureRecognizers.Add(open);
-                name.TextColor = Color.FromArgb("#2B0B98");
+                name.TextColor = Color.FromArgb("#111827");
             }
             var remove = new Button
             {
                 Text = "✕",
                 BackgroundColor = Color.FromArgb("#FEE2E2"),
-                TextColor = Color.FromArgb("#EF4444"),
+                TextColor = Color.FromArgb("#DC2626"),
                 CornerRadius = 8,
                 Padding = new Thickness(10, 0),
                 HeightRequest = 34,

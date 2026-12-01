@@ -15,7 +15,7 @@ public class LessonNotesPage : ContentPage
     {
         Title = "סיכומים ושיעורי בית";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Color.FromArgb("#F3F4F6");
+        BackgroundColor = Color.FromArgb("#EFF6FF");
         Content = new Grid { Children = { new ScrollView { Content = _list }, _popups } };
     }
 
@@ -28,7 +28,7 @@ public class LessonNotesPage : ContentPage
     private async Task Load()
     {
         _list.Children.Clear();
-        _list.Children.Add(new ActivityIndicator { IsRunning = true, Color = Color.FromArgb("#2B0B98"), Margin = new Thickness(0, 80, 0, 0) });
+        _list.Children.Add(new ActivityIndicator { IsRunning = true, Color = Color.FromArgb("#2563EB"), Margin = new Thickness(0, 80, 0, 0) });
 
         List<LessonNote> notes;
         try
@@ -71,7 +71,7 @@ public class LessonNotesPage : ContentPage
                 new Label
                 {
                     Text = $"{who}{note.Subject}",
-                    FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#2B0B98")
+                    FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827")
                 },
                 new Label
                 {
@@ -83,7 +83,7 @@ public class LessonNotesPage : ContentPage
 
         if (!string.IsNullOrWhiteSpace(note.Summary))
         {
-            stack.Children.Add(new Label { Text = note.Summary, FontSize = 15, TextColor = Color.FromArgb("#333333"), LineBreakMode = LineBreakMode.WordWrap });
+            stack.Children.Add(new Label { Text = note.Summary, FontSize = 15, TextColor = Color.FromArgb("#111827"), LineBreakMode = LineBreakMode.WordWrap });
         }
 
         if (!string.IsNullOrWhiteSpace(note.Homework))
@@ -111,8 +111,8 @@ public class LessonNotesPage : ContentPage
             stack.Children.Add(new Button
             {
                 Text = $"📎 {file.Name} ({file.SizeText})",
-                BackgroundColor = Color.FromArgb("#EEF2FF"),
-                TextColor = Color.FromArgb("#3730A3"),
+                BackgroundColor = Color.FromArgb("#EFF6FF"),
+                TextColor = Color.FromArgb("#111827"),
                 CornerRadius = 8,
                 FontSize = 14,
                 LineBreakMode = LineBreakMode.MiddleTruncation,
@@ -126,7 +126,7 @@ public class LessonNotesPage : ContentPage
 
         return new Border
         {
-            BackgroundColor = Colors.White,
+            BackgroundColor = Theme.Surface,
             Stroke = Color.FromArgb("#E5E7EB"),
             Padding = 15,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },

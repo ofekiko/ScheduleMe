@@ -46,13 +46,22 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 	</PropertyGroup>
+	<!-- חתימה קבועה לאנדרואיד (Release): המפתח והסיסמה נמצאים רק במחשב, ב-%USERPROFILE%\.scheduleme,
+	     לא בקוד ולא ב-GitHub. בלי המפתח (במחשב אחר) הבנייה נחתמת במפתח הפיתוח הזמני. -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release' And Exists('$(USERPROFILE)\.scheduleme\scheduleme-release.keystore')">
+		<AndroidKeyStore>true</AndroidKeyStore>
+		<AndroidSigningKeyStore>$(USERPROFILE)\.scheduleme\scheduleme-release.keystore</AndroidSigningKeyStore>
+		<AndroidSigningKeyAlias>scheduleme</AndroidSigningKeyAlias>
+		<AndroidSigningStorePass>file:$(USERPROFILE)\.scheduleme\keystore-pass.txt</AndroidSigningStorePass>
+		<AndroidSigningKeyPass>file:$(USERPROFILE)\.scheduleme\keystore-pass.txt</AndroidSigningKeyPass>
+	</PropertyGroup>
 
 	<ItemGroup>
 		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#2563EB" />
 
 		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#2563EB" BaseSize="128,128" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />

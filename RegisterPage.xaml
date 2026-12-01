@@ -18,12 +18,12 @@
                     FontSize="28"
                     FontAttributes="Bold"
                     HorizontalOptions="Center"
-                    TextColor="#2B0B98"
+                    TextColor="#111827"
                     Margin="0,0,0,30" />
 
                 <!-- חשבון משפחתי: הורה שרושם ילד אחד או יותר -->
                 <HorizontalStackLayout Spacing="12">
-                    <Switch x:Name="ParentSwitch" OnColor="#2B0B98" Toggled="OnParentToggled" />
+                    <Switch x:Name="ParentSwitch" OnColor="#2563EB" Toggled="OnParentToggled" />
                     <Label Text="אני הורה ורושם/ת ילד/ים" VerticalOptions="Center" FontSize="16" />
                 </HorizontalStackLayout>
 
@@ -91,11 +91,11 @@
 
                 <!-- העדפות הודעות (אפשר לשנות אחר כך בפרופיל) -->
                 <HorizontalStackLayout Spacing="12">
-                    <Switch x:Name="NotificationsSwitch" OnColor="#2B0B98" IsToggled="True" />
+                    <Switch x:Name="NotificationsSwitch" OnColor="#2563EB" IsToggled="True" />
                     <Label Text="התראות על שיעורים (תזכורות ושינויים)" VerticalOptions="Center" FontSize="15" />
                 </HorizontalStackLayout>
                 <HorizontalStackLayout Spacing="12">
-                    <Switch x:Name="EmailsSwitch" OnColor="#2B0B98" IsToggled="True" />
+                    <Switch x:Name="EmailsSwitch" OnColor="#2563EB" IsToggled="True" />
                     <Label Text="מיילים על קביעה וביטול של שיעורים" VerticalOptions="Center" FontSize="15" />
                 </HorizontalStackLayout>
 
@@ -103,7 +103,7 @@
                     Text="הרשמה / כניסה"
                     FontSize="18"
                     FontAttributes="Bold"
-                    BackgroundColor="#2B0B98"
+                    BackgroundColor="#2563EB"
                     TextColor="White"
                     CornerRadius="10"
                     Padding="10"

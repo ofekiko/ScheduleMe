@@ -174,31 +174,60 @@ public partial class StudentCalendarPage : ContentPage
     private Task SendNotificationEmail(string subject, string body) =>
         FirebaseService.QueueTeacherEmail(subject, body);
 
+    private static readonly System.Globalization.CultureInfo Hebrew = new("he-IL");
+
+    /// <summary>"דצמבר 2026" בראש היומן.</summary>
     private void UpdateWeekDisplay()
     {
-        CurrentWeekLabel.Text = _currentSelectedDate.ToString("dd/MM/yyyy");
+        CurrentWeekLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
     }
 
+    /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה, שבת = מעומעם.</summary>
     private void GenerateDaysBar()
     {
         DaysGrid.Children.Clear();
-        string[] days = { "א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'" };
+        string[] days = { "א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳" };
+        DateTime weekStart = WeekStart(_currentSelectedDate);
+        DateTime today = IsraelTime.Today;
 
         for (int i = 0; i < 7; i++)
         {
-            var btn = new Button
-            {
-                Text = days[i],
-                CornerRadius = 20,
-                BackgroundColor = i == (int)_currentSelectedDate.DayOfWeek ? Color.FromArgb("#2B0B98") : Color.FromArgb("#E5E7EB"),
-                TextColor = i == (int)_currentSelectedDate.DayOfWeek ? Colors.White : Colors.Black,
-                Margin = new Thickness(3),
-                Padding = new Thickness(0)
-            };
+            DateTime date = weekStart.AddDays(i);
+            bool selected = date == _currentSelectedDate.Date;
+            bool saturday = i == 6;
+            Color fg = selected ? Theme.OnPrimary : saturday ? Theme.TextFaint : Theme.ButtonText;
 
+            var stack = new VerticalStackLayout
+            {
+                Spacing = 0,
+                Padding = new Thickness(0, 6, 0, 4),
+                Children =
+                {
+                    new Label { Text = days[i], FontSize = Theme.FontCaption, TextColor = fg, HorizontalTextAlignment = TextAlignment.Center },
+                    new Label { Text = date.Day.ToString(), FontSize = 17, TextColor = fg, HorizontalTextAlignment = TextAlignment.Center },
+                    // נקודה מתחת להיום (Border ולא BoxView: באנדרואיד BoxView עם פינות מעוגלות מצויר כריבוע שחור)
+                    new Border
+                    {
+                        WidthRequest = 6, HeightRequest = 6, Margin = new Thickness(0, 2, 0, 0),
+                        StrokeThickness = 0,
+                        StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+                        BackgroundColor = selected ? Theme.OnPrimary : Theme.Primary,
+                        Opacity = date == today ? 1 : 0,
+                        HorizontalOptions = LayoutOptions.Center
+                    }
+                }
+            };
+            var pill = new Border
+            {
+                BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : Theme.ButtonBg,
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+                Margin = new Thickness(2, 0),
+                Content = stack
+            };
             int dayIndex = i;
-            btn.Clicked += (s, e) => OnDayClicked(dayIndex);
-            DaysGrid.Add(btn, i, 0);
+            pill.OnTap(() => OnDayClicked(dayIndex));
+            DaysGrid.Add(pill, i, 0);
         }
     }
 
@@ -213,26 +242,51 @@ public partial class StudentCalendarPage : ContentPage
         GenerateTimeSlots(); // אותו שבוע - כבר טעון
     }
 
+    /// <summary>כפתור "היום" - חזרה ליום הנוכחי.</summary>
+    private async void OnTodayClicked(object? sender, EventArgs e)
+    {
+        _currentSelectedDate = IsraelTime.Today;
+        UpdateWeekDisplay();
+        GenerateDaysBar();
+        await EnsureWeekLoaded(_currentSelectedDate);
+    }
+
+    /// <summary>הודעה במרכז היומן (שבת, יום שעבר וכו').</summary>
+    private static View EmptyDay(string icon, string text) => new VerticalStackLayout
+    {
+        Spacing = 8,
+        Margin = new Thickness(0, 50, 0, 0),
+        Children =
+        {
+            Theme.Icon(icon, Theme.Slate, 40),
+            new Label { Text = text, FontSize = Theme.FontBody, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
+        }
+    };
+
+    /// <summary>
+    /// היום הנבחר: קודם השיעורים שלי (כרטיסים), ואז השעות כ"צ'יפים" לפי חלקי היום.
+    /// פנוי = Tan (לחיצה = קביעה / העברה לכאן), תפוס = אפור (לחיצה = רשימת המתנה).
+    /// </summary>
     private void GenerateTimeSlots()
     {
         TimeSlotsLayout.Children.Clear();
 
         if (_currentSelectedDate.DayOfWeek == DayOfWeek.Saturday)
         {
-            TimeSlotsLayout.Children.Add(new Label { Text = "שבת מנוחה! אין שיעורים היום 🌴", HorizontalOptions = LayoutOptions.Center, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#2B0B98"), Margin = new Thickness(0, 80, 0, 0) });
+            TimeSlotsLayout.Children.Add(EmptyDay("weekend", "שבת - אין שיעורים היום"));
             return;
         }
 
         if (!_loadedWeeks.Contains(WeekStart(_currentSelectedDate)))
         {
-            TimeSlotsLayout.Children.Add(new ActivityIndicator { IsRunning = true, Color = Color.FromArgb("#2B0B98"), Margin = new Thickness(0, 80, 0, 0) });
+            TimeSlotsLayout.Children.Add(new ActivityIndicator { IsRunning = true, Color = Theme.Primary, Margin = new Thickness(0, 80, 0, 0) });
             return;
         }
 
         // שעות היומן והגבלות הקביעה לפי ההגדרות של המורה (מגיעות מהשרת עם היומן)
         var rules = ScheduleRules.Current;
-        TimeSpan startTime = rules.FirstSlot;
-        TimeSpan endTime = rules.LastSlot(_currentSelectedDate.DayOfWeek);
+        TimeSpan firstSlot = rules.FirstSlot;
+        TimeSpan lastSlot = rules.LastSlot(_currentSelectedDate.DayOfWeek);
 
         var todaysLessons = EntriesFor(_currentSelectedDate);
         string? movingFrom = null; // השעה שבה השיעור שמעבירים נמצא עכשיו (אם הוא ביום הזה)
@@ -254,97 +308,108 @@ public partial class StudentCalendarPage : ContentPage
 
         DateTime today = IsraelTime.Today;
         TimeSpan nowTime = IsraelTime.Now.TimeOfDay;
+        bool pastDay = _currentSelectedDate.Date < today;
+        bool tooFar = _currentSelectedDate.Date > today.AddDays(rules.MaxDaysAhead);
 
         if (_waitlistDates.Contains(_currentSelectedDate.ToString("yyyy-MM-dd")))
         {
-            var waitBanner = new Frame
-            {
-                CornerRadius = 10, HasShadow = false, Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 8),
-                BackgroundColor = Color.FromArgb("#FEF3C7"), BorderColor = Color.FromArgb("#F59E0B"),
-                Content = new Label
-                {
-                    Text = "🔔 את/ה ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)",
-                    FontSize = 14, TextColor = Color.FromArgb("#92400E")
-                }
-            };
-            var leaveTap = new TapGestureRecognizer();
             DateTime waitDate = _currentSelectedDate.Date;
-            leaveTap.Tapped += async (s, e) => await LeaveWaitlist(waitDate);
-            waitBanner.GestureRecognizers.Add(leaveTap);
-            TimeSlotsLayout.Children.Add(waitBanner);
+            TimeSlotsLayout.Children.Add(Theme.Banner("notifications_active",
+                "את/ה ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)",
+                Theme.WarningSoft, Theme.Warning, async () => await LeaveWaitlist(waitDate)));
         }
 
-        while (startTime <= endTime)
+        // ---- השיעורים שלי ----
+        var mine = todaysLessons.Where(l => l.IsMine).OrderBy(l => l.StartTimeString).ToList();
+        if (mine.Count > 0)
         {
-            string currentSlotTimeStr = startTime.ToString(@"hh\:mm");
-            var currentLesson = todaysLessons.FirstOrDefault(l => l.StartTimeString == currentSlotTimeStr);
-
-            var slotGrid = new Grid
+            TimeSlotsLayout.Children.Add(Theme.SectionLabel(mine.Count == 1 && mine[0].KidId == null ? "השיעור שלי" : "השיעורים שלי"));
+            foreach (var lesson in mine)
             {
-                ColumnDefinitions = new ColumnDefinitionCollection { new ColumnDefinition { Width = new GridLength(60) }, new ColumnDefinition { Width = GridLength.Star } },
-                Margin = new Thickness(0, 0, 0, 5)
-            };
+                var meta = new List<View> { Theme.Meta("schedule", $"{lesson.DurationMinutes} דקות", Theme.CardMeta) };
+                if (lesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
+                if (lesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
+                if (lesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", lesson.FileCount.ToString(), Theme.CardMeta));
+                string title = (lesson.KidId != null ? $"{lesson.StudentName} · " : "") + (lesson.Subject ?? "שיעור");
+                var card = Theme.LessonCard(title, lesson.StartTimeString, meta);
+                card.Margin = new Thickness(0, 0, 0, 8);
+                var lessonForTap = lesson;
+                card.OnTap(() => OnLessonTapped(lessonForTap));
+                TimeSlotsLayout.Children.Add(card);
+            }
+        }
 
-            var timeLabel = new Label { Text = currentSlotTimeStr, VerticalOptions = LayoutOptions.Center, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#555") };
-            slotGrid.Add(timeLabel, 0, 0);
+        // ---- יום שאי אפשר לקבוע בו ----
+        if (pastDay || tooFar || (hasLessonToday && _moving == null))
+        {
+            string text = pastDay ? "היום הזה כבר עבר."
+                : tooFar ? $"אפשר לקבוע עד {rules.MaxDaysAhead} ימים מראש."
+                : IsFamily ? "לכל הילדים כבר יש שיעור ביום הזה." : "כבר יש לך שיעור ביום הזה.";
+            if (mine.Count == 0) TimeSlotsLayout.Children.Add(EmptyDay(pastDay ? "history" : "event_busy", text));
+            else TimeSlotsLayout.Children.Add(new Label { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 8) });
+            return;
+        }
 
-            var slotFrame = new Frame { CornerRadius = 8, Padding = new Thickness(15, 10), HasShadow = false };
-            var tapGesture = new TapGestureRecognizer();
+        // ---- השעות: פנוי / תפוס, לפי חלקי היום ----
+        // כל שיעור/חסימה תופסים את הזמן שלהם + ההפסקה (TotalBlockedMinutes)
+        var busy = todaysLessons.Select(l =>
+        {
+            var start = TimeSpan.Parse(l.StartTimeString);
+            return (Start: start, End: start.Add(TimeSpan.FromMinutes(l.TotalBlockedMinutes)));
+        }).ToList();
 
-            if (currentLesson != null)
+        var groups = new (string Title, TimeSpan From, TimeSpan To)[]
+        {
+            ("בוקר", TimeSpan.Zero, new TimeSpan(12, 0, 0)),
+            ("צהריים", new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
+            ("ערב", new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
+        };
+
+        int freeCount = 0;
+        foreach (var (title, from, to) in groups)
+        {
+            var flex = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Direction = Microsoft.Maui.Layouts.FlexDirection.Row };
+            for (var t = firstSlot; t <= lastSlot; t = t.Add(TimeSpan.FromMinutes(rules.SlotMinutes)))
             {
-                if (currentLesson.IsMine)
+                if (t < from || t >= to) continue;
+                // היום: שעות שכבר עברו (או פחות מ-MinMinutesAhead מעכשיו) לא מוצגות בכלל
+                if (_currentSelectedDate.Date == today && t < nowTime.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead))) continue;
+
+                string timeStr = t.ToString(@"hh\:mm");
+                bool taken = busy.Any(b => t >= b.Start && t < b.End);
+
+                if (timeStr == movingFrom)
                 {
-                    string prefix = (currentLesson.IsOnline ? "💻 " : "") + LessonTitle(currentLesson);
-                    slotFrame.BackgroundColor = Color.FromArgb("#E0E7FF");
-                    slotFrame.BorderColor = Color.FromArgb("#818CF8");
-                    string clip = currentLesson.FileCount > 0 ? $"  📎{currentLesson.FileCount}" : "";
-                    slotFrame.Content = new Label { Text = $"{prefix}\n{currentLesson.DurationMinutes} דקות{clip}", TextColor = Color.FromArgb("#3730A3"), FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center };
+                    // המקום הנוכחי של השיעור שמעבירים
+                    var here = Theme.TimeChip(timeStr, free: true, selected: true);
+                    here.Opacity = 0.5;
+                    flex.Children.Add(here);
+                    continue;
+                }
 
-                    var lessonForTap = currentLesson;
-                    tapGesture.Tapped += (s, e) => OnLessonTapped(lessonForTap);
-                    slotFrame.GestureRecognizers.Add(tapGesture);
+                var chip = Theme.TimeChip(timeStr, free: !taken);
+                if (taken)
+                {
+                    chip.OnTap(async () => await OnBusySlotTapped());
                 }
                 else
                 {
-                    slotFrame.BackgroundColor = Color.FromArgb("#F3F4F6");
-                    slotFrame.BorderColor = Color.FromArgb("#E5E7EB");
-                    slotFrame.Content = new Label { Text = "🔒 תפוס / לא זמין", TextColor = Color.FromArgb("#9CA3AF"), VerticalOptions = LayoutOptions.Center };
-
-                    tapGesture.Tapped += async (s, e) => await OnBusySlotTapped();
-                    slotFrame.GestureRecognizers.Add(tapGesture);
+                    freeCount++;
+                    string captured = timeStr;
+                    chip.OnTap(() => { if (_moving != null) OnMoveTargetTapped(captured); else OnFreeSlotTapped(captured); });
                 }
-
-                slotFrame.HeightRequest = currentLesson.DurationMinutes > 60 ? (currentLesson.DurationMinutes / 60.0) * 50 : 60;
-                startTime = startTime.Add(TimeSpan.FromMinutes(currentLesson.TotalBlockedMinutes));
+                flex.Children.Add(chip);
             }
-            else
-            {
-                bool isPastSlot = _currentSelectedDate.Date < today ||
-                  (_currentSelectedDate.Date == today && startTime < nowTime.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead))) ||
-                  _currentSelectedDate.Date > today.AddDays(rules.MaxDaysAhead);
-                bool isCurrentPlace = currentSlotTimeStr == movingFrom;
-                bool isUnavailable = isPastSlot || hasLessonToday || isCurrentPlace;
-                bool moveTarget = _moving != null && !isUnavailable;
+            if (flex.Children.Count == 0) continue;
+            TimeSlotsLayout.Children.Add(Theme.SectionLabel(title));
+            TimeSlotsLayout.Children.Add(flex);
+        }
 
-                slotFrame.BackgroundColor = moveTarget ? Color.FromArgb("#ECFDF5") : isUnavailable ? Color.FromArgb("#F3F4F6") : Color.FromArgb("#F9FAFB");
-                slotFrame.BorderColor = moveTarget ? Color.FromArgb("#34D399") : isUnavailable ? Color.FromArgb("#E5E7EB") : Color.FromArgb("#D1D5DB");
-
-                string slotText = isCurrentPlace ? "📍 כאן השיעור עכשיו" : isUnavailable ? "לא זמין" : moveTarget ? "➡️ העבר לכאן" : "+ קבע שיעור";
-                slotFrame.Content = new Label { Text = slotText, TextColor = moveTarget ? Color.FromArgb("#047857") : isCurrentPlace ? Color.FromArgb("#92400E") : isUnavailable ? Color.FromArgb("#D1D5DB") : Color.FromArgb("#9CA3AF"), VerticalOptions = LayoutOptions.Center };
-
-                if (!isUnavailable)
-                {
-                    string capturedTimeStr = currentSlotTimeStr;
-                    tapGesture.Tapped += (s, e) => { if (_moving != null) OnMoveTargetTapped(capturedTimeStr); else OnFreeSlotTapped(capturedTimeStr); };
-                    slotFrame.GestureRecognizers.Add(tapGesture);
-                }
-
-                startTime = startTime.Add(TimeSpan.FromMinutes(rules.SlotMinutes));
-            }
-
-            slotGrid.Add(slotFrame, 1, 0);
-            TimeSlotsLayout.Children.Add(slotGrid);
+        if (freeCount == 0)
+        {
+            TimeSlotsLayout.Children.Add(Theme.Banner("event_busy",
+                "אין שעות פנויות ביום הזה. לחיצה על שעה תפוסה תאפשר להירשם לרשימת ההמתנה.",
+                Theme.PrimarySoft, Theme.PrimaryText));
         }
     }
 
@@ -663,7 +728,7 @@ public partial class StudentCalendarPage : ContentPage
     {
         _moving = lesson;
         string recurring = lesson.IsRecurring ? " (רק לשבוע הזה)" : "";
-        MoveBannerLabel.Text = $"🔀 בחר/י זמן חדש ל{LessonTitle(lesson, withIcon: false)}{recurring} מ-{DateTime.Parse(lesson.DateString):dd/MM} {lesson.StartTimeString}. אפשר לעבור בין ימים ושבועות.";
+        MoveBannerLabel.Text = $"בחר/י זמן חדש ל{LessonTitle(lesson, withIcon: false)}{recurring} מ-{DateTime.Parse(lesson.DateString):dd/MM} {lesson.StartTimeString}. אפשר לעבור בין ימים ושבועות.";
         MoveBanner.IsVisible = true;
         GenerateTimeSlots();
     }
@@ -778,161 +843,5 @@ public partial class StudentCalendarPage : ContentPage
         UpdateWeekDisplay();
         GenerateDaysBar();
         await EnsureWeekLoaded(_currentSelectedDate);
-    }
-
-    // ==========================================
-    // תפריט התלמיד
-    // ==========================================
-
-    private const string MenuProfile = "👤 הפרופיל שלי";
-    private const string MenuFuture = "📅 שיעורים עתידיים";
-    private const string MenuPast = "🕰️ היסטוריית שיעורים";
-    private const string MenuNotes = "📝 סיכומים ושיעורי בית";
-    private const string MenuContact = "📞 צור קשר עם המורה";
-    private const string MenuPrivacy = "🔒 מדיניות פרטיות";
-    private const string MenuLogout = "🚪 התנתקות";
-
-    private async void OnMenuClicked(object sender, EventArgs e)
-    {
-        string? choice = await Popups.ShowActionSheet("תפריט", "סגור", null, MenuProfile, MenuFuture, MenuPast, MenuNotes, MenuContact, MenuPrivacy, MenuLogout);
-
-        switch (choice)
-        {
-            case MenuProfile:
-                await Navigation.PushAsync(new StudentProfilePage(_studentEmail));
-                break;
-            case MenuFuture:
-                await ShowFutureLessons();
-                break;
-            case MenuPast:
-                await ShowPastLessons();
-                break;
-            case MenuNotes:
-                await Navigation.PushAsync(new LessonNotesPage());
-                break;
-            case MenuContact:
-                await ShowContactOptions();
-                break;
-            case MenuPrivacy:
-                await Navigation.PushAsync(new PrivacyPolicyPage());
-                break;
-            case MenuLogout:
-                await Logout();
-                break;
-        }
-    }
-
-    private async Task Logout()
-    {
-        if (!await Popups.ShowConfirm("התנתקות", "האם אתה בטוח שברצונך להתנתק?", "כן, התנתק", "ביטול")) return;
-
-        FirebaseService.SignOut();
-        Application.Current!.Windows[0].Page = new NavigationPage(new LoginPage());
-    }
-
-    private async Task ShowContactOptions()
-    {
-        const string whatsapp = "💬 שלח הודעת WhatsApp";
-        const string call = "📞 חיוג למספר";
-        const string copy = "📋 העתק מספר טלפון";
-
-        string? choice = await Popups.ShowActionSheet("צור קשר עם אופק", "חזור",
-            new PopupAction(whatsapp, Color.FromArgb("#25D366"), Colors.White),
-            new PopupAction(call, Color.FromArgb("#3B82F6"), Colors.White),
-            new PopupAction(copy, Color.FromArgb("#6B7280"), Colors.White));
-
-        switch (choice)
-        {
-            case whatsapp:
-                try
-                {
-                    await Launcher.OpenAsync($"https://wa.me/972{TEACHER_PHONE_NUMBER.Substring(1)}");
-                }
-                catch (Exception ex)
-                {
-                    AppLog.Error("Contact/WhatsApp", ex);
-                    await Popups.ShowAlert("שגיאה", "לא הצלחנו לפתוח את WhatsApp", "סגור");
-                }
-                break;
-
-            case call:
-                try
-                {
-                    PhoneDialer.Open(TEACHER_PHONE_NUMBER);
-                }
-                catch (Exception ex)
-                {
-                    // למשל במחשב, שאין בו חייגן
-                    AppLog.Error("Contact/PhoneDialer", ex);
-                    await Popups.ShowAlert("לא זמין", $"לא ניתן לחייג מהמכשיר הזה.\nמספר הטלפון: {TEACHER_PHONE_NUMBER}", "סגור");
-                }
-                break;
-
-            case copy:
-                await Clipboard.SetTextAsync(TEACHER_PHONE_NUMBER);
-                await Popups.ShowAlert("הועתק", "מספר הטלפון הועתק ללוח.", "אישור");
-                break;
-
-            case null:
-                // "חזור" - חוזרים לתפריט הראשי
-                OnMenuClicked(this, EventArgs.Empty);
-                break;
-        }
-    }
-
-    private static string FormatLesson(ScheduleEntry l) =>
-        $"• {DateTime.Parse(l.DateString):dd/MM/yyyy} ב-{l.StartTimeString} ({(l.KidId != null ? l.StudentName + " - " : "")}{(l.IsRecurring ? "קבוע - " : "")}{(l.IsOnline ? "💻 אונליין - " : "")}{l.Subject})";
-
-    private async Task ShowFutureLessons()
-    {
-        DateTime today = IsraelTime.Today;
-        List<ScheduleEntry> mine;
-        try
-        {
-            var result = await CloudFunctions.GetSchedule(today, today.AddDays(Math.Min(ScheduleRules.Current.MaxDaysAhead, 21)));
-            mine = result.Days.Values.SelectMany(d => d).Where(l => l.IsMine).ToList();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("ShowFutureLessons", ex);
-            await Popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את השיעורים.", "סגור");
-            return;
-        }
-
-        if (mine.Count == 0)
-        {
-            await Popups.ShowAlert("שיעורים עתידיים", "אין לך שיעורים מתוכננים בימים הקרובים.", "סגור");
-            return;
-        }
-
-        // ממיינים לפי תאריך ושעה (yyyy-MM-dd + HH:mm ממוינים נכון גם כטקסט)
-        string list = string.Join("\n\n", mine.OrderBy(l => l.DateString + l.StartTimeString).Select(FormatLesson));
-        await Popups.ShowAlert("השיעורים הקרובים שלך", list, "סגור");
-    }
-
-    private async Task ShowPastLessons()
-    {
-        DateTime today = IsraelTime.Today;
-        List<ScheduleEntry> history;
-        try
-        {
-            var result = await CloudFunctions.GetSchedule(today, today, includeHistory: true);
-            history = result.History ?? new List<ScheduleEntry>();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("ShowPastLessons", ex);
-            await Popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את ההיסטוריה.", "סגור");
-            return;
-        }
-
-        if (history.Count == 0)
-        {
-            await Popups.ShowAlert("היסטוריית שיעורים", "עדיין אין לך היסטוריית שיעורים במערכת.", "סגור");
-            return;
-        }
-
-        string list = string.Join("\n\n", history.Select(FormatLesson));
-        await Popups.ShowAlert("10 השיעורים האחרונים", list, "סגור");
     }
 }

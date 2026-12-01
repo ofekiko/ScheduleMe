@@ -1,40 +1,56 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:OfekTutor.Controls"
              x:Class="OfekTutor.LoginPage"
              FlowDirection="RightToLeft"
+             BackgroundColor="#F3F4F1"
+             NavigationPage.HasNavigationBar="False"
+             Shell.NavBarIsVisible="False"
              Title="כניסה">
 
     <Grid>
-        <!-- קבוצה 1: טופס ההתחברות הרגיל -->
+        <!-- קבוצה 1: טופס ההתחברות -->
         <ScrollView x:Name="LoginFormLayout" IsVisible="True">
-            <VerticalStackLayout Spacing="20" Padding="30,50,30,30" VerticalOptions="Center">
+            <VerticalStackLayout Spacing="14" Padding="28,60,28,30" VerticalOptions="Center" MaximumWidthRequest="460">
 
-                <Label Text="ברוך שובך! 🎓" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98" Margin="0,0,0,30" />
+                <!-- לוגו + ברוכים הבאים -->
+                <Image Source="logo_mark.png" WidthRequest="84" HeightRequest="84" HorizontalOptions="Center" />
+                <Label Text="ScheduleMe" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#111827" Margin="0,6,0,0" />
+                <Label Text="קביעת שיעורים פרטיים אצל אופק" FontSize="15" HorizontalOptions="Center" TextColor="#6B7280" Margin="0,0,0,22" />
 
-                <Entry x:Name="EmailEntry" Placeholder="כתובת אימייל" Keyboard="Email" ClearButtonVisibility="WhileEditing" />
-                
-                <Entry x:Name="PasswordEntry" Placeholder="סיסמה" IsPassword="True" ClearButtonVisibility="WhileEditing" />
+                <Label Text="אימייל" FontSize="14" TextColor="#6B7280" Margin="4,0,4,-8" />
+                <Border Stroke="#E5E7EB" StrokeThickness="1" StrokeShape="RoundRectangle 12" BackgroundColor="#FBFAF7" Padding="12,2">
+                    <Entry x:Name="EmailEntry" Placeholder="name@gmail.com" Keyboard="Email" ClearButtonVisibility="WhileEditing"
+                           FontSize="16" TextColor="#111827" PlaceholderColor="#9CA3AF" BackgroundColor="Transparent" />
+                </Border>
 
-                <HorizontalStackLayout Spacing="8" Margin="0,5,0,15">
-                    <CheckBox x:Name="RememberMeCheckBox" />
-                    <Label Text="תזכור אותי" VerticalOptions="Center" FontAttributes="Bold" TextColor="#555"/>
-                </HorizontalStackLayout>
+                <Label Text="סיסמה" FontSize="14" TextColor="#6B7280" Margin="4,4,4,-8" />
+                <Border Stroke="#E5E7EB" StrokeThickness="1" StrokeShape="RoundRectangle 12" BackgroundColor="#FBFAF7" Padding="12,2">
+                    <Entry x:Name="PasswordEntry" Placeholder="הסיסמה שלך" IsPassword="True" ClearButtonVisibility="WhileEditing"
+                           FontSize="16" TextColor="#111827" PlaceholderColor="#9CA3AF" BackgroundColor="Transparent" />
+                </Border>
 
-                <Button Text="התחברות" FontSize="18" FontAttributes="Bold" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="10" Padding="10" Margin="0,20,0,0" Clicked="OnLoginClicked" />
+                <Grid ColumnDefinitions="Auto, *, Auto" Margin="0,2,0,6">
+                    <CheckBox x:Name="RememberMeCheckBox" Grid.Column="0" Color="#2563EB" />
+                    <Label Text="תזכור אותי" Grid.Column="1" VerticalOptions="Center" FontSize="15" TextColor="#111827" />
+                    <Button Text="שכחתי סיסמה" Grid.Column="2" Clicked="OnForgotPasswordClicked" BackgroundColor="Transparent"
+                            TextColor="#6B7280" FontSize="14" Padding="4,0" />
+                </Grid>
 
-                <Button Text="תלמיד חדש? לחץ כאן להרשמה" FontSize="15" BackgroundColor="Transparent" TextColor="#2B0B98" Margin="0,10,0,0" Clicked="OnGoToRegisterClicked" />
+                <Button Text="התחברות" FontSize="17" FontAttributes="Bold" BackgroundColor="#2563EB" TextColor="White"
+                        CornerRadius="12" HeightRequest="52" Clicked="OnLoginClicked" />
 
-                <Button Text="שכחתי סיסמה" Clicked="OnForgotPasswordClicked" BackgroundColor="Transparent" TextColor="#DC2626" FontAttributes="Bold" Margin="0,10,0,0" />
+                <Button Text="תלמיד/ה חדש/ה? הרשמה" FontSize="16" BackgroundColor="#EFF6FF" TextColor="#1D4ED8"
+                        CornerRadius="12" HeightRequest="52" Clicked="OnGoToRegisterClicked" />
 
             </VerticalStackLayout>
         </ScrollView>
 
         <!-- קבוצה 2: מסך הטעינה (מוסתר כברירת מחדל) -->
         <VerticalStackLayout x:Name="LoadingLayout" IsVisible="False" VerticalOptions="Center" HorizontalOptions="Center" Spacing="15">
-            <ActivityIndicator IsRunning="True" Color="#2B0B98" WidthRequest="60" HeightRequest="60" />
-            <Label Text="מתחבר, אנא המתן..." FontSize="18" FontAttributes="Bold" TextColor="#333" HorizontalOptions="Center"/>
+            <ActivityIndicator IsRunning="True" Color="#2563EB" WidthRequest="48" HeightRequest="48" />
+            <Label Text="מתחבר..." FontSize="17" TextColor="#6B7280" HorizontalOptions="Center"/>
         </VerticalStackLayout>
 
         <!-- החלונות הקופצים המשותפים (Controls/PopupHost.xaml) -->

@@ -151,31 +151,60 @@ public partial class AdminDashboardPage : ContentPage
     private List<ScheduleEntry> EntriesFor(DateTime date) =>
         _days.TryGetValue(date.ToString("yyyy-MM-dd"), out var entries) ? entries : new List<ScheduleEntry>();
 
+    private static readonly System.Globalization.CultureInfo Hebrew = new("he-IL");
+
+    /// <summary>"דצמבר 2026" בראש היומן.</summary>
     private void UpdateWeekDisplay()
     {
-        CurrentWeekLabel.Text = _currentSelectedDate.ToString("dd/MM/yyyy");
+        CurrentWeekLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
     }
 
+    /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה.</summary>
     private void GenerateDaysBar()
     {
         DaysGrid.Children.Clear();
-        string[] days = { "א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ש'" };
+        string[] days = { "א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳" };
+        DateTime weekStart = WeekStart(_currentSelectedDate);
+        DateTime today = IsraelTime.Today;
 
         for (int i = 0; i < 7; i++)
         {
-            var btn = new Button
-            {
-                Text = days[i],
-                CornerRadius = 20,
-                BackgroundColor = i == (int)_currentSelectedDate.DayOfWeek ? Color.FromArgb("#2B0B98") : Color.FromArgb("#E5E7EB"),
-                TextColor = i == (int)_currentSelectedDate.DayOfWeek ? Colors.White : Colors.Black,
-                Margin = new Thickness(3),
-                Padding = new Thickness(0)
-            };
+            DateTime date = weekStart.AddDays(i);
+            bool selected = date == _currentSelectedDate.Date;
+            bool saturday = i == 6;
+            Color fg = selected ? Theme.OnPrimary : saturday ? Theme.TextFaint : Theme.ButtonText;
 
+            var stack = new VerticalStackLayout
+            {
+                Spacing = 0,
+                Padding = new Thickness(0, 6, 0, 4),
+                Children =
+                {
+                    new Label { Text = days[i], FontSize = Theme.FontCaption, TextColor = fg, HorizontalTextAlignment = TextAlignment.Center },
+                    new Label { Text = date.Day.ToString(), FontSize = 17, TextColor = fg, HorizontalTextAlignment = TextAlignment.Center },
+                    // נקודה מתחת להיום (Border ולא BoxView: באנדרואיד BoxView עם פינות מעוגלות מצויר כריבוע שחור)
+                    new Border
+                    {
+                        WidthRequest = 6, HeightRequest = 6, Margin = new Thickness(0, 2, 0, 0),
+                        StrokeThickness = 0,
+                        StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+                        BackgroundColor = selected ? Theme.OnPrimary : Theme.Primary,
+                        Opacity = date == today ? 1 : 0,
+                        HorizontalOptions = LayoutOptions.Center
+                    }
+                }
+            };
+            var pill = new Border
+            {
+                BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : Theme.ButtonBg,
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+                Margin = new Thickness(2, 0),
+                Content = stack
+            };
             int dayIndex = i;
-            btn.Clicked += (s, e) => OnDayClicked(dayIndex);
-            DaysGrid.Add(btn, i, 0);
+            pill.OnTap(() => OnDayClicked(dayIndex));
+            DaysGrid.Add(pill, i, 0);
         }
     }
 
@@ -190,27 +219,40 @@ public partial class AdminDashboardPage : ContentPage
         GenerateTimeSlots(); // אותו שבוע - כבר טעון
     }
 
+    /// <summary>כפתור "היום" - חזרה ליום הנוכחי.</summary>
+    private async void OnTodayClicked(object? sender, EventArgs e)
+    {
+        _currentSelectedDate = IsraelTime.Today;
+        UpdateWeekDisplay();
+        GenerateDaysBar();
+        await EnsureWeekLoaded(_currentSelectedDate);
+    }
+
+    /// <summary>
+    /// יומן המורה: ציר שעות מלא (כל משבצת פנויה, וכל שיעור / חסימה ככרטיס בגובה של משך הזמן).
+    /// </summary>
     private void GenerateTimeSlots()
     {
         TimeSlotsLayout.Children.Clear();
 
         if (_currentSelectedDate.DayOfWeek == DayOfWeek.Saturday)
         {
-            TimeSlotsLayout.Children.Add(new Label
+            TimeSlotsLayout.Children.Add(new VerticalStackLayout
             {
-                Text = "שבת מנוחה! אין שיעורים היום 🌴",
-                HorizontalOptions = LayoutOptions.Center,
-                FontSize = 20,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = Color.FromArgb("#2B0B98"),
-                Margin = new Thickness(0, 80, 0, 0)
+                Spacing = 8,
+                Margin = new Thickness(0, 50, 0, 0),
+                Children =
+                {
+                    Theme.Icon("weekend", Theme.Slate, 40),
+                    new Label { Text = "שבת - אין שיעורים היום", FontSize = Theme.FontBody, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
+                }
             });
             return;
         }
 
         if (!_loadedWeeks.Contains(WeekStart(_currentSelectedDate)))
         {
-            TimeSlotsLayout.Children.Add(new ActivityIndicator { IsRunning = true, Color = Color.FromArgb("#2B0B98"), Margin = new Thickness(0, 80, 0, 0) });
+            TimeSlotsLayout.Children.Add(new ActivityIndicator { IsRunning = true, Color = Theme.Primary, Margin = new Thickness(0, 80, 0, 0) });
             return;
         }
 
@@ -229,16 +271,9 @@ public partial class AdminDashboardPage : ContentPage
 
         if (_waitlist.TryGetValue(_currentSelectedDate.ToString("yyyy-MM-dd"), out var waiting) && waiting.Count > 0)
         {
-            TimeSlotsLayout.Children.Add(new Frame
-            {
-                CornerRadius = 10, HasShadow = false, Padding = new Thickness(12, 8), Margin = new Thickness(0, 0, 0, 8),
-                BackgroundColor = Color.FromArgb("#FEF3C7"), BorderColor = Color.FromArgb("#F59E0B"),
-                Content = new Label
-                {
-                    Text = $"🔔 ממתינים למקום ביום הזה: {string.Join(", ", waiting)}\nאם משהו יתפנה הם יקבלו הודעה אוטומטית.",
-                    FontSize = 14, TextColor = Color.FromArgb("#92400E")
-                }
-            });
+            TimeSlotsLayout.Children.Add(Theme.Banner("notifications_active",
+                $"ממתינים למקום ביום הזה: {string.Join(", ", waiting)}. אם משהו יתפנה הם יקבלו הודעה אוטומטית.",
+                Theme.WarningSoft, Theme.Warning));
         }
 
         while (startTime <= endTime)
@@ -248,71 +283,68 @@ public partial class AdminDashboardPage : ContentPage
 
             var slotGrid = new Grid
             {
-                ColumnDefinitions = new ColumnDefinitionCollection { new ColumnDefinition { Width = new GridLength(60) }, new ColumnDefinition { Width = GridLength.Star } },
-                Margin = new Thickness(0, 0, 0, 5)
+                ColumnDefinitions = { new ColumnDefinition(new GridLength(56)), new ColumnDefinition(GridLength.Star) },
+                Margin = new Thickness(0, 0, 0, 6)
             };
+            slotGrid.Add(new Label { Text = currentSlotTimeStr, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Start, Margin = new Thickness(0, 10, 0, 0) }, 0, 0);
 
-            var timeLabel = new Label { Text = currentSlotTimeStr, VerticalOptions = LayoutOptions.Center, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#555") };
-            slotGrid.Add(timeLabel, 0, 0);
-
-            var slotFrame = new Frame { CornerRadius = 8, Padding = new Thickness(15, 10), HasShadow = false };
-            var tapGesture = new TapGestureRecognizer();
-
+            View slot;
             if (currentLesson != null)
             {
-                bool isBlocked = currentLesson.IsBlock;
-
-                slotFrame.BackgroundColor = isBlocked ? Color.FromArgb("#FEE2E2") : Color.FromArgb("#E0E7FF");
-                slotFrame.BorderColor = isBlocked ? Color.FromArgb("#F87171") : Color.FromArgb("#818CF8");
-                slotFrame.HeightRequest = currentLesson.DurationMinutes > 60 ? (currentLesson.DurationMinutes / 60.0) * 50 : 60;
-
-                string text = currentLesson.Kind switch
+                if (currentLesson.IsBlock)
                 {
-                    "recurringBlock" => $"🔁 חסימה קבועה עד {currentLesson.EndTime}",
-                    "block" => $"⛔ זמן חסום עד {currentLesson.EndTime}",
-                    "recurring" => $"🔁 {currentLesson.StudentName} ({currentLesson.Subject})\n{currentLesson.DurationMinutes} דקות",
-                    _ => $"📚 {currentLesson.StudentName} ({currentLesson.Subject})\n{currentLesson.DurationMinutes} דקות"
-                };
-                if (currentLesson.FileCount > 0) text += $"  📎{currentLesson.FileCount}";
-                if (currentLesson.IsOnline) text = "💻 " + text;
-
-                slotFrame.Content = new Label
+                    string title = currentLesson.Kind == "recurringBlock" ? "חסימה קבועה" : "זמן חסום";
+                    slot = Theme.LessonCard(title, $"עד {currentLesson.EndTime}",
+                        currentLesson.Kind == "recurringBlock" ? new[] { Theme.Meta("repeat", "כל שבוע", Theme.Block) } : Array.Empty<View>(),
+                        Theme.Block, Theme.BlockSoft, Theme.Block);
+                }
+                else
                 {
-                    Text = text,
-                    TextColor = isBlocked ? Color.FromArgb("#991B1B") : Color.FromArgb("#3730A3"),
-                    FontAttributes = FontAttributes.Bold,
-                    VerticalOptions = LayoutOptions.Center
-                };
-
+                    var meta = new List<View> { Theme.Meta("schedule", $"{currentLesson.DurationMinutes} דקות", Theme.CardMeta) };
+                    if (currentLesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
+                    if (currentLesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
+                    if (currentLesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", currentLesson.FileCount.ToString(), Theme.CardMeta));
+                    slot = Theme.LessonCard($"{currentLesson.StudentName} · {currentLesson.Subject}", currentLesson.StartTimeString, meta);
+                }
+                // גובה לפי משך הזמן (שיעור כפול = כרטיס גבוה יותר)
+                slot.MinimumHeightRequest = currentLesson.DurationMinutes > 60 ? currentLesson.DurationMinutes / 60.0 * 64 : 64;
                 var lessonForTap = currentLesson;
-                tapGesture.Tapped += (s, e) => OnLessonTapped(lessonForTap);
+                slot.OnTap(() => OnLessonTapped(lessonForTap));
                 startTime = startTime.Add(TimeSpan.FromMinutes(currentLesson.TotalBlockedMinutes));
             }
             else
             {
                 bool isCurrentPlace = currentSlotTimeStr == movingFrom;
                 bool moveTarget = _moving != null && !isCurrentPlace;
-                slotFrame.BackgroundColor = moveTarget ? Color.FromArgb("#ECFDF5") : Color.FromArgb("#F9FAFB");
-                slotFrame.BorderColor = moveTarget ? Color.FromArgb("#34D399") : Color.FromArgb("#D1D5DB");
-                slotFrame.Content = new Label
+                var label = new Label
                 {
-                    Text = isCurrentPlace ? "📍 כאן השיעור עכשיו" : moveTarget ? "➡️ העבר לכאן" : "+ לחץ לקביעה / חסימה",
-                    TextColor = moveTarget ? Color.FromArgb("#047857") : isCurrentPlace ? Color.FromArgb("#92400E") : Color.FromArgb("#9CA3AF"),
+                    Text = isCurrentPlace ? "כאן השיעור עכשיו" : moveTarget ? "העבר לכאן" : "+",
+                    FontSize = moveTarget || isCurrentPlace ? Theme.FontSmall : 18,
+                    TextColor = moveTarget ? Theme.ButtonText : Theme.TextFaint,
                     VerticalOptions = LayoutOptions.Center
                 };
-
+                slot = new Border
+                {
+                    BackgroundColor = moveTarget ? Theme.ButtonBg : Theme.Surface,
+                    Stroke = moveTarget ? Theme.ButtonBg : Theme.Line,
+                    StrokeThickness = 1,
+                    StrokeDashArray = moveTarget ? null : new DoubleCollection { 4, 3 },
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+                    Padding = new Thickness(14, 0),
+                    HeightRequest = 40,
+                    Content = label
+                };
                 string capturedTimeStr = currentSlotTimeStr;
-                tapGesture.Tapped += (s, e) =>
+                slot.OnTap(() =>
                 {
                     if (isCurrentPlace) return;
                     if (_moving != null) OnMoveTargetTapped(capturedTimeStr);
                     else OnFreeSlotTapped(capturedTimeStr);
-                };
+                });
                 startTime = startTime.Add(TimeSpan.FromMinutes(ScheduleRules.Current.SlotMinutes));
             }
 
-            slotFrame.GestureRecognizers.Add(tapGesture);
-            slotGrid.Add(slotFrame, 1, 0);
+            slotGrid.Add(slot, 1, 0);
             TimeSlotsLayout.Children.Add(slotGrid);
         }
     }
@@ -569,7 +601,7 @@ public partial class AdminDashboardPage : ContentPage
 
         var buttons = new List<PopupAction>();
         const string openLink = "💻 פתח קישור לשיעור";
-        if (lesson.IsOnline && !string.IsNullOrWhiteSpace(lesson.OnlineLink)) buttons.Add(new PopupAction(openLink, Color.FromArgb("#2B0B98"), Colors.White));
+        if (lesson.IsOnline && !string.IsNullOrWhiteSpace(lesson.OnlineLink)) buttons.Add(new PopupAction(openLink, Color.FromArgb("#2563EB"), Colors.White));
         else if (!string.IsNullOrWhiteSpace(lesson.StudentAddress)) buttons.Add(new PopupAction(waze, Color.FromArgb("#33CCFF"), Colors.White));
         if (!string.IsNullOrWhiteSpace(lesson.StudentPhone))
         {
@@ -712,7 +744,7 @@ public partial class AdminDashboardPage : ContentPage
     {
         _moving = lesson;
         string recurring = lesson.IsRecurring ? " (רק לשבוע הזה)" : "";
-        MoveBannerLabel.Text = $"🔀 בחר זמן חדש לשיעור של {lesson.StudentName}{recurring} מ-{DateTime.Parse(lesson.DateString):dd/MM} {lesson.StartTimeString}.";
+        MoveBannerLabel.Text = $"בחר זמן חדש לשיעור של {lesson.StudentName}{recurring} מ-{DateTime.Parse(lesson.DateString):dd/MM} {lesson.StartTimeString}.";
         MoveBanner.IsVisible = true;
         GenerateTimeSlots();
     }
@@ -815,34 +847,5 @@ public partial class AdminDashboardPage : ContentPage
         UpdateWeekDisplay();
         GenerateDaysBar();
         await EnsureWeekLoaded(_currentSelectedDate);
-    }
-
-    // ==========================================
-    // תפריט המורה
-    // ==========================================
-
-    private const string MenuPayments = "💰 תשלומים";
-    private const string MenuSettings = "⚙️ הגדרות";
-    private const string MenuLogout = "🚪 התנתקות";
-
-    private async void OnMenuClicked(object sender, EventArgs e)
-    {
-        string? choice = await Popups.ShowActionSheet("תפריט", "סגור", null, MenuPayments, MenuSettings, MenuLogout);
-        switch (choice)
-        {
-            case MenuPayments:
-                await Navigation.PushAsync(new PaymentsPage());
-                break;
-            case MenuSettings:
-                await Navigation.PushAsync(new SettingsPage());
-                break;
-            case MenuLogout:
-                if (await Popups.ShowConfirm("התנתקות", "האם ברצונך להתנתק ממערכת הניהול?", "כן", "ביטול"))
-                {
-                    FirebaseService.SignOut();
-                    Application.Current!.Windows[0].Page = new NavigationPage(new LoginPage());
-                }
-                break;
-        }
     }
 }

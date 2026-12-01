@@ -31,7 +31,7 @@ public class KidsEditor : ContentView
         {
             Text = "+ הוספת ילד/ה",
             BackgroundColor = Colors.Transparent,
-            TextColor = Color.FromArgb("#2B0B98"),
+            TextColor = Color.FromArgb("#111827"),
             FontAttributes = FontAttributes.Bold,
             HorizontalOptions = LayoutOptions.Start
         };
@@ -42,7 +42,7 @@ public class KidsEditor : ContentView
             Spacing = 8,
             Children =
             {
-                new Label { Text = "הילדים שלומדים אצל אופק", FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#333333") },
+                new Label { Text = "הילדים שלומדים אצל אופק", FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827") },
                 _list,
                 _addButton
             }
@@ -87,9 +87,9 @@ public class KidsEditor : ContentView
 
     private void AddRow(string id, KidModel kid)
     {
-        var name = new Entry { Placeholder = "שם הילד/ה", Text = kid.FullName, TextColor = Color.FromArgb("#333333"), PlaceholderColor = Color.FromArgb("#9CA3AF") };
-        var grade = new Picker { Title = "כיתה", ItemsSource = Grades, SelectedItem = kid.Grade, TextColor = Color.FromArgb("#333333"), TitleColor = Color.FromArgb("#9CA3AF") };
-        var units = new Picker { Title = "יחידות לימוד", ItemsSource = UnitOptions, SelectedItem = kid.Units, TextColor = Color.FromArgb("#333333"), TitleColor = Color.FromArgb("#9CA3AF") };
+        var name = new Entry { Placeholder = "שם הילד/ה", Text = kid.FullName, TextColor = Color.FromArgb("#111827"), PlaceholderColor = Color.FromArgb("#9CA3AF") };
+        var grade = new Picker { Title = "כיתה", ItemsSource = Grades, SelectedItem = kid.Grade, TextColor = Color.FromArgb("#111827"), TitleColor = Color.FromArgb("#9CA3AF") };
+        var units = new Picker { Title = "יחידות לימוד", ItemsSource = UnitOptions, SelectedItem = kid.Units, TextColor = Color.FromArgb("#111827"), TitleColor = Color.FromArgb("#9CA3AF") };
 
         var remove = new Button
         {

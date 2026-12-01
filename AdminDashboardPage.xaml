@@ -1,39 +1,50 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:OfekTutor.Controls"
              x:Class="OfekTutor.AdminDashboardPage"
              FlowDirection="RightToLeft"
-             Title="יומן מורה">
-
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="☰ תפריט" Clicked="OnMenuClicked" />
-    </ContentPage.ToolbarItems>
+             BackgroundColor="#F3F4F1"
+             NavigationPage.HasNavigationBar="False"
+             Title="יומן">
 
     <Grid>
-        <!-- 1. שכבת הבסיס של היומן (הקוד המקורי שלך) -->
-        <Grid RowDefinitions="Auto, Auto, Auto, *">
-            <Grid Grid.Row="0" ColumnDefinitions="Auto, *, Auto" Padding="15,10" BackgroundColor="#F3F4F6">
-                <Button Grid.Column="0" Text="&lt; קודם" FontSize="14" FontAttributes="Bold" Clicked="OnPreviousWeekClicked" BackgroundColor="Transparent" TextColor="#2B0B98" Padding="10,5"/>
-                <Label Grid.Column="1" x:Name="CurrentWeekLabel" Text="13 - 19 ספטמבר" HorizontalOptions="Center" VerticalOptions="Center" FontSize="16" FontAttributes="Bold" TextColor="#333" />
-                <Button Grid.Column="2" Text="הבא &gt;" FontSize="14" FontAttributes="Bold" Clicked="OnNextWeekClicked" BackgroundColor="Transparent" TextColor="#2B0B98" Padding="10,5"/>
-            </Grid>
-
-            <Grid x:Name="DaysGrid" Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*,*" Margin="10,5" Padding="5,0">
-            </Grid>
-            <!-- מצב העברת שיעור: מוצג רק בזמן שבוחרים זמן חדש לשיעור -->
-            <Border Grid.Row="2" x:Name="MoveBanner" IsVisible="False" BackgroundColor="#FEF3C7" Stroke="#F59E0B" StrokeThickness="1" Margin="10,0" Padding="12,8">
-                <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+        <Grid RowDefinitions="Auto, Auto, *">
+            <!-- ראש היומן: חודש, "היום", שבוע קודם/הבא, וסרגל הימים -->
+            <VerticalStackLayout Grid.Row="0" BackgroundColor="#FBFAF7" Padding="16,14,16,10" Spacing="10">
                 <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
-                    <Label x:Name="MoveBannerLabel" Grid.Column="0" FontSize="14" TextColor="#92400E" VerticalOptions="Center" LineBreakMode="WordWrap" />
-                    <Button Grid.Column="1" Text="ביטול" Clicked="OnCancelMoveClicked" BackgroundColor="#F59E0B" TextColor="White" CornerRadius="8" Padding="12,4" HeightRequest="36" VerticalOptions="Center" />
+                    <Label x:Name="CurrentWeekLabel" Grid.Column="0" FontSize="20" FontAttributes="Bold" TextColor="#111827" VerticalOptions="Center" />
+                    <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                        <Button Text="היום" Clicked="OnTodayClicked" BackgroundColor="#EFF6FF" TextColor="#1D4ED8" FontSize="14"
+                                CornerRadius="18" HeightRequest="36" Padding="14,0" />
+                        <!-- בעברית "קודם" מימין: chevron_right = שבוע קודם -->
+                        <Border BackgroundColor="#EFF6FF" StrokeThickness="0" StrokeShape="RoundRectangle 18" WidthRequest="36" HeightRequest="36">
+                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnPreviousWeekClicked" /></Border.GestureRecognizers>
+                            <Label Text="chevron_right" FontFamily="MaterialIcons" FontSize="24" TextColor="#1D4ED8" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <Border BackgroundColor="#EFF6FF" StrokeThickness="0" StrokeShape="RoundRectangle 18" WidthRequest="36" HeightRequest="36">
+                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnNextWeekClicked" /></Border.GestureRecognizers>
+                            <Label Text="chevron_left" FontFamily="MaterialIcons" FontSize="24" TextColor="#1D4ED8" HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                    </HorizontalStackLayout>
+                </Grid>
+                <Grid x:Name="DaysGrid" ColumnDefinitions="*,*,*,*,*,*,*" />
+            </VerticalStackLayout>
+            <BoxView Grid.Row="0" HeightRequest="1" Color="#E5E7EB" VerticalOptions="End" />
+
+            <!-- מצב העברת שיעור: מוצג רק בזמן שבוחרים זמן חדש לשיעור -->
+            <Border Grid.Row="1" x:Name="MoveBanner" IsVisible="False" BackgroundColor="#EFF6FF" StrokeThickness="0" Margin="16,12,16,0" Padding="12,10">
+                <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
+                    <Label Grid.Column="0" Text="swap_horiz" FontFamily="MaterialIcons" FontSize="22" TextColor="#111827" VerticalOptions="Center" />
+                    <Label x:Name="MoveBannerLabel" Grid.Column="1" FontSize="14" TextColor="#111827" VerticalOptions="Center" LineBreakMode="WordWrap" />
+                    <Button Grid.Column="2" Text="ביטול" Clicked="OnCancelMoveClicked" BackgroundColor="#EFF6FF" TextColor="#1D4ED8"
+                            CornerRadius="10" Padding="14,0" HeightRequest="36" VerticalOptions="Center" />
                 </Grid>
             </Border>
 
-
-            <ScrollView Grid.Row="3">
-                <VerticalStackLayout x:Name="TimeSlotsLayout" Padding="15" Spacing="8">
-                </VerticalStackLayout>
+            <ScrollView Grid.Row="2">
+                <VerticalStackLayout x:Name="TimeSlotsLayout" Padding="16,8,16,24" Spacing="0" />
             </ScrollView>
         </Grid>
 

@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Maui.Controls;
 using Plugin.Firebase.CloudMessaging;
@@ -140,7 +140,7 @@ public partial class LoginPage : ContentPage
             {
                 await Popups.ShowAlert("שלום המורה!", "התחברת בהצלחה כמנהל המערכת.", "המשך");
             }
-            Application.Current.MainPage = new NavigationPage(new AdminDashboardPage());
+            Application.Current.MainPage = new TeacherTabs();
             return;
         }
 
@@ -176,7 +176,7 @@ public partial class LoginPage : ContentPage
         }
 #endif
 
-        Application.Current.MainPage = new NavigationPage(new StudentCalendarPage(studentName, loggedInEmail));
+        Application.Current.MainPage = new StudentTabs(studentName, loggedInEmail);
     }
 
     private async void OnGoToRegisterClicked(object sender, EventArgs e)

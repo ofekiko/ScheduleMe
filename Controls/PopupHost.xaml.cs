@@ -1,9 +1,10 @@
 namespace OfekTutor.Controls;
 
 /// <summary>
-/// כפתור באפשרויות של Action Sheet, עם צבעים אופציונליים.
+/// אפשרות בגיליון הפעולות. Background = צבע ההדגשה של השורה (אייקון וטקסט), למשל ירוק ל-WhatsApp.
+/// Icon = שם אייקון מ-Material Icons (אם אין - נבחר לפי האימוג'י שבתחילת הטקסט).
 /// </summary>
-public record PopupAction(string Text, Color? Background = null, Color? TextColor = null);
+public record PopupAction(string Text, Color? Background = null, Color? TextColor = null, string? Icon = null);
 
 /// <summary>
 /// מנוע החלונות הקופצים המשותף. כל המתודות מחזירות Task שמסתיים כשהמשתמש בוחר.
@@ -11,10 +12,36 @@ public record PopupAction(string Text, Color? Background = null, Color? TextColo
 /// </summary>
 public partial class PopupHost : ContentView
 {
-    private static readonly Color DefaultButtonBackground = Color.FromArgb("#F3F4F6");
-    private static readonly Color DefaultButtonText = Color.FromArgb("#333333");
+    private static readonly Color RowText = Color.FromArgb("#2563EB");
+    private static readonly Color RowIcon = Color.FromArgb("#6B7280");
+    private static readonly Color DestructiveText = Color.FromArgb("#DC2626");
     private static readonly Color DestructiveBackground = Color.FromArgb("#FEE2E2");
-    private static readonly Color DestructiveText = Color.FromArgb("#EF4444");
+
+    /// <summary>
+    /// אימוג'י בתחילת טקסט של אפשרות -> אייקון קו נקי. הטקסט שמוחזר לקוד נשאר המקורי (עם האימוג'י),
+    /// כך שכל ההשוואות בקוד (action == "...") ממשיכות לעבוד.
+    /// </summary>
+    private static readonly (string Emoji, string Icon)[] EmojiIcons =
+    {
+        ("❌", "close"), ("🔀", "swap_horiz"), ("📝", "edit_note"), ("💻", "videocam"), ("📎", "attach_file"),
+        ("ℹ️", "info"), ("ℹ", "info"), ("💰", "payments"), ("🧭", "navigation"), ("📞", "call"), ("💬", "chat"),
+        ("🔁", "repeat"), ("⛔", "block"), ("🛑", "stop_circle"), ("🏠", "home"), ("✅", "check_circle"),
+        ("↩️", "undo"), ("↩", "undo"), ("🧾", "receipt_long"), ("🔔", "notifications"), ("👤", "person"),
+        ("📅", "event"), ("🕰️", "history"), ("🕰", "history"), ("🔒", "lock"), ("🚪", "logout"),
+        ("📋", "content_copy"), ("⚙️", "settings"), ("⚙", "settings"), ("📚", "menu_book"), ("🗑️", "delete"),
+        ("🗑", "delete"), ("📄", "description"), ("🗂️", "folder"), ("📊", "bar_chart")
+    };
+
+    /// <summary>מפריד אימוג'י מתחילת הטקסט: (אייקון, טקסט בלי האימוג'י).</summary>
+    public static (string? Icon, string Text) SplitEmoji(string text)
+    {
+        foreach (var (emoji, icon) in EmojiIcons)
+        {
+            if (text.StartsWith(emoji, StringComparison.Ordinal))
+                return (icon, text[emoji.Length..].TrimStart('️').TrimStart());
+        }
+        return (null, text);
+    }
 
     // הפעולה שסוגרת את החלון הפתוח עם ערך ה"ביטול" שלו
     private Action? _cancelCurrent;
@@ -49,6 +76,9 @@ public partial class PopupHost : ContentView
         ConfirmMessageLabel.Text = message;
         ConfirmOkButton.Text = accept;
         ConfirmCancelButton.Text = cancel;
+        // פעולה שאי אפשר לבטל (מחיקה / ביטול שיעור) - כפתור אדום
+        bool destructive = accept.Contains("מחק") || accept.Contains("בטל") || accept.Contains("הסר") || accept.Contains("הפסק");
+        ConfirmOkButton.BackgroundColor = destructive ? DestructiveText : Theme.Primary;
         Open(ConfirmPopup, () => tcs.TrySetResult(false));
         _confirmTcs = tcs;
         return tcs.Task;
@@ -67,6 +97,7 @@ public partial class PopupHost : ContentView
         var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         PromptTitleLabel.Text = title;
         PromptMessageLabel.Text = message;
+        PromptMessageLabel.IsVisible = !string.IsNullOrWhiteSpace(message);
         PromptOkButton.Text = accept;
         PromptCancelButton.Text = cancel;
         PromptEntry.Text = initialValue ?? "";
@@ -80,39 +111,32 @@ public partial class PopupHost : ContentView
     private void PromptOk_Clicked(object? sender, EventArgs e) => Close(() => _promptTcs?.TrySetResult(PromptEntry.Text));
     private void PromptCancel_Clicked(object? sender, EventArgs e) => Close(() => _promptTcs?.TrySetResult(null));
 
-    // ---------------- Action Sheet ----------------
+    // ---------------- Action Sheet (גיליון מלמטה) ----------------
 
-    /// <returns>הטקסט של הכפתור שנבחר, או null אם המשתמש ביטל.</returns>
+    /// <returns>הטקסט של האפשרות שנבחרה, או null אם המשתמש ביטל.</returns>
     public Task<string?> ShowActionSheet(string title, string cancel, string? destruction, params string[] buttons)
     {
         var actions = new List<PopupAction>();
-        if (!string.IsNullOrEmpty(destruction))
-            actions.Add(new PopupAction(destruction, DestructiveBackground, DestructiveText));
         actions.AddRange((buttons ?? Array.Empty<string>()).Select(b => new PopupAction(b)));
+        // פעולה הרסנית (מחיקה וכו') בסוף, באדום
+        if (!string.IsNullOrEmpty(destruction))
+            actions.Add(new PopupAction(destruction, DestructiveBackground, DestructiveText, "delete"));
         return ShowActionSheet(title, cancel, actions.ToArray());
     }
 
-    /// <returns>הטקסט של הכפתור שנבחר, או null אם המשתמש ביטל.</returns>
+    /// <returns>הטקסט של האפשרות שנבחרה, או null אם המשתמש ביטל.</returns>
     public Task<string?> ShowActionSheet(string title, string cancel, params PopupAction[] actions)
     {
         var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         ActionSheetTitleLabel.Text = title;
+        ActionSheetTitleLabel.IsVisible = !string.IsNullOrWhiteSpace(title);
         ActionSheetCancelButton.Text = cancel;
         ActionSheetButtonsContainer.Children.Clear();
 
         foreach (var action in actions)
         {
-            var btn = new Button
-            {
-                Text = action.Text,
-                BackgroundColor = action.Background ?? DefaultButtonBackground,
-                TextColor = action.TextColor ?? DefaultButtonText,
-                CornerRadius = 10,
-                FontAttributes = FontAttributes.Bold
-            };
             string chosen = action.Text;
-            btn.Clicked += (s, e) => Close(() => tcs.TrySetResult(chosen));
-            ActionSheetButtonsContainer.Children.Add(btn);
+            ActionSheetButtonsContainer.Children.Add(BuildRow(action, () => Close(() => tcs.TrySetResult(chosen))));
         }
 
         Open(ActionSheetPopup, () => tcs.TrySetResult(null));
@@ -120,10 +144,49 @@ public partial class PopupHost : ContentView
         return tcs.Task;
     }
 
+    /// <summary>שורה בגיליון: אייקון + טקסט, כל השורה לחיצה.</summary>
+    private static View BuildRow(PopupAction action, Action onTap)
+    {
+        var (emojiIcon, text) = SplitEmoji(action.Text);
+        string? icon = action.Icon ?? emojiIcon;
+
+        // צבע הדגשה: אדום לפעולה הרסנית, או הצבע שהועבר (למשל ירוק ל-WhatsApp)
+        Color accent = action.TextColor == DestructiveText ? DestructiveText : action.Background ?? RowText;
+        bool hasAccent = action.Background != null || action.TextColor == DestructiveText;
+
+        var row = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(36)), new ColumnDefinition(GridLength.Star) },
+            Padding = new Thickness(6, 12),
+            MinimumHeightRequest = 48
+        };
+        if (icon != null) row.Add(Theme.Icon(icon, hasAccent ? accent : RowIcon, 22), 0, 0);
+        row.Add(new Label
+        {
+            Text = text,
+            FontSize = 16,
+            TextColor = hasAccent ? accent : RowText,
+            VerticalOptions = LayoutOptions.Center,
+            LineBreakMode = LineBreakMode.WordWrap
+        }, icon != null ? 1 : 0, 0);
+        if (icon == null) Grid.SetColumnSpan(row.Children[^1] as BindableObject, 2);
+
+        var container = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 }, Content = row };
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (s, e) =>
+        {
+            container.BackgroundColor = Color.FromArgb("#EFF6FF"); // משוב קצר על הלחיצה
+            await Task.Delay(60);
+            onTap();
+        };
+        container.GestureRecognizers.Add(tap);
+        return container;
+    }
+
     /// <summary>
-    /// כמו ShowActionSheet, עם טקסט מעל הכפתורים (למשל פרטי שיעור ואז "נווט" / "התקשר").
+    /// כמו ShowActionSheet, עם טקסט מעל האפשרויות (למשל פרטי שיעור ואז "נווט" / "התקשר").
     /// </summary>
-    /// <returns>הטקסט של הכפתור שנבחר, או null אם המשתמש ביטל.</returns>
+    /// <returns>הטקסט של האפשרות שנבחרה, או null אם המשתמש ביטל.</returns>
     public Task<string?> ShowDetailsSheet(string title, string message, string cancel, params PopupAction[] actions)
     {
         var task = ShowActionSheet(title, cancel, actions);
@@ -133,7 +196,7 @@ public partial class PopupHost : ContentView
             FontSize = 15,
             TextColor = Color.FromArgb("#4B5563"),
             LineBreakMode = LineBreakMode.WordWrap,
-            Margin = new Thickness(0, 0, 0, 5)
+            Margin = new Thickness(4, 0, 4, 10)
         });
         return task;
     }
@@ -155,6 +218,20 @@ public partial class PopupHost : ContentView
         _cancelCurrent = cancel;
         popup.IsVisible = true;
         IsVisible = true;
+
+        // הגיליון עולה מלמטה; חלון במרכז מופיע בהדרגה
+        if (popup == ActionSheetPopup)
+        {
+            popup.TranslationY = 400;
+            _ = popup.TranslateTo(0, 0, 200, Easing.CubicOut);
+        }
+        else
+        {
+            popup.Opacity = 0;
+            popup.Scale = 0.96;
+            _ = popup.FadeTo(1, 140);
+            _ = popup.ScaleTo(1, 140, Easing.CubicOut);
+        }
     }
 
     private void Close(Action? complete)

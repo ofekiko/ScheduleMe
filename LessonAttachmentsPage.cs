@@ -26,12 +26,12 @@ public class LessonAttachmentsPage : ContentPage
         _files = lesson.Files?.ToList() ?? new List<LessonFile>();
         Title = "קבצים לשיעור";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Colors.White;
+        BackgroundColor = Theme.Surface;
 
         _attach = new Button
         {
             Text = "📎 צרף קובץ",
-            BackgroundColor = Color.FromArgb("#2B0B98"),
+            BackgroundColor = Color.FromArgb("#2563EB"),
             TextColor = Colors.White,
             CornerRadius = 8,
             HeightRequest = 50,
@@ -45,7 +45,7 @@ public class LessonAttachmentsPage : ContentPage
             Spacing = 10,
             Children =
             {
-                new Label { Text = title, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#2B0B98") },
+                new Label { Text = title, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827") },
                 new Label
                 {
                     Text = $"{DateTime.Parse(lesson.DateString):dd/MM/yyyy} בשעה {lesson.StartTimeString}",
@@ -85,8 +85,8 @@ public class LessonAttachmentsPage : ContentPage
             row.Add(new Button
             {
                 Text = $"📄 {file.Name} ({file.SizeText})",
-                BackgroundColor = Color.FromArgb("#EEF2FF"),
-                TextColor = Color.FromArgb("#3730A3"),
+                BackgroundColor = Color.FromArgb("#EFF6FF"),
+                TextColor = Color.FromArgb("#111827"),
                 CornerRadius = 8,
                 FontSize = 14,
                 LineBreakMode = LineBreakMode.MiddleTruncation,
@@ -99,7 +99,7 @@ public class LessonAttachmentsPage : ContentPage
                 {
                     Text = "✕",
                     BackgroundColor = Color.FromArgb("#FEE2E2"),
-                    TextColor = Color.FromArgb("#EF4444"),
+                    TextColor = Color.FromArgb("#DC2626"),
                     CornerRadius = 8,
                     Padding = new Thickness(14, 0),
                     Command = new Command(async () => await Remove(file))
