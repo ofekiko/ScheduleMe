@@ -74,133 +74,6 @@ public partial class AdminDashboardPage : ContentPage
     private List<CancelledRecurringLesson> _cancelledRecurringLessons = new List<CancelledRecurringLesson>(); 
     
 
-    // ==========================================
-    // מנוע החלונות המעוצבים (Popups Engine)
-    // ==========================================
-    private TaskCompletionSource<bool> _alertTcs;
-    private TaskCompletionSource<bool> _confirmTcs;
-    private TaskCompletionSource<string> _actionSheetTcs;
-    private TaskCompletionSource<string> _promptTcs;
-
-    private void CloseAllPopups_Tapped(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false;
-        CustomAlertPopup.IsVisible = false;
-        CustomConfirmPopup.IsVisible = false;
-        CustomPromptPopup.IsVisible = false;
-        CustomActionSheetPopup.IsVisible = false;
-        
-        _alertTcs?.TrySetResult(true);
-        _confirmTcs?.TrySetResult(false);
-        _actionSheetTcs?.TrySetResult(null);
-        _promptTcs?.TrySetResult(null);
-    }
-
-    private Task ShowCustomAlert(string title, string message, string cancel = "אישור")
-    {
-        AlertTitleLabel.Text = title;
-        AlertMessageLabel.Text = message;
-        AlertOkButton.Text = cancel;
-        
-        OverlayBackground.IsVisible = true;
-        CustomAlertPopup.IsVisible = true;
-        
-        _alertTcs = new TaskCompletionSource<bool>();
-        return _alertTcs.Task;
-    }
-
-    private void AlertOk_Clicked(object sender, EventArgs e) { CloseAllPopups_Tapped(null, null); }
-
-    private Task<bool> ShowCustomConfirm(string title, string message, string accept = "כן", string cancel = "לא")
-    {
-        ConfirmTitleLabel.Text = title;
-        ConfirmMessageLabel.Text = message;
-        ConfirmOkButton.Text = accept;
-        ConfirmCancelButton.Text = cancel;
-        
-        OverlayBackground.IsVisible = true;
-        CustomConfirmPopup.IsVisible = true;
-        
-        _confirmTcs = new TaskCompletionSource<bool>();
-        return _confirmTcs.Task;
-    }
-
-    private void ConfirmCancel_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomConfirmPopup.IsVisible = false;
-        _confirmTcs?.TrySetResult(false);
-    }
-
-    private void ConfirmOk_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomConfirmPopup.IsVisible = false;
-        _confirmTcs?.TrySetResult(true);
-    }
-
-    private Task<string> ShowCustomPrompt(string title, string message, string accept = "אישור", string cancel = "ביטול")
-    {
-        PromptTitleLabel.Text = title;
-        PromptMessageLabel.Text = message;
-        PromptOkButton.Text = accept;
-        PromptCancelButton.Text = cancel;
-        PromptEntry.Text = ""; 
-        
-        OverlayBackground.IsVisible = true;
-        CustomPromptPopup.IsVisible = true;
-        
-        _promptTcs = new TaskCompletionSource<string>();
-        return _promptTcs.Task;
-    }
-
-    private void PromptCancel_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomPromptPopup.IsVisible = false;
-        _promptTcs?.TrySetResult(null); 
-    }
-
-    private void PromptOk_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomPromptPopup.IsVisible = false;
-        _promptTcs?.TrySetResult(PromptEntry.Text);
-    }
-
-    private Task<string> ShowCustomActionSheet(string title, string cancel, string destruction, params string[] buttons)
-    {
-        ActionSheetTitleLabel.Text = title;
-        ActionSheetCancelButton.Text = cancel;
-        ActionSheetButtonsContainer.Children.Clear();
-        
-        _actionSheetTcs = new TaskCompletionSource<string>();
-
-        if (!string.IsNullOrEmpty(destruction))
-        {
-            var btn = new Button { Text = destruction, BackgroundColor = Color.FromArgb("#FEE2E2"), TextColor = Color.FromArgb("#EF4444"), CornerRadius = 10, FontAttributes = FontAttributes.Bold };
-            btn.Clicked += (s, e) => { OverlayBackground.IsVisible = false; CustomActionSheetPopup.IsVisible = false; _actionSheetTcs.TrySetResult(destruction); };
-            ActionSheetButtonsContainer.Children.Add(btn);
-        }
-
-        if (buttons != null)
-        {
-            foreach (var bText in buttons)
-            {
-                var btn = new Button { Text = bText, BackgroundColor = Color.FromArgb("#F3F4F6"), TextColor = Color.FromArgb("#333333"), CornerRadius = 10, FontAttributes = FontAttributes.Bold };
-                btn.Clicked += (s, e) => { OverlayBackground.IsVisible = false; CustomActionSheetPopup.IsVisible = false; _actionSheetTcs.TrySetResult(bText); };
-                ActionSheetButtonsContainer.Children.Add(btn);
-            }
-        }
-
-        OverlayBackground.IsVisible = true;
-        CustomActionSheetPopup.IsVisible = true;
-        
-        return _actionSheetTcs.Task;
-    }
-
-    private void ActionSheetCancel_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomActionSheetPopup.IsVisible = false;
-        _actionSheetTcs?.TrySetResult(ActionSheetCancelButton.Text); 
-    }
-    // ==========================================
 
 
     public AdminDashboardPage()
@@ -270,7 +143,7 @@ public partial class AdminDashboardPage : ContentPage
         }
         catch (Exception ex)
         {
-            await ShowCustomAlert("שגיאת תקשורת", "לא הצלחנו לטעון נתונים מהענן.", "סגור");
+            await Popups.ShowAlert("שגיאת תקשורת", "לא הצלחנו לטעון נתונים מהענן.", "סגור");
         }
     }
 
@@ -444,7 +317,7 @@ public partial class AdminDashboardPage : ContentPage
 
     private async void OnFreeSlotTapped(string slotTimeStr)
     {
-        string durationAction = await ShowCustomActionSheet(
+        string durationAction = await Popups.ShowActionSheet(
             $"פעולה לשעה {slotTimeStr}:", 
             "ביטול", null, 
             "קבע שיעור רגיל (שעה)", "קבע שיעור רגיל (שעתיים)", 
@@ -482,12 +355,12 @@ public partial class AdminDashboardPage : ContentPage
 
         if (durationAction == "🔁 חסימה קבועה (כל שבוע)")
         {
-            string endTimeAction = await ShowCustomPrompt("חסימה קבועה", $"הגדרת חסימה קבועה לכל יום בשבוע זה\nהחל מ-{slotTimeStr}\nעד איזו שעה?", "אישור", "ביטול");
+            string endTimeAction = await Popups.ShowPrompt("חסימה קבועה", $"הגדרת חסימה קבועה לכל יום בשבוע זה\nהחל מ-{slotTimeStr}\nעד איזו שעה?", "אישור", "ביטול");
             if (string.IsNullOrWhiteSpace(endTimeAction)) return;
 
             if (TimeSpan.TryParse(endTimeAction, out TimeSpan endTime) && TimeSpan.TryParse(slotTimeStr, out TimeSpan startTime))
             {
-                if (endTime <= startTime) { await ShowCustomAlert("שגיאה", "שעת הסיום חייבת להיות מאוחרת מההתחלה.", "הבנתי"); return; }
+                if (endTime <= startTime) { await Popups.ShowAlert("שגיאה", "שעת הסיום חייבת להיות מאוחרת מההתחלה.", "הבנתי"); return; }
                 
                 bool hasConflict = false;
                 foreach (var existingLesson in todaysLessons)
@@ -501,7 +374,7 @@ public partial class AdminDashboardPage : ContentPage
 
                 if (hasConflict) 
                 { 
-                    await ShowCustomAlert("חסימה נדחתה", "לא ניתן לחסום זמן זה באופן קבוע, כיוון שכבר קיים בו שיעור (רגיל או קבוע). אנא פנה את המשבצת קודם.", "הבנתי"); 
+                    await Popups.ShowAlert("חסימה נדחתה", "לא ניתן לחסום זמן זה באופן קבוע, כיוון שכבר קיים בו שיעור (רגיל או קבוע). אנא פנה את המשבצת קודם.", "הבנתי"); 
                     return; 
                 }
 
@@ -519,12 +392,12 @@ public partial class AdminDashboardPage : ContentPage
 
         if (durationAction == "⛔ חסימה חד-פעמית")
         {
-            string endTimeAction = await ShowCustomPrompt("חסימת שעות", $"החל מ-{slotTimeStr}\nעד איזו שעה ברצונך לחסום?", "אישור", "ביטול");
+            string endTimeAction = await Popups.ShowPrompt("חסימת שעות", $"החל מ-{slotTimeStr}\nעד איזו שעה ברצונך לחסום?", "אישור", "ביטול");
             if (string.IsNullOrWhiteSpace(endTimeAction)) return;
 
             if (TimeSpan.TryParse(endTimeAction, out TimeSpan endTime) && TimeSpan.TryParse(slotTimeStr, out TimeSpan startTime))
             {
-                if (endTime <= startTime) { await ShowCustomAlert("שגיאה", "שעת הסיום חייבת להיות מאוחרת מההתחלה.", "הבנתי"); return; }
+                if (endTime <= startTime) { await Popups.ShowAlert("שגיאה", "שעת הסיום חייבת להיות מאוחרת מההתחלה.", "הבנתי"); return; }
 
                 bool hasConflict = false;
                 foreach (var existingLesson in todaysLessons)
@@ -536,7 +409,7 @@ public partial class AdminDashboardPage : ContentPage
                     }
                 }
 
-                if (hasConflict) { await ShowCustomAlert("חסימה נדחתה", "לא ניתן לחסום זמן זה כיוון שקיים בו שיעור.", "הבנתי"); return; }
+                if (hasConflict) { await Popups.ShowAlert("חסימה נדחתה", "לא ניתן לחסום זמן זה כיוון שקיים בו שיעור.", "הבנתי"); return; }
 
                 int totalMinutesToBlock = (int)(endTime - startTime).TotalMinutes;
                 int actualDurationForDb = totalMinutesToBlock - 15;
@@ -566,24 +439,24 @@ public partial class AdminDashboardPage : ContentPage
 
         if (hasLessonConflict)
         {
-            await ShowCustomAlert("זמן חופף", "לא ניתן לקבוע את השיעור מכיוון שהוא מתנגש עם שיעור קיים או חסימה.", "הבנתי");
+            await Popups.ShowAlert("זמן חופף", "לא ניתן לקבוע את השיעור מכיוון שהוא מתנגש עם שיעור קיים או חסימה.", "הבנתי");
             return; 
         }
 
         if (_currentSelectedDate.DayOfWeek == DayOfWeek.Friday && requestedEndTime > new TimeSpan(14, 0, 0))
         {
-            await ShowCustomAlert("שגיאה", "בימי שישי לא ניתן לסיים שיעור אחרי השעה 14:00.", "הבנתי");
+            await Popups.ShowAlert("שגיאה", "בימי שישי לא ניתן לסיים שיעור אחרי השעה 14:00.", "הבנתי");
             return;
         }
 
-        string subjectAction = await ShowCustomActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
+        string subjectAction = await Popups.ShowActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
         if (subjectAction == "ביטול" || string.IsNullOrEmpty(subjectAction)) return;
 
         var studentsData = await FirebaseService.Db.Child("Students").OnceAsync<StudentModel>();
         var studentNames = studentsData.Select(s => s.Object.FullName).ToArray();
         if (studentNames.Length == 0) return;
 
-        string studentAction = await ShowCustomActionSheet("בחר תלמיד:", "ביטול", null, studentNames);
+        string studentAction = await Popups.ShowActionSheet("בחר תלמיד:", "ביטול", null, studentNames);
         if (studentAction == "ביטול" || string.IsNullOrEmpty(studentAction)) return;
 
         string selectedStudentEmail = studentsData.FirstOrDefault(s => s.Object.FullName == studentAction)?.Object.Email ?? "";
@@ -615,7 +488,7 @@ public partial class AdminDashboardPage : ContentPage
     {
         if (lesson.IsRecurring)
         {
-            string actionRL = await ShowCustomActionSheet($"שיעור קבוע: {lesson.StudentName}", "סגור", "🛑 הפסק שיעור קבוע מכאן והלאה", "צפה בפרטים", "❌ בטל שיעור רק לשבוע זה");
+            string actionRL = await Popups.ShowActionSheet($"שיעור קבוע: {lesson.StudentName}", "סגור", "🛑 הפסק שיעור קבוע מכאן והלאה", "צפה בפרטים", "❌ בטל שיעור רק לשבוע זה");
             
             if (actionRL == "❌ בטל שיעור רק לשבוע זה")
             {
@@ -630,7 +503,7 @@ public partial class AdminDashboardPage : ContentPage
             }
             else if (actionRL == "🛑 הפסק שיעור קבוע מכאן והלאה")
             {
-                bool confirm = await ShowCustomConfirm("הפסקת שיעור קבוע", "פעולה זו תבטל את השיעור מהשבוע הזה והלאה. היסטוריית השיעורים בעבר תישמר. להמשיך?", "כן, הפסק", "חזור");
+                bool confirm = await Popups.ShowConfirm("הפסקת שיעור קבוע", "פעולה זו תבטל את השיעור מהשבוע הזה והלאה. היסטוריית השיעורים בעבר תישמר. להמשיך?", "כן, הפסק", "חזור");
                 if (confirm)
                 {
                     DateTime targetDate = _currentSelectedDate.Date;
@@ -659,7 +532,7 @@ public partial class AdminDashboardPage : ContentPage
 
         if (lesson.StudentEmail == "BlockedRecurring")
         {
-            bool unblock = await ShowCustomConfirm("ביטול חסימה קבועה", "האם תרצה לבטל את החסימה מהשבוע הזה והלאה? (היסטוריית החסימות תישמר)", "כן, בטל", "חזור");
+            bool unblock = await Popups.ShowConfirm("ביטול חסימה קבועה", "האם תרצה לבטל את החסימה מהשבוע הזה והלאה? (היסטוריית החסימות תישמר)", "כן, בטל", "חזור");
             if (unblock)
             {
                 DateTime targetDate = _currentSelectedDate.Date;
@@ -682,7 +555,7 @@ public partial class AdminDashboardPage : ContentPage
 
         if (lesson.StudentEmail == "Blocked")
         {
-            bool unblock = await ShowCustomConfirm("שחרור חסימה", "האם תרצה לפנות את המשבצת הזו בחזרה?", "כן, שחרר", "ביטול");
+            bool unblock = await Popups.ShowConfirm("שחרור חסימה", "האם תרצה לפנות את המשבצת הזו בחזרה?", "כן, שחרר", "ביטול");
             if (unblock)
             {
                 var lessons = await FirebaseService.Db.Child("Lessons").OnceAsync<LessonSession>();
@@ -696,7 +569,7 @@ public partial class AdminDashboardPage : ContentPage
             return;
         }
 
-        string action = await ShowCustomActionSheet($"שיעור עם {lesson.StudentName} ({lesson.StartTimeString})", "סגור", "מחק שיעור", "צפה בפרטים מלאים");
+        string action = await Popups.ShowActionSheet($"שיעור עם {lesson.StudentName} ({lesson.StartTimeString})", "סגור", "מחק שיעור", "צפה בפרטים מלאים");
 
         if (action == "צפה בפרטים מלאים")
         {
@@ -704,7 +577,7 @@ public partial class AdminDashboardPage : ContentPage
         }
         else if (action == "מחק שיעור")
         {
-            bool confirm = await ShowCustomConfirm("ביטול שיעור", $"האם אתה בטוח שברצונך למחוק את השיעור של {lesson.StudentName}?", "כן, מחק", "ביטול");
+            bool confirm = await Popups.ShowConfirm("ביטול שיעור", $"האם אתה בטוח שברצונך למחוק את השיעור של {lesson.StudentName}?", "כן, מחק", "ביטול");
             if (confirm)
             {
                 var lessons = await FirebaseService.Db.Child("Lessons").OnceAsync<LessonSession>();
@@ -728,7 +601,7 @@ public partial class AdminDashboardPage : ContentPage
         if (studentInfo != null) studentDetailsText = $"טלפון: {studentInfo.Phone}\nכיתה: {studentInfo.Grade}\nיחידות לימוד: {studentInfo.Units}";
 
         string notesText = string.IsNullOrWhiteSpace(lesson.StudentNotes) ? "אין הערות" : lesson.StudentNotes;
-        await ShowCustomAlert("פרטי שיעור ותלמיד", $"שם תלמיד: {lesson.StudentName}\nנושא השיעור: {lesson.Subject}\nשעת התחלה: {lesson.StartTimeString}\nמשך השיעור: {lesson.DurationMinutes} דקות\nהערת התלמיד: {notesText}\n\n--- פרטי התלמיד ---\n{studentDetailsText}", "סגור");
+        await Popups.ShowAlert("פרטי שיעור ותלמיד", $"שם תלמיד: {lesson.StudentName}\nנושא השיעור: {lesson.Subject}\nשעת התחלה: {lesson.StartTimeString}\nמשך השיעור: {lesson.DurationMinutes} דקות\nהערת התלמיד: {notesText}\n\n--- פרטי התלמיד ---\n{studentDetailsText}", "סגור");
     }
 
     private void OnPreviousWeekClicked(object? sender, EventArgs e)
@@ -749,7 +622,7 @@ public partial class AdminDashboardPage : ContentPage
 
     private async void OnLogoutClicked(object sender, EventArgs e)
     {
-        bool confirm = await ShowCustomConfirm("התנתקות", "האם ברצונך להתנתק ממערכת הניהול?", "כן", "ביטול");
+        bool confirm = await Popups.ShowConfirm("התנתקות", "האם ברצונך להתנתק ממערכת הניהול?", "כן", "ביטול");
         if (confirm)
         {
             FirebaseService.SignOut();

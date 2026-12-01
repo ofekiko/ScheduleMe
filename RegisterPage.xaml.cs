@@ -11,34 +11,6 @@ namespace OfekTutor;
 
 public partial class RegisterPage : ContentPage
 {
-    // ==========================================
-    // מנוע החלונות המעוצבים (Popups Engine)
-    // ==========================================
-    private TaskCompletionSource<bool> _alertTcs;
-
-    private void CloseAllPopups_Tapped(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false;
-        CustomAlertPopup.IsVisible = false;
-        
-        _alertTcs?.TrySetResult(true);
-    }
-
-    private Task ShowCustomAlert(string title, string message, string cancel = "אישור")
-    {
-        AlertTitleLabel.Text = title;
-        AlertMessageLabel.Text = message;
-        AlertOkButton.Text = cancel;
-        
-        OverlayBackground.IsVisible = true;
-        CustomAlertPopup.IsVisible = true;
-        
-        _alertTcs = new TaskCompletionSource<bool>();
-        return _alertTcs.Task;
-    }
-
-    private void AlertOk_Clicked(object sender, EventArgs e) { CloseAllPopups_Tapped(null, null); }
-    // ==========================================
 
     public RegisterPage()
     {
@@ -62,32 +34,32 @@ public partial class RegisterPage : ContentPage
             string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(confirmPassword) || 
             grade == null || units == null)
         {
-            await ShowCustomAlert("שגיאה", "אנא מלא/י את כל השדות כדי להמשיך.", "הבנתי");
+            await Popups.ShowAlert("שגיאה", "אנא מלא/י את כל השדות כדי להמשיך.", "הבנתי");
             return; 
         }
 
         if (!email.Contains("@") || !email.Contains("."))
         {
-            await ShowCustomAlert("שגיאה", "כתובת האימייל אינה תקינה.", "הבנתי");
+            await Popups.ShowAlert("שגיאה", "כתובת האימייל אינה תקינה.", "הבנתי");
             return;
         }
 
         if (password.Length < 6)
         {
-            await ShowCustomAlert("שגיאה", "הסיסמה חייבת להכיל לפחות 6 תווים.", "הבנתי");
+            await Popups.ShowAlert("שגיאה", "הסיסמה חייבת להכיל לפחות 6 תווים.", "הבנתי");
             return;
         }
 
         if (password != confirmPassword)
         {
-            await ShowCustomAlert("שגיאה", "הסיסמאות אינן תואמות. אנא נסה/י שוב.", "הבנתי");
+            await Popups.ShowAlert("שגיאה", "הסיסמאות אינן תואמות. אנא נסה/י שוב.", "הבנתי");
             return;
         }
 
         string cleanPhone = phone.Replace("-", "").Replace(" ", "");
         if (cleanPhone.Length != 10 || !cleanPhone.StartsWith("05") || !cleanPhone.All(char.IsDigit))
         {
-            await ShowCustomAlert("שגיאה", "מספר הטלפון אינו תקין.", "הבנתי");
+            await Popups.ShowAlert("שגיאה", "מספר הטלפון אינו תקין.", "הבנתי");
             return;
         }
 
@@ -114,13 +86,13 @@ public partial class RegisterPage : ContentPage
                 .Child(userId)
                 .PutAsync(studentData);
 
-            await ShowCustomAlert("מעולה!", $"ברוך הבא {name}!\nההרשמה בוצעה בהצלחה.", "המשך");
+            await Popups.ShowAlert("מעולה!", $"ברוך הבא {name}!\nההרשמה בוצעה בהצלחה.", "המשך");
 
             Application.Current.Windows[0].Page = new NavigationPage(new LoginPage());        
         }
         catch (Exception ex) 
         {
-            await ShowCustomAlert("שגיאת הרשמה", $"התרחשה שגיאה מול השרת:\n{ex.Message}", "סגור");
+            await Popups.ShowAlert("שגיאת הרשמה", $"התרחשה שגיאה מול השרת:\n{ex.Message}", "סגור");
         }
     }
 }

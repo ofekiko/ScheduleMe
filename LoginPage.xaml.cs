@@ -12,93 +12,6 @@ public partial class LoginPage : ContentPage
     // מנעול שמונע מהפונקציה לרוץ פעמיים במקביל
     private bool _isProcessingLogin = false;
 
-    // ==========================================
-    // מנוע החלונות המעוצבים (Popups Engine)
-    // ==========================================
-    private TaskCompletionSource<bool> _alertTcs;
-    private TaskCompletionSource<bool> _confirmTcs;
-    private TaskCompletionSource<string> _promptTcs;
-
-    private void CloseAllPopups_Tapped(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false;
-        CustomAlertPopup.IsVisible = false;
-        CustomConfirmPopup.IsVisible = false;
-        CustomPromptPopup.IsVisible = false;
-
-        _alertTcs?.TrySetResult(true);
-        _confirmTcs?.TrySetResult(false);
-        _promptTcs?.TrySetResult(null);
-    }
-
-    private Task ShowCustomAlert(string title, string message, string cancel = "אישור")
-    {
-        AlertTitleLabel.Text = title;
-        AlertMessageLabel.Text = message;
-        AlertOkButton.Text = cancel;
-
-        OverlayBackground.IsVisible = true;
-        CustomAlertPopup.IsVisible = true;
-
-        _alertTcs = new TaskCompletionSource<bool>();
-        return _alertTcs.Task;
-    }
-
-    private void AlertOk_Clicked(object sender, EventArgs e) { CloseAllPopups_Tapped(null, null); }
-
-    private Task<bool> ShowCustomConfirm(string title, string message, string accept = "כן", string cancel = "לא")
-    {
-        ConfirmTitleLabel.Text = title;
-        ConfirmMessageLabel.Text = message;
-        ConfirmOkButton.Text = accept;
-        ConfirmCancelButton.Text = cancel;
-
-        OverlayBackground.IsVisible = true;
-        CustomConfirmPopup.IsVisible = true;
-
-        _confirmTcs = new TaskCompletionSource<bool>();
-        return _confirmTcs.Task;
-    }
-
-    private void ConfirmCancel_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomConfirmPopup.IsVisible = false;
-        _confirmTcs?.TrySetResult(false);
-    }
-
-    private void ConfirmOk_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomConfirmPopup.IsVisible = false;
-        _confirmTcs?.TrySetResult(true);
-    }
-
-    private Task<string> ShowCustomPrompt(string title, string message, string accept = "אישור", string cancel = "ביטול")
-    {
-        PromptTitleLabel.Text = title;
-        PromptMessageLabel.Text = message;
-        PromptOkButton.Text = accept;
-        PromptCancelButton.Text = cancel;
-        PromptEntry.Text = "";
-
-        OverlayBackground.IsVisible = true;
-        CustomPromptPopup.IsVisible = true;
-
-        _promptTcs = new TaskCompletionSource<string>();
-        return _promptTcs.Task;
-    }
-
-    private void PromptCancel_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomPromptPopup.IsVisible = false;
-        _promptTcs?.TrySetResult(null);
-    }
-
-    private void PromptOk_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomPromptPopup.IsVisible = false;
-        _promptTcs?.TrySetResult(PromptEntry.Text);
-    }
-    // ==========================================
 
     public LoginPage()
     {
@@ -178,7 +91,7 @@ public partial class LoginPage : ContentPage
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
-            await ShowCustomAlert("שגיאה", "אנא הזן אימייל וסיסמה.", "הבנתי");
+            await Popups.ShowAlert("שגיאה", "אנא הזן אימייל וסיסמה.", "הבנתי");
             _isProcessingLogin = false;
             return;
         }
@@ -191,7 +104,7 @@ public partial class LoginPage : ContentPage
         {
             LoginFormLayout.IsVisible = true;
             LoadingLayout.IsVisible = false;
-            await ShowCustomAlert("שגיאת התחברות", "כתובת אימייל או סיסמה שגויים.", "סגור");
+            await Popups.ShowAlert("שגיאת התחברות", "כתובת אימייל או סיסמה שגויים.", "סגור");
             _isProcessingLogin = false;
             return;
         }
@@ -208,7 +121,7 @@ public partial class LoginPage : ContentPage
             AppLog.Error("ContinueAfterLogin", ex);
             LoginFormLayout.IsVisible = true;
             LoadingLayout.IsVisible = false;
-            await ShowCustomAlert("שגיאה", "ההתחברות הצליחה אבל לא הצלחנו לטעון את הנתונים. נסה שוב.", "סגור");
+            await Popups.ShowAlert("שגיאה", "ההתחברות הצליחה אבל לא הצלחנו לטעון את הנתונים. נסה שוב.", "סגור");
         }
         finally
         {
@@ -225,7 +138,7 @@ public partial class LoginPage : ContentPage
         {
             if (showWelcome)
             {
-                await ShowCustomAlert("שלום המורה!", "התחברת בהצלחה כמנהל המערכת.", "המשך");
+                await Popups.ShowAlert("שלום המורה!", "התחברת בהצלחה כמנהל המערכת.", "המשך");
             }
             Application.Current.MainPage = new NavigationPage(new AdminDashboardPage());
             return;
@@ -237,7 +150,7 @@ public partial class LoginPage : ContentPage
 
         if (showWelcome)
         {
-            await ShowCustomAlert("מעולה!", "התחברת בהצלחה.", "המשך");
+            await Popups.ShowAlert("מעולה!", "התחברת בהצלחה.", "המשך");
         }
 
         try
@@ -269,23 +182,23 @@ public partial class LoginPage : ContentPage
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            email = await ShowCustomPrompt("איפוס סיסמה", "אנא הזן את כתובת האימייל שאיתה נרשמת:", "שלח", "ביטול");
+            email = await Popups.ShowPrompt("איפוס סיסמה", "אנא הזן את כתובת האימייל שאיתה נרשמת:", "שלח", "ביטול", keyboard: Keyboard.Email);
             if (string.IsNullOrWhiteSpace(email)) return;
         }
         else
         {
-            bool confirm = await ShowCustomConfirm("איפוס סיסמה", $"האם לשלוח קישור לאיפוס סיסמה לכתובת:\n{email}?", "כן, שלח", "ביטול");
+            bool confirm = await Popups.ShowConfirm("איפוס סיסמה", $"האם לשלוח קישור לאיפוס סיסמה לכתובת:\n{email}?", "כן, שלח", "ביטול");
             if (!confirm) return;
         }
 
         try
         {
             await FirebaseService.Auth.ResetEmailPasswordAsync(email.Trim());
-            await ShowCustomAlert("נשלח בהצלחה", "שלחנו לך קישור לאיפוס הסיסמה למייל (בדוק גם בתיקיית הספאם/קידומי מכירות).", "הבנתי");
+            await Popups.ShowAlert("נשלח בהצלחה", "שלחנו לך קישור לאיפוס הסיסמה למייל (בדוק גם בתיקיית הספאם/קידומי מכירות).", "הבנתי");
         }
         catch (Exception)
         {
-            await ShowCustomAlert("שגיאה", "לא מצאנו חשבון עם האימייל הזה או שהייתה שגיאת תקשורת.", "סגור");
+            await Popups.ShowAlert("שגיאה", "לא מצאנו חשבון עם האימייל הזה או שהייתה שגיאת תקשורת.", "סגור");
         }
     }
 }

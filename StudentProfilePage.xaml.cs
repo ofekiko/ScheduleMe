@@ -16,63 +16,6 @@ public partial class StudentProfilePage : ContentPage
     private StudentModel _currentStudent;
     
 
-    // ==========================================
-    // מנוע החלונות המעוצבים (Popups Engine)
-    // ==========================================
-    private TaskCompletionSource<bool> _alertTcs;
-    private TaskCompletionSource<bool> _confirmTcs;
-
-    private void CloseAllPopups_Tapped(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false;
-        CustomAlertPopup.IsVisible = false;
-        CustomConfirmPopup.IsVisible = false;
-        
-        _alertTcs?.TrySetResult(true);
-        _confirmTcs?.TrySetResult(false);
-    }
-
-    private Task ShowCustomAlert(string title, string message, string cancel = "אישור")
-    {
-        AlertTitleLabel.Text = title;
-        AlertMessageLabel.Text = message;
-        AlertOkButton.Text = cancel;
-        
-        OverlayBackground.IsVisible = true;
-        CustomAlertPopup.IsVisible = true;
-        
-        _alertTcs = new TaskCompletionSource<bool>();
-        return _alertTcs.Task;
-    }
-
-    private void AlertOk_Clicked(object sender, EventArgs e) { CloseAllPopups_Tapped(null, null); }
-
-    private Task<bool> ShowCustomConfirm(string title, string message, string accept = "כן", string cancel = "לא")
-    {
-        ConfirmTitleLabel.Text = title;
-        ConfirmMessageLabel.Text = message;
-        ConfirmOkButton.Text = accept;
-        ConfirmCancelButton.Text = cancel;
-        
-        OverlayBackground.IsVisible = true;
-        CustomConfirmPopup.IsVisible = true;
-        
-        _confirmTcs = new TaskCompletionSource<bool>();
-        return _confirmTcs.Task;
-    }
-
-    private void ConfirmCancel_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomConfirmPopup.IsVisible = false;
-        _confirmTcs?.TrySetResult(false);
-    }
-
-    private void ConfirmOk_Clicked(object sender, EventArgs e)
-    {
-        OverlayBackground.IsVisible = false; CustomConfirmPopup.IsVisible = false;
-        _confirmTcs?.TrySetResult(true);
-    }
-    // ==========================================
 
     public StudentProfilePage(string studentEmail)
     {
@@ -105,7 +48,7 @@ public partial class StudentProfilePage : ContentPage
         }
         catch (Exception)
         {
-            await ShowCustomAlert("שגיאה", "לא הצלחנו לטעון את הנתונים שלך.", "סגור");
+            await Popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את הנתונים שלך.", "סגור");
         }
     }
 
@@ -119,14 +62,14 @@ public partial class StudentProfilePage : ContentPage
 
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(phone) || string.IsNullOrWhiteSpace(address))
         {
-            await ShowCustomAlert("שגיאה", "אנא מלא את כל השדות (שם, טלפון, כתובת).", "הבנתי");
+            await Popups.ShowAlert("שגיאה", "אנא מלא את כל השדות (שם, טלפון, כתובת).", "הבנתי");
             return;
         }
 
         string cleanPhone = phone.Replace("-", "").Replace(" ", "");
         if (cleanPhone.Length != 10 || !cleanPhone.StartsWith("05") || !cleanPhone.All(char.IsDigit))
         {
-            await ShowCustomAlert("שגיאה", "מספר הטלפון אינו תקין. יש להזין מספר בעל 10 ספרות שמתחיל ב-05.", "הבנתי");
+            await Popups.ShowAlert("שגיאה", "מספר הטלפון אינו תקין. יש להזין מספר בעל 10 ספרות שמתחיל ב-05.", "הבנתי");
             return;
         }
 
@@ -150,18 +93,18 @@ public partial class StudentProfilePage : ContentPage
                 _currentStudent.Units,
                 _currentStudent.WantsNotifications
             });
-            await ShowCustomAlert("הצלחה", "הפרטים עודכנו בהצלחה!", "סגור");
+            await Popups.ShowAlert("הצלחה", "הפרטים עודכנו בהצלחה!", "סגור");
             await Navigation.PopAsync(); 
         }
         catch (Exception)
         {
-            await ShowCustomAlert("שגיאה", "לא הצלחנו לשמור את השינויים.", "סגור");
+            await Popups.ShowAlert("שגיאה", "לא הצלחנו לשמור את השינויים.", "סגור");
         }
     }
 
     private async void OnLogoutClicked(object sender, EventArgs e)
     {
-        bool confirm = await ShowCustomConfirm("התנתקות", "האם אתה בטוח שברצונך להתנתק?", "כן, התנתק", "ביטול");
+        bool confirm = await Popups.ShowConfirm("התנתקות", "האם אתה בטוח שברצונך להתנתק?", "כן, התנתק", "ביטול");
         if (confirm)
         {
             FirebaseService.SignOut();
@@ -172,17 +115,17 @@ public partial class StudentProfilePage : ContentPage
     
     private async void OnResetPasswordClicked(object sender, EventArgs e)
     {
-        bool confirm = await ShowCustomConfirm("שינוי סיסמה", "האם לשלוח לך קישור לאיפוס הסיסמה למייל?", "כן, שלח", "ביטול");
+        bool confirm = await Popups.ShowConfirm("שינוי סיסמה", "האם לשלוח לך קישור לאיפוס הסיסמה למייל?", "כן, שלח", "ביטול");
         if (confirm)
         {
             try
             {
                 await FirebaseService.Auth.ResetEmailPasswordAsync(_studentEmail);
-                await ShowCustomAlert("נשלח בהצלחה", "בדוק את תיבת הדואר הנכנס שלך (או הספאם) כדי להגדיר סיסמה חדשה.", "הבנתי");
+                await Popups.ShowAlert("נשלח בהצלחה", "בדוק את תיבת הדואר הנכנס שלך (או הספאם) כדי להגדיר סיסמה חדשה.", "הבנתי");
             }
             catch (Exception)
             {
-                await ShowCustomAlert("שגיאה", "לא הצלחנו לשלוח את מייל האיפוס.", "סגור");
+                await Popups.ShowAlert("שגיאה", "לא הצלחנו לשלוח את מייל האיפוס.", "סגור");
             }
         }
     }

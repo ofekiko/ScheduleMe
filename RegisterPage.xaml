@@ -1,6 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:OfekTutor.Controls"
              x:Class="OfekTutor.RegisterPage"
              FlowDirection="RightToLeft">
 
@@ -94,23 +95,7 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- ========================================== -->
-        <!-- שכבה 2: מנוע החלוניות המעוצבות (Popups) -->
-        <!-- ========================================== -->
-        
-        <BoxView x:Name="OverlayBackground" BackgroundColor="Black" Opacity="0.6" IsVisible="False">
-            <BoxView.GestureRecognizers>
-                <TapGestureRecognizer Tapped="CloseAllPopups_Tapped" />
-            </BoxView.GestureRecognizers>
-        </BoxView>
-
-        <Frame x:Name="CustomAlertPopup" BackgroundColor="White" CornerRadius="15" Padding="20" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" IsVisible="False" HasShadow="True">
-            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
-                <Label x:Name="AlertTitleLabel" Grid.Row="0" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#2B0B98"/>
-                <Label x:Name="AlertMessageLabel" Grid.Row="1" FontSize="16" TextColor="#4B5563" HorizontalOptions="Center" HorizontalTextAlignment="Center" LineBreakMode="WordWrap"/>
-                <Button x:Name="AlertOkButton" Grid.Row="2" Text="אישור" Clicked="AlertOk_Clicked" BackgroundColor="#2B0B98" TextColor="White" CornerRadius="10" FontAttributes="Bold"/>
-            </Grid>
-        </Frame>
-
+        <!-- החלונות הקופצים המשותפים (Controls/PopupHost.xaml) -->
+        <controls:PopupHost x:Name="Popups" />
     </Grid>
 </ContentPage>

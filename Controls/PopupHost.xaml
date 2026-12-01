@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    רכיב החלונות הקופצים המשותף לכל המסכים.
+    שימוש: להוסיף בסוף ה-Grid הראשי של הדף:
+        <controls:PopupHost x:Name="Popups" />
+    ואז מהקוד: await Popups.ShowAlert(...), ShowConfirm, ShowPrompt, ShowActionSheet.
+    כל שינוי עיצוב בחלונות נעשה כאן בלבד.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="OfekTutor.Controls.PopupHost"
+             IsVisible="False">
+
+    <ContentView.Resources>
+        <Style x:Key="PopupCard" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="White" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 15" />
+            <Setter Property="Padding" Value="20" />
+            <Setter Property="WidthRequest" Value="300" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="VerticalOptions" Value="Center" />
+            <Setter Property="IsVisible" Value="False" />
+            <Setter Property="Shadow">
+                <Shadow Brush="Black" Opacity="0.3" Radius="12" Offset="0,4" />
+            </Setter>
+        </Style>
+        <Style x:Key="PopupTitle" TargetType="Label">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="TextColor" Value="#2B0B98" />
+        </Style>
+        <Style x:Key="PopupMessage" TargetType="Label">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="TextColor" Value="#4B5563" />
+            <Setter Property="HorizontalOptions" Value="Center" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+        </Style>
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#2B0B98" />
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="FontAttributes" Value="Bold" />
+        </Style>
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="#E5E7EB" />
+            <Setter Property="TextColor" Value="#4B5563" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="FontAttributes" Value="Bold" />
+        </Style>
+    </ContentView.Resources>
+
+    <Grid>
+        <!-- רקע מחשיך; לחיצה עליו סוגרת את החלון -->
+        <BoxView BackgroundColor="Black" Opacity="0.6">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="Overlay_Tapped" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <!-- Alert: הודעה עם כפתור אחד -->
+        <Border x:Name="AlertPopup" Style="{StaticResource PopupCard}" MaximumHeightRequest="500">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="AlertTitleLabel" Grid.Row="0" Style="{StaticResource PopupTitle}" />
+                <ScrollView Grid.Row="1">
+                    <Label x:Name="AlertMessageLabel" Style="{StaticResource PopupMessage}" />
+                </ScrollView>
+                <Button x:Name="AlertOkButton" Grid.Row="2" Style="{StaticResource PrimaryButton}" Clicked="AlertOk_Clicked" />
+            </Grid>
+        </Border>
+
+        <!-- Confirm: שאלת כן/לא -->
+        <Border x:Name="ConfirmPopup" Style="{StaticResource PopupCard}">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="ConfirmTitleLabel" Grid.Row="0" Style="{StaticResource PopupTitle}" />
+                <Label x:Name="ConfirmMessageLabel" Grid.Row="1" Style="{StaticResource PopupMessage}" />
+                <Grid Grid.Row="2" ColumnDefinitions="*, *" ColumnSpacing="10">
+                    <Button x:Name="ConfirmCancelButton" Grid.Column="0" Style="{StaticResource SecondaryButton}" Clicked="ConfirmCancel_Clicked" />
+                    <Button x:Name="ConfirmOkButton" Grid.Column="1" Style="{StaticResource PrimaryButton}" BackgroundColor="#EF4444" Clicked="ConfirmOk_Clicked" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- Prompt: הכנסת טקסט -->
+        <Border x:Name="PromptPopup" Style="{StaticResource PopupCard}">
+            <Grid RowDefinitions="Auto, Auto, Auto, Auto" RowSpacing="15">
+                <Label x:Name="PromptTitleLabel" Grid.Row="0" Style="{StaticResource PopupTitle}" />
+                <Label x:Name="PromptMessageLabel" Grid.Row="1" Style="{StaticResource PopupMessage}" FontSize="14" />
+                <Entry x:Name="PromptEntry" Grid.Row="2" Placeholder="הקלד כאן..." HorizontalTextAlignment="Center" BackgroundColor="#F9FAFB" TextColor="Black" />
+                <Grid Grid.Row="3" ColumnDefinitions="*, *" ColumnSpacing="10">
+                    <Button x:Name="PromptCancelButton" Grid.Column="0" Style="{StaticResource SecondaryButton}" Clicked="PromptCancel_Clicked" />
+                    <Button x:Name="PromptOkButton" Grid.Column="1" Style="{StaticResource PrimaryButton}" Clicked="PromptOk_Clicked" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- Action Sheet: רשימת אפשרויות -->
+        <Border x:Name="ActionSheetPopup" Style="{StaticResource PopupCard}" WidthRequest="320" MaximumHeightRequest="500">
+            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="15">
+                <Label x:Name="ActionSheetTitleLabel" Grid.Row="0" Style="{StaticResource PopupTitle}" FontSize="18" />
+                <ScrollView Grid.Row="1">
+                    <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="10" />
+                </ScrollView>
+                <Button x:Name="ActionSheetCancelButton" Grid.Row="2" BackgroundColor="Transparent" TextColor="#6B7280" FontAttributes="Bold" Margin="0,5,0,0" Clicked="ActionSheetCancel_Clicked" />
+            </Grid>
+        </Border>
+    </Grid>
+</ContentView>
