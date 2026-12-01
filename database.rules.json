@@ -2,7 +2,7 @@
   "rules": {
     // ברירת מחדל: אין גישה לכלום, אלא אם חוק למטה מתיר במפורש.
     // מנהל = המשתמש המחובר עם האימייל של המורה (אימיילים בטוקן של פיירבייס הם באותיות קטנות).
-    // תלמידים קוראים את היומן ומזמינים שיעורים רק דרך פונקציות הענן getSchedule ו-bookLesson
+    // תלמידים קוראים את היומן, מזמינים ומבטלים שיעורים רק דרך פונקציות הענן getSchedule, bookLesson ו-cancelLesson
     // (שעוקפות את החוקים האלה ואוכפות את חוקי ההזמנה בעצמן).
 
     "Students": {
@@ -20,8 +20,8 @@
       ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       ".indexOn": ["DateString"],
       "$lessonId": {
-        // המורה: הכל. תלמיד: רק למחוק (לבטל) שיעור שרשום עליו. יצירה רק דרך bookLesson.
-        ".write": "auth != null && (auth.token.email == 'ofekiko89@gmail.com' || (!newData.exists() && data.child('StudentEmail').val().toLowerCase() == auth.token.email))",
+        // רק המורה. תלמידים קובעים דרך bookLesson ומבטלים דרך cancelLesson (שאוכפת ביטול עד 4 שעות לפני).
+        ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
         "StudentNotes": {
           // תלמיד יכול לעדכן את ההערה בשיעור של עצמו
           ".write": "auth != null && data.parent().exists() && data.parent().child('StudentEmail').val().toLowerCase() == auth.token.email",
@@ -55,8 +55,8 @@
       ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       ".indexOn": ["DateString"],
       "$cancelId": {
-        // המורה: הכל. תלמיד: רק להוסיף ביטול חדש על האימייל שלו (לא לערוך או למחוק ביטולים).
-        ".write": "auth != null && (auth.token.email == 'ofekiko89@gmail.com' || (!data.exists() && newData.child('StudentEmail').val().toLowerCase() == auth.token.email))"
+        // רק המורה. תלמידים מבטלים שיעור קבוע לשבוע אחד דרך cancelLesson.
+        ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'"
       }
     },
 
@@ -64,9 +64,10 @@
       // אף אחד לא קורא מכאן (רק פונקציית הענן, שעוקפת את החוקים)
       ".read": false,
       "$emailId": {
-        // משתמש מחובר יכול רק להוסיף בקשה חדשה, לא לערוך או למחוק
+        // משתמש מחובר יכול רק להוסיף בקשה חדשה (למורה), לא לערוך או למחוק.
+        // To (נמען אחר) נקבע רק ע"י פונקציות הענן - אחרת אפשר היה לשלוח מיילים לכל כתובת מהחשבון של המורה.
         ".write": "auth != null && !data.exists()",
-        ".validate": "newData.hasChildren(['Subject', 'Body']) && newData.child('Subject').isString() && newData.child('Subject').val().length <= 200 && newData.child('Body').isString() && newData.child('Body').val().length <= 2000"
+        ".validate": "!newData.hasChild('To') && newData.hasChildren(['Subject', 'Body']) &&newData.child('Subject').isString() && newData.child('Subject').val().length <= 200 && newData.child('Body').isString() && newData.child('Body').val().length <= 2000"
       }
     }
 

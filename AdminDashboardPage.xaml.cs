@@ -382,7 +382,7 @@ public partial class AdminDashboardPage : ContentPage
                 case "recurringBlock":
                     if (await Popups.ShowConfirm("ביטול חסימה קבועה", "האם תרצה לבטל את החסימה מהשבוע הזה והלאה? (היסטוריית החסימות תישמר)", "כן, בטל", "חזור"))
                     {
-                        await StopRecurring("RecurringBlocks", lesson.Id!);
+                        await CloudFunctions.AdminStopRecurring("recurringBlock", lesson.Id!, _currentSelectedDate.Date);
                         await LoadLessonsFromCloud();
                     }
                     break;
@@ -397,6 +397,11 @@ public partial class AdminDashboardPage : ContentPage
                     await HandleLessonTapped(lesson);
                     break;
             }
+        }
+        catch (CloudFunctionException ex)
+        {
+            await Popups.ShowAlert("הפעולה נכשלה", ex.Message, "סגור");
+            await LoadLessonsFromCloud();
         }
         catch (Exception ex)
         {
@@ -415,19 +420,17 @@ public partial class AdminDashboardPage : ContentPage
 
         if (action == cancelWeek)
         {
-            await FirebaseService.Db.Child("CancelledRecurringLessons").PostAsync(new CancelledRecurringLesson
+            if (await Popups.ShowConfirm("ביטול לשבוע זה", $"לבטל את השיעור של {lesson.StudentName} ב-{lesson.StartTimeString} רק לשבוע הזה?\nהתלמיד יקבל התראה ומייל.", "כן, בטל", "חזור"))
             {
-                DateString = lesson.DateString,
-                StartTime = lesson.StartTimeString,
-                StudentEmail = lesson.StudentEmail
-            });
-            await LoadLessonsFromCloud();
+                await CloudFunctions.CancelLesson(lesson);
+                await LoadLessonsFromCloud();
+            }
         }
         else if (action == stop)
         {
-            if (await Popups.ShowConfirm("הפסקת שיעור קבוע", "פעולה זו תבטל את השיעור מהשבוע הזה והלאה. היסטוריית השיעורים בעבר תישמר. להמשיך?", "כן, הפסק", "חזור"))
+            if (await Popups.ShowConfirm("הפסקת שיעור קבוע", "פעולה זו תבטל את השיעור מהשבוע הזה והלאה. היסטוריית השיעורים בעבר תישמר.\nהתלמיד יקבל התראה ומייל. להמשיך?", "כן, הפסק", "חזור"))
             {
-                await StopRecurring("RecurringLessons", lesson.Id!);
+                await CloudFunctions.AdminStopRecurring("recurring", lesson.Id!, _currentSelectedDate.Date);
                 await LoadLessonsFromCloud();
             }
         }
@@ -450,31 +453,11 @@ public partial class AdminDashboardPage : ContentPage
         }
         else if (action == delete)
         {
-            if (await Popups.ShowConfirm("ביטול שיעור", $"האם אתה בטוח שברצונך למחוק את השיעור של {lesson.StudentName}?", "כן, מחק", "ביטול"))
+            if (await Popups.ShowConfirm("ביטול שיעור", $"האם אתה בטוח שברצונך למחוק את השיעור של {lesson.StudentName}?\nהתלמיד יקבל התראה ומייל.", "כן, מחק", "ביטול"))
             {
-                await FirebaseService.Db.Child("Lessons").Child(lesson.Id!).DeleteAsync();
+                await CloudFunctions.CancelLesson(lesson);
                 await LoadLessonsFromCloud();
             }
-        }
-    }
-
-    /// <summary>
-    /// מפסיק שיעור/חסימה קבועים מהיום שנבחר והלאה (מגדיר תאריך סיום = יום לפני).
-    /// אם הם עוד לא התחילו לפני היום הזה (נוצרו ובוטלו באותו שבוע) - מוחקים אותם לגמרי,
-    /// כי אין להם היסטוריה לשמור.
-    /// </summary>
-    private async Task StopRecurring(string node, string id)
-    {
-        string newUntil = _currentSelectedDate.Date.AddDays(-1).ToString("yyyy-MM-dd");
-        var record = await FirebaseService.Db.Child(node).Child(id).OnceSingleAsync<RecurringBlock>();
-
-        if (record != null && !string.IsNullOrEmpty(record.ValidFromDateString) && string.CompareOrdinal(newUntil, record.ValidFromDateString) < 0)
-        {
-            await FirebaseService.Db.Child(node).Child(id).DeleteAsync();
-        }
-        else
-        {
-            await FirebaseService.Db.Child(node).Child(id).PatchAsync(new Dictionary<string, object> { { "ValidUntilDateString", newUntil } });
         }
     }
 

@@ -18,6 +18,9 @@ public partial class StudentCalendarPage : ContentPage
     private readonly Dictionary<string, List<ScheduleEntry>> _days = new();
     private readonly HashSet<DateTime> _loadedWeeks = new();
 
+    // עד כמה שעות לפני השיעור אפשר לבטל - מגיע מהשרת (RULES.cancelMinHours) עם כל טעינת יומן.
+    private int _cancelMinHours = 4;
+
     private string _studentName;
     private string _studentEmail;
 
@@ -42,12 +45,11 @@ public partial class StudentCalendarPage : ContentPage
 
     private static DateTime WeekStart(DateTime date) => date.Date.AddDays(-(int)date.DayOfWeek);
 
-    /// <summary>טוען מחדש את השבוע המוצג (ומנקה את מה שנשמר משבועות אחרים, כי ייתכן שהשתנה).</summary>
-    private async Task LoadLessonsFromCloud()
-    {
-        _days.Clear();
-        _loadedWeeks.Clear();
+    /// <summary>שם התלמיד והיומן נטענים במקביל (לא אחד אחרי השני).</summary>
+    private Task LoadLessonsFromCloud() => Task.WhenAll(LoadStudentName(), ReloadSchedule());
 
+    private async Task LoadStudentName()
+    {
         try
         {
             string uid = FirebaseService.CurrentUid;
@@ -61,14 +63,69 @@ public partial class StudentCalendarPage : ContentPage
         {
             AppLog.Error("StudentCalendar.LoadStudentName", ex);
         }
+    }
 
-        await EnsureWeekLoaded(_currentSelectedDate);
+    /// <summary>
+    /// איזה טווח לטעון: כל התקופה שאפשר לקבוע בה (מתחילת השבוע הנוכחי ועד סוף השבוע של עוד שבועיים)
+    /// בבקשה אחת, כך שמעבר לשבוע הבא מוצג מיד בלי לחכות לשרת.
+    /// שבוע מחוץ לתקופה הזו (למשל שבוע שעבר) נטען לבד.
+    /// </summary>
+    private static (DateTime From, DateTime To) RangeFor(DateTime date)
+    {
+        DateTime today = IsraelTime.Today;
+        DateTime first = WeekStart(today);
+        DateTime last = WeekStart(today.AddDays(14));
+        DateTime week = WeekStart(date);
+
+        return week >= first && week <= last
+            ? (first, last.AddDays(6))
+            : (week, week.AddDays(6));
+    }
+
+    private void ApplySchedule(ScheduleResult result, DateTime from, DateTime to)
+    {
+        _cancelMinHours = result.CancelMinHours;
+        foreach (var (dateStr, entries) in result.Days)
+        {
+            _days[dateStr] = entries;
+        }
+        for (DateTime week = from; week <= to; week = week.AddDays(7))
+        {
+            _loadedWeeks.Add(week);
+        }
+    }
+
+    /// <summary>
+    /// טוען מחדש אחרי שינוי (קביעה/ביטול/הערה) או בחזרה לעמוד.
+    /// היומן הישן נשאר על המסך עד שהחדש מגיע, ורק אז מוחלף.
+    /// </summary>
+    private async Task ReloadSchedule()
+    {
+        var (from, to) = RangeFor(_currentSelectedDate);
+        if (!_loadedWeeks.Contains(WeekStart(_currentSelectedDate)))
+        {
+            GenerateTimeSlots(); // מציג "טוען..." רק אם אין מה להציג
+        }
+
+        try
+        {
+            var result = await CloudFunctions.GetSchedule(from, to);
+            _days.Clear();
+            _loadedWeeks.Clear();
+            ApplySchedule(result, from, to);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("StudentCalendar.ReloadSchedule", ex);
+            await Popups.ShowAlert("שגיאה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לטעון את היומן.", "סגור");
+        }
+
+        GenerateTimeSlots();
     }
 
     private async Task EnsureWeekLoaded(DateTime date)
     {
-        DateTime weekStart = WeekStart(date);
-        if (_loadedWeeks.Contains(weekStart))
+        if (_loadedWeeks.Contains(WeekStart(date)))
         {
             GenerateTimeSlots();
             return;
@@ -76,14 +133,10 @@ public partial class StudentCalendarPage : ContentPage
 
         GenerateTimeSlots(); // מציג "טוען..." עד שהנתונים מגיעים
 
+        var (from, to) = RangeFor(date);
         try
         {
-            var result = await CloudFunctions.GetSchedule(weekStart, weekStart.AddDays(6));
-            foreach (var (dateStr, entries) in result.Days)
-            {
-                _days[dateStr] = entries;
-            }
-            _loadedWeeks.Add(weekStart);
+            ApplySchedule(await CloudFunctions.GetSchedule(from, to), from, to);
         }
         catch (Exception ex)
         {
@@ -240,7 +293,8 @@ public partial class StudentCalendarPage : ContentPage
 
     /// <summary>
     /// קביעת שיעור: כל החוקים (חפיפה, שיעור אחד ביום, עד שבועיים מראש וכו') נבדקים בשרת ע"י bookLesson.
-    /// אחרי בחירת משך השיעור נשלחת בדיקה מוקדמת (dryRun), כדי שהתלמיד ישמע על התנגשות לפני שימלא הכל.
+    /// אחרי בחירת משך השיעור נשלחת בדיקה מוקדמת (dryRun) - ברקע, בזמן שהתלמיד בוחר מקצוע,
+    /// כדי שלא יחכה לה וגם ישמע על התנגשות לפני שימלא הערות.
     /// </summary>
     private async void OnFreeSlotTapped(string slotTimeStr)
     {
@@ -251,18 +305,17 @@ public partial class StudentCalendarPage : ContentPage
         if (string.IsNullOrEmpty(durationAction)) return;
         int duration = durationAction.Contains("שעתיים") ? 120 : 60;
 
-        try
-        {
-            await CloudFunctions.BookLesson(targetDate, slotTimeStr, duration, null, null, dryRun: true);
-        }
-        catch (CloudFunctionException ex)
-        {
-            await Popups.ShowAlert("לא ניתן לקבוע", ex.Message, "הבנתי");
-            return;
-        }
+        Task<string?> availabilityCheck = CheckSlotAvailable(targetDate, slotTimeStr, duration);
 
         string? subjectAction = await Popups.ShowActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
         if (string.IsNullOrEmpty(subjectAction)) return;
+
+        string? unavailableReason = await availabilityCheck;
+        if (unavailableReason != null)
+        {
+            await Popups.ShowAlert("לא ניתן לקבוע", unavailableReason, "הבנתי");
+            return;
+        }
 
         string? notes = await Popups.ShowPrompt("הערות לשיעור (אופציונלי)", "יש חומר ספציפי שתרצה שנעבור עליו?", "אישור", "דלג");
 
@@ -275,12 +328,35 @@ public partial class StudentCalendarPage : ContentPage
         {
             // למשל אם מישהו אחר תפס את המשבצת בזמן שמילאת את הפרטים
             await Popups.ShowAlert("השיעור לא נקבע", ex.Message, "סגור");
-            await LoadLessonsFromCloud();
+            await ReloadSchedule();
             return;
         }
 
-        await LoadLessonsFromCloud();
+        // היומן מתעדכן ברקע בזמן שהודעת האישור מוצגת
+        Task reload = ReloadSchedule();
         await Popups.ShowAlert("נקבע!", $"השיעור נקבע ל-{targetDate:dd/MM} בשעה {slotTimeStr}.", "מעולה");
+        await reload;
+    }
+
+    /// <summary>בדיקה מוקדמת מול השרת. מחזירה null אם אפשר לקבוע, אחרת את הסיבה.</summary>
+    private static async Task<string?> CheckSlotAvailable(DateTime date, string start, int duration)
+    {
+        try
+        {
+            await CloudFunctions.BookLesson(date, start, duration, null, null, dryRun: true);
+            return null;
+        }
+        catch (CloudFunctionException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    /// <summary>האם נשארו פחות מ-_cancelMinHours שעות עד השיעור (השרת בודק את זה שוב).</summary>
+    private bool TooLateToCancel(ScheduleEntry lesson)
+    {
+        DateTime lessonStart = DateTime.Parse(lesson.DateString).Add(TimeSpan.Parse(lesson.StartTimeString));
+        return lessonStart - IsraelTime.Now < TimeSpan.FromHours(_cancelMinHours);
     }
 
     private async void OnLessonTapped(ScheduleEntry lesson)
@@ -308,6 +384,12 @@ public partial class StudentCalendarPage : ContentPage
         }
         else if (action == cancelActionText)
         {
+            if (TooLateToCancel(lesson))
+            {
+                await Popups.ShowAlert("אי אפשר לבטל",
+                    $"אפשר לבטל שיעור עד {_cancelMinHours} שעות לפני שהוא מתחיל.\nאם קרה משהו, צור קשר עם אופק.", "הבנתי");
+                return;
+            }
             await HandleStudentCancellation(lesson);
         }
         else if (action == "📝 הוסף/ערוך הערה למורה")
@@ -325,33 +407,21 @@ public partial class StudentCalendarPage : ContentPage
         bool confirm = await Popups.ShowConfirm("ביטול שיעור", promptMsg, "כן, בטל", "לא, חזור");
         if (!confirm) return;
 
+        // הביטול עובר דרך השרת (cancelLesson), שבודק את מגבלת השעות ושולח מייל למורה
         try
         {
-            if (lesson.IsRecurring)
-            {
-                var newCancel = new CancelledRecurringLesson
-                {
-                    DateString = lesson.DateString,
-                    StartTime = lesson.StartTimeString,
-                    StudentEmail = _studentEmail
-                };
-                await FirebaseService.Db.Child("CancelledRecurringLessons").PostAsync(newCancel);
-                await SendNotificationEmail($"ביטול שיעור קבוע: {_studentName}", $"התלמיד/ה {_studentName} ביטל/ה באופן נקודתי את השיעור הקבוע שנקבע לתאריך {lesson.DateString} בשעה {lesson.StartTimeString}.");
-            }
-            else if (!string.IsNullOrEmpty(lesson.Id))
-            {
-                await FirebaseService.Db.Child("Lessons").Child(lesson.Id).DeleteAsync();
-                await SendNotificationEmail($"ביטול שיעור: {_studentName}", $"התלמיד/ה {_studentName} ביטל/ה שיעור רגיל בתאריך {lesson.DateString} בשעה {lesson.StartTimeString}.");
-            }
-
-            await LoadLessonsFromCloud();
-            await Popups.ShowAlert("בוטל", "השיעור בוטל בהצלחה.", "אישור");
+            await CloudFunctions.CancelLesson(lesson);
         }
-        catch (Exception ex)
+        catch (CloudFunctionException ex)
         {
-            AppLog.Error("HandleStudentCancellation", ex);
-            await Popups.ShowAlert("שגיאה", "שגיאה בביטול השיעור.", "אישור");
+            await Popups.ShowAlert("השיעור לא בוטל", ex.Message, "סגור");
+            await ReloadSchedule();
+            return;
         }
+
+        Task reload = ReloadSchedule();
+        await Popups.ShowAlert("בוטל", "השיעור בוטל בהצלחה.", "אישור");
+        await reload;
     }
 
     private async Task HandleAddEditNote(ScheduleEntry lesson)
@@ -373,9 +443,10 @@ public partial class StudentCalendarPage : ContentPage
                 await FirebaseService.Db.Child("Lessons").Child(lesson.Id).PatchAsync(updateData);
             }
 
-            await LoadLessonsFromCloud();
+            Task reload = ReloadSchedule();
             await SendNotificationEmail($"עדכון הערה: {_studentName}", $"התלמיד/ה {_studentName} עדכן/ה את ההערה לשיעור ב-{lesson.DateString} ({lesson.StartTimeString}):\n\n\"{newNote}\"");
             await Popups.ShowAlert("הצלחה", "ההערה נשמרה בהצלחה.", "אישור");
+            await reload;
         }
         catch (Exception ex)
         {

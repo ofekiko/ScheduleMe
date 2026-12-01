@@ -153,8 +153,15 @@ public partial class LoginPage : ContentPage
             await Popups.ShowAlert("מעולה!", "התחברת בהצלחה.", "המשך");
         }
 
+#if ANDROID
         try
         {
+            // מאנדרואיד 13 צריך לבקש הרשאה להצגת התראות, אחרת התזכורות נחסמות בשקט.
+            if (OperatingSystem.IsAndroidVersionAtLeast(33))
+            {
+                await Permissions.RequestAsync<Permissions.PostNotifications>();
+            }
+
             await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
             string fcmToken = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
 
@@ -163,10 +170,11 @@ public partial class LoginPage : ContentPage
                 await FirebaseService.Db.Child("Students").Child(uid).PatchAsync(new { FcmToken = fcmToken });
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // התראות פוש לא זמינות (למשל בווינדוס) - ממשיכים בלי.
+            AppLog.Error("push token registration", ex);
         }
+#endif
 
         Application.Current.MainPage = new NavigationPage(new StudentCalendarPage(studentName, loggedInEmail));
     }

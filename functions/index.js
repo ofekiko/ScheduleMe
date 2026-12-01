@@ -1,4 +1,7 @@
 const functions = require("firebase-functions/v1");
+// כל הפונקציות רצות באירופה, ליד מסד הנתונים (europe-west1) - חוסך הלוך-חזור מעבר לאוקיינוס.
+const REGION = "europe-west1";
+const regional = functions.region(REGION);
 const admin = require("firebase-admin");
 const { google } = require("googleapis");
 const nodemailer = require("nodemailer");
@@ -9,9 +12,12 @@ const TEACHER_EMAIL = 'ofekiko89@gmail.com';
 
 // יומן וקביעת שיעורים (כל החוקים בקובץ scheduling.js)
 const scheduling = require("./scheduling");
+const notify = require("./notify");
 exports.getSchedule = scheduling.getSchedule;
 exports.bookLesson = scheduling.bookLesson;
+exports.cancelLesson = scheduling.cancelLesson;
 exports.adminCreate = scheduling.adminCreate;
+exports.adminStopRecurring = scheduling.adminStopRecurring;
 
 const auth = new google.auth.GoogleAuth({
     scopes: ['https://www.googleapis.com/auth/calendar']
@@ -22,26 +28,45 @@ const CALENDAR_ID = 'ofekiko89@gmail.com';
 // ==========================================
 // פונקציה 1: תזכורות
 // ==========================================
-// רצה כל 15 דקות ושולחת תזכורת לכל שיעור שמתחיל בעוד 0-70 דקות ועוד לא קיבל תזכורת.
-// (בגרסה הקודמת נבדקה רק שעה אחת מעוגלת, כך שריצה באיחור קטן הייתה מדלגת על שיעורים.)
+// רצה כל 15 דקות ושולחת שני סוגי תזכורות:
+//   1. "השיעור מתחיל היום ב-..." לכל שיעור שמתחיל בעוד 0-70 דקות.
+//   2. "מחר יש לנו שיעור ב-..." בערב שלפני (19:00-22:00, ראה RULES ב-scheduling.js).
 // התזכורות שנשלחו נרשמות ב-/SentReminders/{date}, כדי שלא יישלחו פעמיים.
-exports.sendLessonReminders = functions.pubsub.schedule("every 15 minutes").onRun(async (context) => {
+exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun(async (context) => {
     const db = admin.database();
     const now = scheduling.israelNow();
+    const tomorrow = scheduling.addDays(now.date, 1);
 
     const [scheduleData, studentsSnap, sentSnap] = await Promise.all([
-        scheduling.loadScheduleData(now.date, now.date),
+        scheduling.loadScheduleData(now.date, tomorrow),
         db.ref("Students").once("value"),
         db.ref(`SentReminders/${now.date}`).once("value")
     ]);
 
-    const due = scheduling.lessonsNeedingReminder(now, scheduling.buildDay(now.date, scheduleData), sentSnap.val() || {});
+    const alreadySent = sentSnap.val() || {};
     const students = Object.entries(studentsSnap.val() || {});
+    const tomorrowLabel = notify.formatDateHe(tomorrow);
+
+    const jobs = [
+        ...scheduling.lessonsNeedingReminder(now, scheduling.buildDay(now.date, scheduleData), alreadySent).map(lesson => ({
+            lesson,
+            key: scheduling.reminderKey(lesson),
+            title: "תזכורת לשיעור! 📚",
+            body: name => `היי ${name}, השיעור שלנו ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. מחכה לך!`
+        })),
+        ...scheduling.lessonsNeedingDayBeforeReminder(now, scheduling.buildDay(tomorrow, scheduleData), alreadySent).map(lesson => ({
+            lesson,
+            key: scheduling.dayBeforeKey(lesson),
+            title: "תזכורת: מחר יש שיעור 📅",
+            body: name => `היי ${name}, מחר (${tomorrowLabel}) יש לנו שיעור ב${lesson.subject || "שיעור"} בשעה ${lesson.start}. נתראה!`
+        }))
+    ];
 
     let sent = 0;
-    for (const lesson of due) {
+    for (const job of jobs) {
+        const { lesson } = job;
         // מסמנים קודם, כך שגם אם השליחה נכשלת לא ננסה שוב ושוב כל 15 דקות
-        await db.ref(`SentReminders/${now.date}/${scheduling.reminderKey(lesson)}`).set(true);
+        await db.ref(`SentReminders/${now.date}/${job.key}`).set(true);
 
         const studentEntry = students.find(([, s]) => s && scheduling.sameEmail(s.Email, lesson.email));
         if (!studentEntry) {
@@ -49,26 +74,8 @@ exports.sendLessonReminders = functions.pubsub.schedule("every 15 minutes").onRu
             continue;
         }
         const [studentUid, student] = studentEntry;
-        if (student.WantsNotifications === false || !student.FcmToken) continue;
-
         const name = student.FullName || lesson.name || "";
-        try {
-            await admin.messaging().send({
-                notification: {
-                    title: "תזכורת לשיעור! 📚",
-                    body: `היי ${name}, השיעור שלנו ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. מחכה לך!`
-                },
-                android: { priority: "high", notification: { channelId: "default_channel", sound: "default" } },
-                token: student.FcmToken
-            });
-            sent++;
-        } catch (e) {
-            console.error(`Reminder to ${lesson.email} failed:`, e.code || e.message);
-            // הטוקן כבר לא תקף (למשל אחרי התקנה מחדש) - מוחקים אותו; הוא יתעדכן בהתחברות הבאה
-            if (e.code === "messaging/registration-token-not-registered" || e.code === "messaging/invalid-registration-token") {
-                await db.ref(`Students/${studentUid}/FcmToken`).remove();
-            }
-        }
+        if (await notify.sendPush(studentUid, student, job.title, job.body(name))) sent++;
     }
 
     // ניקוי רישומי תזכורות מימים קודמים
@@ -77,14 +84,14 @@ exports.sendLessonReminders = functions.pubsub.schedule("every 15 minutes").onRu
     Object.keys(oldDays.val() || {}).forEach(day => { cleanup[day] = null; });
     if (Object.keys(cleanup).length) await db.ref("SentReminders").update(cleanup);
 
-    if (due.length) console.log(`Reminders: ${due.length} due, ${sent} sent`);
+    if (jobs.length) console.log(`Reminders: ${jobs.length} due, ${sent} sent`);
     return null;
 });
 
 // ==========================================
 // פונקציה 2: שיעורים רגילים
 // ==========================================
-exports.addLessonToCalendar = functions.database.ref('/Lessons/{lessonId}')
+exports.addLessonToCalendar = regional.database.ref('/Lessons/{lessonId}')
     .onCreate(async (snapshot, context) => {
         const lesson = snapshot.val();
         const [startHour, startMin] = lesson.StartTimeString.split(':').map(Number);
@@ -105,7 +112,7 @@ exports.addLessonToCalendar = functions.database.ref('/Lessons/{lessonId}')
         } catch (e) { console.error(e); }
     });
 
-exports.updateLessonInCalendar = functions.database.ref('/Lessons/{lessonId}')
+exports.updateLessonInCalendar = regional.database.ref('/Lessons/{lessonId}')
     .onUpdate(async (change, context) => {
         const before = change.before.val();
         const after = change.after.val();
@@ -121,7 +128,7 @@ exports.updateLessonInCalendar = functions.database.ref('/Lessons/{lessonId}')
         }
     });
 
-exports.removeLessonFromCalendar = functions.database.ref('/Lessons/{lessonId}')
+exports.removeLessonFromCalendar = regional.database.ref('/Lessons/{lessonId}')
     .onDelete(async (snapshot, context) => {
         const lesson = snapshot.val();
         if (lesson.googleEventId) {
@@ -132,7 +139,7 @@ exports.removeLessonFromCalendar = functions.database.ref('/Lessons/{lessonId}')
 // ==========================================
 // פונקציה 3: שיעורים קבועים
 // ==========================================
-exports.addRecurringLessonToCalendar = functions.database.ref('/RecurringLessons/{lessonId}')
+exports.addRecurringLessonToCalendar = regional.database.ref('/RecurringLessons/{lessonId}')
     .onCreate(async (snapshot, context) => {
         const rLesson = snapshot.val();
         const [startHour, startMin] = rLesson.StartTime.split(':').map(Number);
@@ -154,7 +161,7 @@ exports.addRecurringLessonToCalendar = functions.database.ref('/RecurringLessons
         } catch (e) { console.error(e); }
     });
 
-exports.updateRecurringLessonInCalendar = functions.database.ref('/RecurringLessons/{lessonId}')
+exports.updateRecurringLessonInCalendar = regional.database.ref('/RecurringLessons/{lessonId}')
     .onUpdate(async (change, context) => {
         const before = change.before.val();
         const after = change.after.val();
@@ -189,7 +196,7 @@ exports.updateRecurringLessonInCalendar = functions.database.ref('/RecurringLess
         }
     });
     
-exports.removeRecurringLessonFromCalendar = functions.database.ref('/RecurringLessons/{lessonId}')
+exports.removeRecurringLessonFromCalendar = regional.database.ref('/RecurringLessons/{lessonId}')
     .onDelete(async (snapshot, context) => {
         const rLesson = snapshot.val();
         if (rLesson.googleEventId) {
@@ -198,25 +205,31 @@ exports.removeRecurringLessonFromCalendar = functions.database.ref('/RecurringLe
     });
 
 // ==========================================
-// פונקציה 5: שליחת מייל התראה למורה
+// פונקציה 5: שליחת מיילים (למורה ולתלמידים)
 // ==========================================
-// האפליקציה כותבת בקשה ל-/EmailQueue (בלי שום סיסמה), והפונקציה שולחת את המייל.
+// מי שרוצה לשלוח מייל כותב בקשה ל-/EmailQueue (בלי שום סיסמה), והפונקציה שולחת אותה.
+// בלי To - המייל הולך למורה. To נקבע רק ע"י פונקציות הענן (חוקי המסד אוסרים על האפליקציה
+// לכתוב To, כדי שאי אפשר יהיה לשלוח מיילים לכל כתובת דרך החשבון של המורה).
 // סיסמת האפליקציה של ג'ימייל נשמרת כ-Secret בפיירבייס:
 //   firebase functions:secrets:set GMAIL_APP_PASSWORD
-exports.sendQueuedEmail = functions
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+exports.sendQueuedEmail = regional
     .runWith({ secrets: ["GMAIL_APP_PASSWORD"] })
     .database.ref('/EmailQueue/{emailId}')
     .onCreate(async (snapshot, context) => {
-        const { Subject, Body } = snapshot.val() || {};
+        const { Subject, Body, To } = snapshot.val() || {};
         try {
             if (typeof Subject === 'string' && typeof Body === 'string') {
+                const toStudent = typeof To === 'string' && EMAIL_RE.test(To);
                 const transporter = nodemailer.createTransport({
                     service: 'gmail',
                     auth: { user: TEACHER_EMAIL, pass: process.env.GMAIL_APP_PASSWORD }
                 });
                 await transporter.sendMail({
-                    from: TEACHER_EMAIL,
-                    to: TEACHER_EMAIL,
+                    from: toStudent ? `"אופק - שיעורים פרטיים" <${TEACHER_EMAIL}>` : TEACHER_EMAIL,
+                    to: toStudent ? To : TEACHER_EMAIL,
+                    replyTo: TEACHER_EMAIL,
                     subject: Subject.slice(0, 200),
                     text: Body.slice(0, 2000)
                 });
@@ -232,7 +245,7 @@ exports.sendQueuedEmail = functions
 // ==========================================
 // פונקציה 4: ביטול נקודתי של שבוע בודד
 // ==========================================
-exports.cancelSingleRecurringInstance = functions.database.ref('/CancelledRecurringLessons/{cancelId}')
+exports.cancelSingleRecurringInstance = regional.database.ref('/CancelledRecurringLessons/{cancelId}')
     .onCreate(async (snapshot, context) => {
         const cancellation = snapshot.val();
         const db = admin.database();

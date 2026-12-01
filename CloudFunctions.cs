@@ -55,6 +55,10 @@ public class ScheduleResult
     /// <summary>התאריך היום בישראל, לפי השרת.</summary>
     public string Today { get; set; } = "";
     public int NowMinutes { get; set; }
+
+    /// <summary>עד כמה שעות לפני השיעור תלמיד יכול לבטל (נקבע בשרת, ב-RULES).</summary>
+    public int CancelMinHours { get; set; } = 4;
+
     public Dictionary<string, List<ScheduleEntry>> Days { get; set; } = new();
     public List<ScheduleEntry>? History { get; set; }
 }
@@ -65,7 +69,7 @@ public class ScheduleResult
 /// </summary>
 public static class CloudFunctions
 {
-    private const string BaseUrl = "https://us-central1-ofeks-app.cloudfunctions.net/";
+    private const string BaseUrl = "https://europe-west1-ofeks-app.cloudfunctions.net/";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
 
@@ -93,6 +97,27 @@ public static class CloudFunctions
             notes = notes ?? "",
             dryRun
         });
+
+    /// <summary>
+    /// ביטול שיעור ע"י תלמיד: שיעור רגיל נמחק, שיעור קבוע מבוטל רק לתאריך הזה.
+    /// השרת דוחה ביטול פחות מ-CancelMinHours שעות לפני השיעור.
+    /// </summary>
+    public static Task CancelLesson(ScheduleEntry lesson) =>
+        lesson.Kind != null
+            // שורה של המורה: Kind ו-Id מגיעים ישירות
+            ? CancelLesson(lesson.DateString, lesson.Kind, lesson.Id!)
+            : CancelLesson(lesson.DateString, lesson.IsRecurring ? "recurring" : "lesson", (lesson.IsRecurring ? lesson.RecurringId : lesson.Id)!);
+
+    /// <summary>kind = "lesson" (נמחק) / "recurring" (מבוטל רק לתאריך הזה). כשהמורה מבטל, התלמיד מקבל פוש + מייל.</summary>
+    public static Task CancelLesson(string date, string kind, string id) =>
+        Call<JsonNode>("cancelLesson", new { date, kind, id });
+
+    /// <summary>
+    /// המורה מפסיק שיעור קבוע ("recurring") או חסימה קבועה ("recurringBlock") מ-fromDate והלאה.
+    /// על שיעור קבוע התלמיד מקבל פוש + מייל.
+    /// </summary>
+    public static Task AdminStopRecurring(string kind, string id, DateTime fromDate) =>
+        Call<JsonNode>("adminStopRecurring", new { kind, id, fromDate = fromDate.ToString("yyyy-MM-dd") });
 
     /// <summary>
     /// יצירה ע"י המורה: type = "lesson" / "recurringLesson" / "block" / "recurringBlock".
