@@ -857,6 +857,28 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }
     }
 
+    /// <summary>
+    /// פתיחת שיעור מ"השיעורים שלי": עוברים ליום שלו ביומן ופותחים אותו כאילו לחצו עליו כאן
+    /// (ביטול, העברה, קבצים, הערה - הכל כרגיל).
+    /// </summary>
+    public async Task OpenLesson(ScheduleEntry lesson)
+    {
+        _currentSelectedDate = DateTime.Parse(lesson.DateString);
+        UpdateWeekDisplay();
+        GenerateDaysBar();
+        await EnsureWeekLoaded(_currentSelectedDate);
+        var match = EntriesFor(_currentSelectedDate).FirstOrDefault(l => SameLesson(l, lesson)) ?? lesson;
+        OnLessonTapped(match);
+    }
+
+    /// <summary>רק בוחר את היום (לפני המעבר לטאב, כדי שהטעינה בחזרה ליומן תהיה של השבוע הנכון).</summary>
+    public void SelectDate(DateTime date)
+    {
+        _currentSelectedDate = date.Date;
+        UpdateWeekDisplay();
+        GenerateDaysBar();
+    }
+
     private async void OnPreviousWeekClicked(object? sender, EventArgs e)
     {
         _currentSelectedDate = _currentSelectedDate.AddDays(-7);

@@ -28,6 +28,9 @@ public class ScheduleEntry
     public string? Subject { get; set; }
     public string? StudentNotes { get; set; }
 
+    /// <summary>בהיסטוריה ("השיעורים שלי"): יש לשיעור סיכום של המורה.</summary>
+    public bool HasNote { get; set; }
+
     /// <summary>המפתח של שיעור רגיל ב-/Lessons (רק לשיעורים שלי).</summary>
     public string? Id { get; set; }
 

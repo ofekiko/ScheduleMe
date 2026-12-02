@@ -129,9 +129,21 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 /// <summary>הטאבים של התלמיד/ההורה: יומן · השיעורים שלי · סיכומים · פרופיל.</summary>
 public class StudentTabs : AppTabs
 {
+    private readonly StudentCalendarPage _calendar;
+
+    /// <summary>מ"השיעורים שלי": עובר לטאב היומן ופותח בו את השיעור.</summary>
+    public async Task OpenInCalendar(ScheduleEntry lesson)
+    {
+        _calendar.SelectDate(DateTime.Parse(lesson.DateString));
+        CurrentPage = Children[0];
+        await Task.Delay(150); // שהמעבר בין הטאבים יסתיים לפני שהחלון נפתח
+        await _calendar.OpenLesson(lesson);
+    }
+
     public StudentTabs(string studentName, string studentEmail)
     {
-        AddTab(new StudentCalendarPage(studentName, studentEmail), "יומן", "calendar_month");
+        _calendar = new StudentCalendarPage(studentName, studentEmail);
+        AddTab(_calendar, "יומן", "calendar_month");
         AddTab(new MyLessonsPage(), "השיעורים שלי", "list_alt");
         AddTab(new LessonNotesPage(), "סיכומים", "menu_book");
         AddTab(new StudentAccountPage(studentEmail), "פרופיל", "person");

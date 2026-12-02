@@ -3,8 +3,8 @@ using OfekTutor.Controls;
 namespace OfekTutor;
 
 /// <summary>
-/// טאב "השיעורים שלי": השיעורים הקרובים, ומתחתם 10 השיעורים האחרונים שהתקיימו.
-/// לניהול שיעור (ביטול, העברה, קבצים) - לוחצים עליו ביומן.
+/// טאב "השיעורים שלי": השיעורים הקרובים, ומתחתם השיעורים שהתקיימו ב-3 החודשים האחרונים.
+/// לחיצה על שיעור קרוב פותחת אותו ביומן (ביטול, העברה, קבצים); על שיעור שהיה - הפרטים, הסיכום והקבצים.
 /// </summary>
 public class MyLessonsPage : ContentPage
 {
@@ -56,14 +56,137 @@ public class MyLessonsPage : ContentPage
         _list.Children.Add(Theme.SectionLabel("השיעורים הקרובים"));
         if (upcoming.Count == 0)
             _list.Children.Add(new Label { Text = "אין שיעורים מתוכננים. אפשר לקבוע בטאב \"יומן\".", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 4, 2, 8) });
-        foreach (var lesson in upcoming) _list.Children.Add(Card(lesson));
+        foreach (var lesson in upcoming)
+        {
+            var card = Card(lesson);
+            var captured = lesson;
+            card.OnTap(async () =>
+            {
+                if (FindParent<StudentTabs>() is { } tabs) await tabs.OpenInCalendar(captured);
+            });
+            _list.Children.Add(card);
+        }
 
+        _notesCache = null; // הסיכומים נטענים מחדש בפעם הבאה שפותחים שיעור שהיה
         if (history.Count > 0)
         {
-            _list.Children.Add(Theme.SectionLabel("שיעורים שהתקיימו"));
-            foreach (var lesson in history) _list.Children.Add(Card(lesson, past: true));
+            _list.Children.Add(Theme.SectionLabel("שיעורים שהתקיימו (3 החודשים האחרונים)"));
+            foreach (var lesson in history)
+            {
+                var card = Card(lesson, past: true);
+                var captured = lesson;
+                card.OnTap(async () => await ShowPastLesson(captured));
+                _list.Children.Add(card);
+            }
         }
     }
+
+    private T? FindParent<T>() where T : Element
+    {
+        Element? e = Parent;
+        while (e != null && e is not T) e = e.Parent;
+        return e as T;
+    }
+
+    private List<LessonNote>? _notesCache;
+
+    /// <summary>שיעור שהתקיים: פרטים, ההערה שכתבתי, הסיכום ושיעורי הבית של אופק, והקבצים.</summary>
+    private async Task ShowPastLesson(ScheduleEntry lesson)
+    {
+        LessonNote? note = null;
+        if (lesson.HasNote)
+        {
+            try
+            {
+                _notesCache ??= await CloudFunctions.MyLessonNotes();
+                note = _notesCache.FirstOrDefault(n => n.DateString == lesson.DateString && n.StartTime == lesson.StartTimeString &&
+                                                       (n.KidId ?? "") == (lesson.KidId ?? ""));
+            }
+            catch (Exception ex) { AppLog.Error("MyLessons.LoadNote", ex); }
+        }
+
+        DateTime date = DateTime.Parse(lesson.DateString);
+        var start = TimeSpan.Parse(lesson.StartTimeString);
+        string range = $"{lesson.StartTimeString}–{start.Add(TimeSpan.FromMinutes(lesson.DurationMinutes)):hh\\:mm}";
+        string title = (lesson.KidId != null ? $"{lesson.StudentName} · " : "") + (lesson.Subject ?? "שיעור");
+
+        var tags = new HorizontalStackLayout { Children = { Tag("event", date.ToString("dddd d/M/yyyy", Hebrew)), Tag("schedule", range) } };
+        var content = new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children = { new Label { Text = title, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text }, tags }
+        };
+
+        if (!string.IsNullOrWhiteSpace(lesson.StudentNotes))
+            content.Children.Add(Section("sticky_note_2", "ההערה שלי", lesson.StudentNotes!, Theme.Surface, Theme.Text));
+
+        if (note != null && !string.IsNullOrWhiteSpace(note.Summary))
+            content.Children.Add(Section("menu_book", "סיכום השיעור", note.Summary, Theme.PrimarySoft, Theme.PrimaryText));
+        if (note != null && !string.IsNullOrWhiteSpace(note.Homework))
+            content.Children.Add(Section("assignment", "שיעורי בית", note.Homework, Theme.WarningSoft, Theme.Warning));
+        if (note == null)
+            content.Children.Add(new Label { Text = "אין סיכום לשיעור הזה.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 4) });
+
+        // קבצים: של אופק (מהסיכום) ושלי (שצירפתי לשיעור)
+        var teacherFiles = (note?.Files ?? new List<LessonFile>()).Where(f => !string.IsNullOrEmpty(f.Url)).ToList();
+        var myFiles = (lesson.Files ?? new List<LessonFile>()).Where(f => !string.IsNullOrEmpty(f.Url)).ToList();
+        AddFiles(content, "קבצים מאופק", teacherFiles);
+        AddFiles(content, "קבצים שצירפתי", myFiles);
+
+        await _popups.ShowDetailsSheet("", content, "סגור");
+    }
+
+    private void AddFiles(VerticalStackLayout content, string title, List<LessonFile> files)
+    {
+        if (files.Count == 0) return;
+        content.Children.Add(Theme.SectionLabel(title));
+        foreach (var file in files)
+        {
+            var url = file.Url!;
+            content.Children.Add(Theme.FileRow(file, async () =>
+            {
+                try { await Launcher.OpenAsync(new Uri(url)); }
+                catch (Exception ex) { AppLog.Error("MyLessons.OpenFile", ex); }
+            }));
+        }
+    }
+
+    /// <summary>תיבה צבעונית עם כותרת קטנה ואייקון, ומתחתיה הטקסט.</summary>
+    private static View Section(string icon, string title, string text, Color bg, Color fg) => new Border
+    {
+        BackgroundColor = bg,
+        Stroke = Theme.Line,
+        StrokeThickness = bg == Theme.Surface ? 1 : 0,
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+        Padding = new Thickness(12, 10),
+        Content = new VerticalStackLayout
+        {
+            Spacing = 4,
+            Children =
+            {
+                Theme.Meta(icon, title, fg),
+                new Label { Text = text, FontSize = Theme.FontBody, TextColor = fg, LineBreakMode = LineBreakMode.WordWrap }
+            }
+        }
+    };
+
+    private static View Tag(string icon, string text) => new Border
+    {
+        BackgroundColor = Theme.PrimarySoft,
+        StrokeThickness = 0,
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+        Padding = new Thickness(9, 4),
+        Margin = new Thickness(0, 0, 6, 0),
+        Content = new HorizontalStackLayout
+        {
+            Spacing = 4,
+            Children =
+            {
+                Theme.Icon(icon, Theme.Primary, 15),
+                new Label { Text = text, FontSize = Theme.FontCaption, TextColor = Theme.PrimaryText, VerticalOptions = LayoutOptions.Center }
+            }
+        }
+    };
 
     private static readonly System.Globalization.CultureInfo Hebrew = new("he-IL");
 
@@ -77,6 +200,8 @@ public class MyLessonsPage : ContentPage
         };
         if (lesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
         if (lesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
+        if (past && lesson.HasNote) meta.Add(Theme.Meta("menu_book", "יש סיכום", Theme.CardMeta));
+        if (lesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", $"{lesson.FileCount}", Theme.CardMeta));
         string title = (lesson.KidId != null ? $"{lesson.StudentName} · " : "") + (lesson.Subject ?? "שיעור");
         var card = past
             ? Theme.LessonCard(title, lesson.StartTimeString, meta, Theme.TextFaint, Theme.Surface, Theme.TextMuted)

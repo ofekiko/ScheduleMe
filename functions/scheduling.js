@@ -344,6 +344,42 @@ function requireAuth(context) {
 // ==========================================
 // getSchedule - היומן לטווח תאריכים
 // ==========================================
+
+/** כמה ימים אחורה מוצגת היסטוריית השיעורים ("השיעורים שלי"). */
+const HISTORY_DAYS = 92;
+const MAX_HISTORY = 80;
+
+/**
+ * השיעורים של התלמיד/ההורה שכבר הסתיימו ב-3 החודשים האחרונים - רגילים ומופעים של שיעורים קבועים
+ * (בלי מופעים שבוטלו), מהחדש לישן. לכל שיעור: HasNote (יש סיכום) ו-Files (קבצים שהתלמיד צירף).
+ */
+async function loadStudentHistory(email, now) {
+    const from = addDays(now.date, -HISTORY_DAYS);
+    const [data, attachments, notesSnap] = await Promise.all([
+        loadScheduleData(from, now.date),
+        loadAttachments(from, now.date),
+        admin.database().ref("LessonNotes").orderByChild("StudentEmail").equalTo(email).once("value")
+    ]);
+    const notes = notesSnap.val() || {};
+    const past = [];
+    for (let d = now.date; d >= from; d = addDays(d, -1)) {
+        for (const item of buildDay(d, data)) {
+            if (item.kind !== "lesson" && item.kind !== "recurring") continue;
+            if (!sameEmail(item.email, email)) continue;
+            // היום: רק שיעורים שכבר נגמרו
+            if (d === now.date && toMinutes(item.start) + item.durationMinutes > now.minutes) continue;
+            const entry = toStudentEntry(d, item, email);
+            const key = lessonNoteKey(d, item.kind, item.id);
+            entry.HasNote = !!notes[key];
+            if (attachments[key]) entry.Files = attachmentsForEntry(attachments[key], true);
+            past.push(entry);
+        }
+        if (past.length >= MAX_HISTORY) break;
+    }
+    return past
+        .sort((a, b) => (b.DateString + b.StartTimeString).localeCompare(a.DateString + a.StartTimeString))
+        .slice(0, MAX_HISTORY);
+}
 // קלט: { from: "YYYY-MM-DD", to: "YYYY-MM-DD", includeHistory?: bool }
 // פלט: { today, nowMinutes, days: { "YYYY-MM-DD": [entries] }, history?: [entries] }
 exports.getSchedule = regional.https.onCall(async (data, context) => {
@@ -393,21 +429,8 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
         result.waitlistDates = Object.keys(waitlist).filter(date => waitlist[date] && waitlist[date][uid]);
     }
 
-    if (data.includeHistory) {
-        // 10 השיעורים הרגילים האחרונים של התלמיד שכבר עברו
-        const pastSnap = await admin.database().ref("Lessons")
-            .orderByChild("DateString").endAt(addDays(now.date, -1)).limitToLast(1000).once("value");
-        const past = Object.entries(pastSnap.val() || {})
-            .filter(([, l]) => sameEmail(l.StudentEmail, email))
-            .map(([id, l]) => ({
-                DateString: l.DateString, StartTimeString: l.StartTimeString,
-                DurationMinutes: Number(l.DurationMinutes) || 0, IsMine: true, IsRecurring: false,
-                Subject: l.Subject || "", StudentNotes: l.StudentNotes || "", Id: id,
-                ...(l.KidId ? { KidId: l.KidId, StudentName: l.StudentName || "" } : {})
-            }))
-            .sort((a, b) => (b.DateString + b.StartTimeString).localeCompare(a.DateString + a.StartTimeString))
-            .slice(0, 10);
-        result.history = past;
+    if (data.includeHistory && !isAdmin) {
+        result.history = await loadStudentHistory(email, now);
     }
 
     return result;
