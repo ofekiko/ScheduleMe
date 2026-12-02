@@ -416,6 +416,9 @@ public partial class PopupHost : ContentView
         previous?.Invoke();
 
         _cancelCurrent = cancel;
+        // חלון (למשל הודעת שגיאה) מעל מסך הטעינה: מסתירים את הטעינה בזמן שהוא פתוח
+        BusyLayer.IsVisible = false;
+        Overlay.IsVisible = true;
         popup.IsVisible = true;
         IsVisible = true;
 
@@ -440,9 +443,55 @@ public partial class PopupHost : ContentView
         _cancelCurrent = null;
         HideAll();
         IsVisible = false;
+        if (_busyCount > 0) ShowBusyLayer(); // הודעה שקפצה באמצע פעולה נסגרה - הפעולה עוד רצה
 
         if (complete != null) complete();
         else cancel?.Invoke();
+    }
+
+    // ---------------- מסך טעינה ----------------
+
+    private int _busyCount;
+
+    /// <summary>
+    /// מסך טעינה שחוסם את המסך עד שהפעולה מסתיימת:
+    /// using (Popups.Busy("קובע את השיעור...")) { await ...; }
+    /// </summary>
+    public IDisposable Busy(string text = "רגע...")
+    {
+        _busyCount++;
+        BusyLabel.Text = text;
+        if (_cancelCurrent == null) ShowBusyLayer();
+        return new BusyToken(this);
+    }
+
+    private void ShowBusyLayer()
+    {
+        Overlay.IsVisible = false; // למסך הטעינה רקע משלו, ולחיצה עליו לא סוגרת כלום
+        BusyLayer.IsVisible = true;
+        IsVisible = true;
+    }
+
+    private void EndBusy()
+    {
+        if (_busyCount == 0 || --_busyCount > 0) return;
+        BusyLayer.IsVisible = false;
+        Overlay.IsVisible = true;
+        if (_cancelCurrent == null) IsVisible = false; // אין חלון פתוח
+    }
+
+    private sealed class BusyToken : IDisposable
+    {
+        private PopupHost? _host;
+        public BusyToken(PopupHost host) => _host = host;
+        public void Dispose()
+        {
+            var host = _host;
+            _host = null;
+            if (host == null) return;
+            if (MainThread.IsMainThread) host.EndBusy();
+            else MainThread.BeginInvokeOnMainThread(host.EndBusy);
+        }
     }
 
     private void HideAll()

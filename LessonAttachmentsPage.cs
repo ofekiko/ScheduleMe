@@ -119,7 +119,9 @@ public class LessonAttachmentsPage : ContentPage
     {
         try
         {
-            var saved = await CloudFunctions.SetLessonAttachments(_lesson, files);
+            List<LessonFile> saved;
+            using (_popups.Busy("שומר..."))
+                saved = await CloudFunctions.SetLessonAttachments(_lesson, files);
             _files.Clear();
             _files.AddRange(saved);
             _lesson.Files = saved.ToList(); // כדי שהיומן יציג את המספר העדכני גם לפני טעינה מחדש
@@ -172,7 +174,9 @@ public class LessonAttachmentsPage : ContentPage
                 await _popups.ShowAlert("קובץ גדול מדי", "אפשר לצרף קבצים עד 15MB.", "הבנתי");
                 return;
             }
-            var uploaded = await CloudFunctions.UploadStudentFile(picked.FileName, stream, picked.ContentType);
+            LessonFile uploaded;
+            using (_popups.Busy("מעלה את הקובץ..."))
+                uploaded = await CloudFunctions.UploadStudentFile(picked.FileName, stream, picked.ContentType);
             if (await Save(_files.Append(uploaded).ToList()))
             {
                 await _popups.ShowAlert("צורף", "הקובץ צורף לשיעור ואופק יקבל עליו הודעה.", "מעולה");

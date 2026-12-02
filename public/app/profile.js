@@ -2,7 +2,7 @@
 // פרופיל: הפרטים שלי (כולל ילדים בחשבון משפחתי), צור קשר, פרטיות, התנתקות ומחיקת חשבון
 // ==========================================
 import { api, saveProfile, resetPassword, auth, TEACHER_PHONE } from "./firebase.js";
-import { h, icon, alertBox, confirmBox, sheet, toast } from "./ui.js";
+import { h, icon, alertBox, confirmBox, sheet, toast, withBusy } from "./ui.js";
 import { state, GRADES, UNITS } from "./state.js";
 import { screen, go, logout } from "./main.js";
 
@@ -92,7 +92,7 @@ export function renderDetails() {
         if (parent.checked) changes.Kids = kids.get();
         saveBtn.disabled = true;
         try {
-            await saveProfile(changes);
+            await withBusy("שומר את הפרטים...", () => saveProfile(changes));
             Object.assign(state.profile, changes);
             toast("הפרטים נשמרו");
             go("profile");
@@ -124,7 +124,7 @@ async function changePassword() {
 async function deleteAccount() {
     if (!await confirmBox("מחיקת החשבון", "החשבון, הפרטים והשיעורים העתידיים שלך יימחקו. אי אפשר לבטל את זה.", "המשך", "ביטול", true)) return;
     if (!await confirmBox("בטוח?", "זו הפעם האחרונה לחזור בך. למחוק את החשבון לצמיתות?", "כן, מחק", "ביטול", true)) return;
-    try { await api.deleteMyAccount(); }
+    try { await withBusy("מוחק את החשבון...", () => api.deleteMyAccount()); }
     catch (e) { return alertBox("החשבון לא נמחק", e.message); }
     await alertBox("החשבון נמחק", "החשבון נמחק. תודה שלמדת עם אופק!");
     logout();

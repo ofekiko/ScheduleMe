@@ -506,7 +506,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             online = where == remote;
         }
 
-        string? unavailableReason = await availabilityCheck;
+        string? unavailableReason;
+        using (Popups.Busy("בודק שהשעה פנויה...")) unavailableReason = await availabilityCheck;
         if (unavailableReason != null)
         {
             await Popups.ShowAlert("לא ניתן לקבוע", unavailableReason, "הבנתי");
@@ -516,26 +517,28 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         string? notes = await Popups.ShowPrompt("הערות לשיעור (אופציונלי)", "יש חומר ספציפי שתרצה שנעבור עליו?", "אישור", "דלג");
 
         string? newLessonId;
-        try
+        // מסך טעינה עד שהשיעור נקבע והיומן מתעדכן (אי אפשר ללחוץ על משהו אחר בינתיים)
+        using (Popups.Busy("קובע את השיעור..."))
         {
-            newLessonId = await CloudFunctions.BookLesson(targetDate, slotTimeStr, duration, subjectAction, notes ?? "", kidId, online: online);
-            AppLog.Info($"Lesson booked: {targetDateStr} {slotTimeStr} for {_studentEmail}");
-        }
-        catch (CloudFunctionException ex)
-        {
-            // למשל אם מישהו אחר תפס את המשבצת בזמן שמילאת את הפרטים
-            await Popups.ShowAlert("השיעור לא נקבע", ex.Message, "סגור");
+            try
+            {
+                newLessonId = await CloudFunctions.BookLesson(targetDate, slotTimeStr, duration, subjectAction, notes ?? "", kidId, online: online);
+                AppLog.Info($"Lesson booked: {targetDateStr} {slotTimeStr} for {_studentEmail}");
+            }
+            catch (CloudFunctionException ex)
+            {
+                // למשל אם מישהו אחר תפס את המשבצת בזמן שמילאת את הפרטים
+                await ReloadSchedule();
+                await Popups.ShowAlert("השיעור לא נקבע", ex.Message, "סגור");
+                return;
+            }
             await ReloadSchedule();
-            return;
         }
 
-        // היומן מתעדכן ברקע בזמן שהודעת האישור מוצגת
-        Task reload = ReloadSchedule();
         string whose = kidName != null ? $"של {kidName} " : "";
         bool attach = await Popups.ShowConfirm("נקבע!",
             $"השיעור {whose}נקבע ל-{targetDate:dd/MM} בשעה {slotTimeStr}.\n\nיש דף עבודה שתרצה שנעבור עליו, או שאלה? אפשר לצרף קובץ לשיעור.",
             "📎 צרף קובץ", "לא עכשיו");
-        await reload;
         if (attach && newLessonId != null)
         {
             var booked = new ScheduleEntry
@@ -674,16 +677,19 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             ? "להעביר את השיעור לאונליין? אופק יקבל הודעה, והקישור יופיע כאן בשיעור."
             : "להחזיר את השיעור לפרונטלי (אופק מגיע אליך)? אופק יקבל הודעה.";
         if (!await Popups.ShowConfirm(online ? "שיעור אונליין" : "שיעור פרונטלי", question, "כן", "לא")) return;
-        try
+        using (Popups.Busy("מעדכן את השיעור..."))
         {
-            await CloudFunctions.SetLessonOnline(lesson, online);
+            try
+            {
+                await CloudFunctions.SetLessonOnline(lesson, online);
+            }
+            catch (CloudFunctionException ex)
+            {
+                await Popups.ShowAlert("לא בוצע", ex.Message, "סגור");
+                return;
+            }
+            await ReloadSchedule();
         }
-        catch (CloudFunctionException ex)
-        {
-            await Popups.ShowAlert("לא בוצע", ex.Message, "סגור");
-            return;
-        }
-        await ReloadSchedule();
     }
 
     // ==========================================
@@ -712,7 +718,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             return;
         try
         {
-            await CloudFunctions.JoinWaitlist(date);
+            using (Popups.Busy("רושם אותך לרשימת ההמתנה..."))
+                await CloudFunctions.JoinWaitlist(date);
             _waitlistDates.Add(date.ToString("yyyy-MM-dd"));
             GenerateTimeSlots();
             await Popups.ShowAlert("נרשמת", "נשלח לך התראה ומייל אם יתפנה מקום ביום הזה.", "מעולה");
@@ -728,7 +735,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         if (!await Popups.ShowConfirm("רשימת המתנה", $"להסיר אותך מרשימת ההמתנה ל-{date:dd/MM}?", "כן, הסר", "לא")) return;
         try
         {
-            await CloudFunctions.LeaveWaitlist(date);
+            using (Popups.Busy("מסיר מרשימת ההמתנה..."))
+                await CloudFunctions.LeaveWaitlist(date);
             _waitlistDates.Remove(date.ToString("yyyy-MM-dd"));
             GenerateTimeSlots();
         }
@@ -781,22 +789,23 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 "כן, העבר", "לא"))
             return;
 
-        try
+        using (Popups.Busy("מעביר את השיעור..."))
         {
-            await CloudFunctions.MoveLesson(lesson, targetDate, slotTimeStr);
-        }
-        catch (CloudFunctionException ex)
-        {
-            await Popups.ShowAlert("השיעור לא הועבר", ex.Message, "סגור");
+            try
+            {
+                await CloudFunctions.MoveLesson(lesson, targetDate, slotTimeStr);
+            }
+            catch (CloudFunctionException ex)
+            {
+                await ReloadSchedule();
+                await Popups.ShowAlert("השיעור לא הועבר", ex.Message, "סגור");
+                return;
+            }
+            _moving = null;
+            MoveBanner.IsVisible = false;
             await ReloadSchedule();
-            return;
         }
-
-        _moving = null;
-        MoveBanner.IsVisible = false;
-        Task reload = ReloadSchedule();
         await Popups.ShowAlert("הועבר!", $"השיעור הועבר ל-{targetDate:dd/MM} בשעה {slotTimeStr}.", "מעולה");
-        await reload;
     }
 
     private async Task HandleStudentCancellation(ScheduleEntry lesson)
@@ -809,20 +818,21 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         if (!confirm) return;
 
         // הביטול עובר דרך השרת (cancelLesson), שבודק את מגבלת השעות ושולח מייל למורה
-        try
+        using (Popups.Busy("מבטל את השיעור..."))
         {
-            await CloudFunctions.CancelLesson(lesson);
-        }
-        catch (CloudFunctionException ex)
-        {
-            await Popups.ShowAlert("השיעור לא בוטל", ex.Message, "סגור");
+            try
+            {
+                await CloudFunctions.CancelLesson(lesson);
+            }
+            catch (CloudFunctionException ex)
+            {
+                await ReloadSchedule();
+                await Popups.ShowAlert("השיעור לא בוטל", ex.Message, "סגור");
+                return;
+            }
             await ReloadSchedule();
-            return;
         }
-
-        Task reload = ReloadSchedule();
         await Popups.ShowAlert("בוטל", "השיעור בוטל בהצלחה.", "אישור");
-        await reload;
     }
 
     private async Task HandleAddEditNote(ScheduleEntry lesson)
@@ -833,22 +843,24 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
         try
         {
-            var updateData = new Dictionary<string, object> { { "StudentNotes", newNote } };
-
-            if (lesson.IsRecurring && !string.IsNullOrEmpty(lesson.RecurringId))
+            using (Popups.Busy("שומר את ההערה..."))
             {
-                await FirebaseService.Db.Child("RecurringLessons").Child(lesson.RecurringId).PatchAsync(updateData);
-            }
-            else if (!string.IsNullOrEmpty(lesson.Id))
-            {
-                await FirebaseService.Db.Child("Lessons").Child(lesson.Id).PatchAsync(updateData);
-            }
+                var updateData = new Dictionary<string, object> { { "StudentNotes", newNote } };
 
-            Task reload = ReloadSchedule();
-            string who = lesson.KidId != null ? $"{lesson.StudentName} ({_studentName})" : _studentName;
-            await SendNotificationEmail($"עדכון הערה: {who}", $"התלמיד/ה {who} עדכן/ה את ההערה לשיעור ב-{lesson.DateString} ({lesson.StartTimeString}):\n\n\"{newNote}\"");
+                if (lesson.IsRecurring && !string.IsNullOrEmpty(lesson.RecurringId))
+                {
+                    await FirebaseService.Db.Child("RecurringLessons").Child(lesson.RecurringId).PatchAsync(updateData);
+                }
+                else if (!string.IsNullOrEmpty(lesson.Id))
+                {
+                    await FirebaseService.Db.Child("Lessons").Child(lesson.Id).PatchAsync(updateData);
+                }
+
+                string who = lesson.KidId != null ? $"{lesson.StudentName} ({_studentName})" : _studentName;
+                await Task.WhenAll(ReloadSchedule(),
+                    SendNotificationEmail($"עדכון הערה: {who}", $"התלמיד/ה {who} עדכן/ה את ההערה לשיעור ב-{lesson.DateString} ({lesson.StartTimeString}):\n\n\"{newNote}\""));
+            }
             await Popups.ShowAlert("הצלחה", "ההערה נשמרה בהצלחה.", "אישור");
-            await reload;
         }
         catch (Exception ex)
         {

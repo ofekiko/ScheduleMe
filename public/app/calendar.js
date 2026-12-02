@@ -3,7 +3,7 @@
 // ==========================================
 import { api, saveLessonNote, emailTeacher } from "./firebase.js";
 import {
-    h, icon, alertBox, confirmBox, promptBox, sheet, toast, spinner,
+    h, icon, alertBox, confirmBox, promptBox, sheet, toast, spinner, busy, withBusy,
     israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, HEB_DAY_LETTERS, HEB_MONTHS, lengthText
 } from "./ui.js";
 import { state, kidList, isFamily, lessonTitle } from "./state.js";
@@ -272,22 +272,23 @@ async function onFreeSlot(time) {
         online = where === "online";
     }
 
-    const problem = await check;
+    const problem = await withBusy("בודק שהשעה פנויה...", () => check);
     if (problem) { await alertBox("לא ניתן לקבוע", problem); return; }
 
     const notes = await promptBox("הערות לשיעור (לא חובה)", "יש חומר מסוים שתרצו שנעבור עליו?", "", "קביעה", "דלג");
     let id;
+    // מסך טעינה עד שהשיעור נקבע והיומן מתעדכן (אי אפשר ללחוץ על משהו אחר בינתיים)
+    const done = busy("קובע את השיעור...");
     try {
         const res = await api.bookLesson({ date, start: time, duration, subject, notes: notes || "", kidId: kid.kidId, online });
         id = res && res.id;
     } catch (e) {
-        await alertBox("השיעור לא נקבע", e.message);
-        return reload();
+        await reload(); done();
+        return alertBox("השיעור לא נקבע", e.message);
     }
-    const done = reload();
+    await reload(); done();
     const whose = kid.kidName ? `של ${kid.kidName} ` : "";
     const attach = await confirmBox("נקבע!", `השיעור ${whose}נקבע ל-${dm(date)} בשעה ${time}.\n\nיש דף עבודה או שאלה? אפשר לצרף קובץ לשיעור.`, "צירוף קובץ", "לא עכשיו");
-    await done;
     if (attach && id) {
         openAttachments({ DateString: date, StartTimeString: time, DurationMinutes: duration, IsMine: true, Id: id, Subject: subject, KidId: kid.kidId, StudentName: kid.kidName, Files: [] }, reload);
     }
@@ -301,7 +302,7 @@ async function onBusySlot() {
     if (cal.waitlist.has(d)) { await alertBox("תפוס", "את/ה כבר ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום."); return; }
     if (!await confirmBox("תפוס", `המשבצת הזו תפוסה.\nלהודיע לך אם יתפנה מקום ב-${dm(d)}?\n(ההודעה נשלחת לכל מי שברשימה - מי שקובע ראשון מקבל את המקום)`, "הודיעו לי", "לא תודה")) return;
     try {
-        await api.joinWaitlist(d);
+        await withBusy("רושם אותך לרשימת ההמתנה...", () => api.joinWaitlist(d));
         cal.waitlist.add(d);
         draw();
         await alertBox("נרשמת", "נשלח לך מייל (והתראה, אם יש לך את האפליקציה) אם יתפנה מקום ביום הזה.", "מעולה");
@@ -310,7 +311,7 @@ async function onBusySlot() {
 
 async function leaveWaitlist(d) {
     if (!await confirmBox("רשימת המתנה", `להסיר אותך מרשימת ההמתנה ל-${dm(d)}?`, "כן, הסר", "לא")) return;
-    try { await api.leaveWaitlist(d); cal.waitlist.delete(d); draw(); }
+    try { await withBusy("מסיר מרשימת ההמתנה...", () => api.leaveWaitlist(d)); cal.waitlist.delete(d); draw(); }
     catch (e) { await alertBox("שגיאה", e.message); }
 }
 
@@ -378,11 +379,13 @@ async function editNote(l) {
     const text = await promptBox("הערה למורה", "מה תרצו לכתוב לאופק? (למשל: נתמקד במשוואות)", l.StudentNotes || "");
     if (text === null) return;
     try {
-        await saveLessonNote(l, text);
-        const who = l.KidId ? `${l.StudentName} (${state.profile.FullName})` : state.profile.FullName;
-        emailTeacher(`עדכון הערה: ${who}`, `התלמיד/ה ${who} עדכן/ה את ההערה לשיעור ב-${l.DateString} (${l.StartTimeString}):\n\n"${text}"`);
+        await withBusy("שומר את ההערה...", async () => {
+            await saveLessonNote(l, text);
+            const who = l.KidId ? `${l.StudentName} (${state.profile.FullName})` : state.profile.FullName;
+            await Promise.all([reload(),
+                emailTeacher(`עדכון הערה: ${who}`, `התלמיד/ה ${who} עדכן/ה את ההערה לשיעור ב-${l.DateString} (${l.StartTimeString}):\n\n"${text}"`)]);
+        });
         toast("ההערה נשמרה");
-        reload();
     } catch { await alertBox("שגיאה", "לא הצלחנו לשמור את ההערה. נסו שוב."); }
 }
 
@@ -390,26 +393,28 @@ async function switchOnline(l, online) {
     const q = online ? "להעביר את השיעור לאונליין? אופק יקבל הודעה, והקישור יופיע כאן בשיעור."
         : "להחזיר את השיעור לפרונטלי (אופק מגיע אליך)? אופק יקבל הודעה.";
     if (!await confirmBox(online ? "שיעור אונליין" : "שיעור פרונטלי", q, "כן", "לא")) return;
-    try { await api.setLessonOnline(l, online); reload(); }
+    try { await withBusy("מעדכן את השיעור...", async () => { await api.setLessonOnline(l, online); await reload(); }); }
     catch (e) { await alertBox("לא בוצע", e.message); }
 }
 
 async function cancelLesson(l) {
     const q = l.IsRecurring ? "לבטל את השיעור הקבוע רק לשבוע הזה?" : "לבטל את השיעור הזה?";
     if (!await confirmBox("ביטול שיעור", q, "כן, בטל", "לא, חזרה", true)) return;
+    const done = busy("מבטל את השיעור...");
     try { await api.cancelLesson(l); }
-    catch (e) { await alertBox("השיעור לא בוטל", e.message); return reload(); }
+    catch (e) { await reload(); done(); return alertBox("השיעור לא בוטל", e.message); }
+    await reload(); done();
     toast("השיעור בוטל");
-    reload();
 }
 
 async function onMoveTarget(time) {
     const l = cal.moving, d = cal.selected;
     if (!l) return;
     if (!await confirmBox("העברת שיעור", `להעביר את ${lessonTitle(l)}\nמ-${dm(l.DateString)} בשעה ${l.StartTimeString}\nל-${dm(d)} בשעה ${time}?`, "כן, העבר", "לא")) return;
+    const done = busy("מעביר את השיעור...");
     try { await api.moveLesson(l, d, time); }
-    catch (e) { await alertBox("השיעור לא הועבר", e.message); return reload(); }
+    catch (e) { await reload(); done(); return alertBox("השיעור לא הועבר", e.message); }
     cal.moving = null;
+    await reload(); done();
     toast(`השיעור הועבר ל-${dm(d)} בשעה ${time}`);
-    reload();
 }

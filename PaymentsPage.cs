@@ -282,6 +282,8 @@ public class PaymentsPage : ContentPage
         string? choice = await _popups.ShowActionSheet($"{ShortDate(row.Date)} {row.Start} · {row.StudentName} · {Money(row.Price)}", "סגור", null, actions.ToArray());
         if (choice == null) return;
 
+        // מסך טעינה עד שהשמירה והרשימה המעודכנת מסתיימות (חלון הקלדת מחיר מופיע מעליו)
+        using var busy = _popups.Busy("שומר...");
         try
         {
             if (choice == paidAction)
@@ -445,6 +447,7 @@ public class PaymentsPage : ContentPage
             }
         }
 
+        using var busy = _popups.Busy("שומר...");
         try
         {
             await FirebaseService.Db.Child("Payments").PatchAsync(update);

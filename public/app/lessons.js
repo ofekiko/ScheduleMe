@@ -2,7 +2,7 @@
 // "השיעורים שלי" (קרובים + 3 חודשים אחורה), "סיכומים", וקבצים שמצרפים לשיעור
 // ==========================================
 import { api, uploadStudentFile, MAX_FILE_BYTES } from "./firebase.js";
-import { h, icon, alertBox, confirmBox, sheet, spinner, toast, israelNow, addDays, toMinutes, fromMinutes, dayName, lengthText, fileSize } from "./ui.js";
+import { h, icon, alertBox, confirmBox, sheet, spinner, toast, busy, withBusy, israelNow, addDays, toMinutes, fromMinutes, dayName, lengthText, fileSize } from "./ui.js";
 import { state, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
 import { lessonCard, openInCalendar } from "./calendar.js";
@@ -54,7 +54,7 @@ async function showPastLesson(l) {
     let note = null;
     if (l.HasNote) {
         try {
-            notesCache = notesCache || await api.myLessonNotes();
+            notesCache = notesCache || await withBusy("טוען את הסיכום...", () => api.myLessonNotes());
             note = notesCache.find(n => n.DateString === l.DateString && n.StartTime === l.StartTimeString && (n.KidId || "") === (l.KidId || ""));
         } catch (e) { console.warn(e); }
     }
@@ -129,7 +129,7 @@ export async function openAttachments(lesson, onChanged) {
     };
 
     const save = async next => {
-        const res = await api.setLessonAttachments(lesson, next);
+        const res = await withBusy("שומר...", () => api.setLessonAttachments(lesson, next));
         current = res.files || next;
         lesson.Files = current;
         drawList();
@@ -153,7 +153,7 @@ export async function openAttachments(lesson, onChanged) {
         addBtn.disabled = true;
         try {
             const uploaded = [];
-            for (const f of chosen) { status.textContent = `מעלה את ${f.name}...`; uploaded.push(await uploadStudentFile(f)); }
+            for (const f of chosen) uploaded.push(await withBusy(`מעלה את ${f.name}...`, () => uploadStudentFile(f)));
             await save([...current, ...uploaded]);
             toast("הקבצים צורפו");
         } catch (e) {

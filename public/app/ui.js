@@ -153,6 +153,36 @@ function enableDragToClose(panel, handle, onClose) {
     handle.addEventListener("pointercancel", end);
 }
 
+// ---------------- מסך טעינה ----------------
+
+let busyEl = null, busyCount = 0;
+
+/**
+ * מסך טעינה שחוסם את המסך עד שהפעולה מסתיימת (אי אפשר ללחוץ על שום דבר בינתיים).
+ * const done = busy("קובע את השיעור..."); try { await ... } finally { done(); }
+ * או: await withBusy("מבטל...", () => api.cancelLesson(l))
+ */
+export function busy(text = "רגע...") {
+    busyCount++;
+    if (!busyEl) {
+        busyEl = h("div", { class: "busy" }, h("div", { class: "busy-card" }, h("div", { class: "spinner small" }), h("div", { class: "busy-text" })));
+        document.body.append(busyEl);
+    }
+    busyEl.querySelector(".busy-text").textContent = text;
+    busyEl.classList.add("show");
+    let ended = false;
+    return () => {
+        if (ended) return;
+        ended = true;
+        if (--busyCount <= 0) { busyCount = 0; busyEl.classList.remove("show"); }
+    };
+}
+
+export async function withBusy(text, fn) {
+    const done = busy(text);
+    try { return await fn(); } finally { done(); }
+}
+
 export function toast(text) {
     const t = h("div", { class: "toast" }, text);
     document.body.append(t);

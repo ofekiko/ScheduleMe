@@ -119,7 +119,8 @@ public partial class StudentProfilePage : ContentPage
             // רשימת הילדים נשמרת רק כשהחשבון משפחתי (אם מכבים - היא נשארת שמורה למקרה שידליקו שוב)
             if (isParent) update["Kids"] = KidsEditor.GetKids();
 
-            await FirebaseService.Db.Child("Students").Child(_studentDbKey).PatchAsync(update);
+            using (Popups.Busy("שומר את הפרטים..."))
+                await FirebaseService.Db.Child("Students").Child(_studentDbKey).PatchAsync(update);
             await Popups.ShowAlert("הצלחה", "הפרטים עודכנו בהצלחה!", "סגור");
             await Navigation.PopAsync(); 
         }
@@ -141,7 +142,8 @@ public partial class StudentProfilePage : ContentPage
 
         try
         {
-            await CloudFunctions.DeleteMyAccount();
+            using (Popups.Busy("מוחק את החשבון..."))
+                await CloudFunctions.DeleteMyAccount();
         }
         catch (Exception ex)
         {

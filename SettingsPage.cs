@@ -313,6 +313,7 @@ public class SettingsPage : ContentPage
             AttachmentRetentionMonths = int.Parse((string?)_attachmentMonths.SelectedItem ?? "1")
         };
 
+        var busy = _popups.Busy("שומר את ההגדרות...");
         try
         {
             // השמות כאן חייבים להתאים ל-EDITABLE_RULES בשרת (functions/scheduling.js)
@@ -344,6 +345,7 @@ public class SettingsPage : ContentPage
             rules.OnlineEnabled = onlineLink.Length > 0;
 
             ScheduleRules.Current = rules;
+            busy.Dispose();
             await _popups.ShowAlert("נשמר", "ההגדרות נשמרו. אצל התלמידים השינוי ייכנס לתוקף תוך דקה.", "סגור");
             // בטאב "הגדרות" זה המסך הראשון - אין לאן לחזור
             if (Navigation.NavigationStack.Count > 1) await Navigation.PopAsync();
@@ -351,7 +353,12 @@ public class SettingsPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("SettingsPage.Save", ex);
+            busy.Dispose();
             await _popups.ShowAlert("שגיאה", "לא הצלחנו לשמור את ההגדרות.", "סגור");
+        }
+        finally
+        {
+            busy.Dispose(); // (בטוח לקרוא שוב)
         }
     }
 }

@@ -386,8 +386,12 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                     return;
                 }
 
-                await CloudFunctions.AdminCreate(recurring ? "recurringBlock" : "block", targetDate, slotTimeStr,
-                                                 endTime: endTime.ToString(@"hh\:mm"));
+                using (Popups.Busy("חוסם את השעות..."))
+                {
+                    await CloudFunctions.AdminCreate(recurring ? "recurringBlock" : "block", targetDate, slotTimeStr,
+                                                     endTime: endTime.ToString(@"hh\:mm"));
+                    await LoadLessonsFromCloud();
+                }
             }
             else
             {
@@ -402,9 +406,13 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                 var picked = await PickStudent();
                 if (picked == null) return;
 
-                await CloudFunctions.AdminCreate(recurring ? "recurringLesson" : "lesson", targetDate, slotTimeStr,
-                                                 duration: duration, subject: subject,
-                                                 studentUid: picked.Value.Uid, kidId: picked.Value.KidId);
+                using (Popups.Busy("קובע את השיעור..."))
+                {
+                    await CloudFunctions.AdminCreate(recurring ? "recurringLesson" : "lesson", targetDate, slotTimeStr,
+                                                     duration: duration, subject: subject,
+                                                     studentUid: picked.Value.Uid, kidId: picked.Value.KidId);
+                    await LoadLessonsFromCloud();
+                }
             }
         }
         catch (CloudFunctionException ex)
@@ -418,8 +426,6 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             await Popups.ShowAlert("שגיאה", "הפעולה נכשלה. נסה שוב.", "סגור");
             return;
         }
-
-        await LoadLessonsFromCloud();
     }
 
     /// <summary>
@@ -483,15 +489,21 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                 case "recurringBlock":
                     if (await Popups.ShowConfirm("ביטול חסימה קבועה", "האם תרצה לבטל את החסימה מהשבוע הזה והלאה? (היסטוריית החסימות תישמר)", "כן, בטל", "חזור"))
                     {
-                        await CloudFunctions.AdminStopRecurring("recurringBlock", lesson.Id!, _currentSelectedDate.Date);
-                        await LoadLessonsFromCloud();
+                        using (Popups.Busy("מבטל את החסימה..."))
+                        {
+                            await CloudFunctions.AdminStopRecurring("recurringBlock", lesson.Id!, _currentSelectedDate.Date);
+                            await LoadLessonsFromCloud();
+                        }
                     }
                     break;
                 case "block":
                     if (await Popups.ShowConfirm("שחרור חסימה", "האם תרצה לפנות את המשבצת הזו בחזרה?", "כן, שחרר", "ביטול"))
                     {
-                        await FirebaseService.Db.Child("Lessons").Child(lesson.Id!).DeleteAsync();
-                        await LoadLessonsFromCloud();
+                        using (Popups.Busy("משחרר את המשבצת..."))
+                        {
+                            await FirebaseService.Db.Child("Lessons").Child(lesson.Id!).DeleteAsync();
+                            await LoadLessonsFromCloud();
+                        }
                     }
                     break;
                 default:
@@ -526,16 +538,22 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         {
             if (await Popups.ShowConfirm("ביטול לשבוע זה", $"לבטל את השיעור של {lesson.StudentName} ב-{lesson.StartTimeString} רק לשבוע הזה?\nהתלמיד יקבל התראה ומייל.", "כן, בטל", "חזור"))
             {
-                await CloudFunctions.CancelLesson(lesson);
-                await LoadLessonsFromCloud();
+                using (Popups.Busy("מבטל את השיעור..."))
+                {
+                    await CloudFunctions.CancelLesson(lesson);
+                    await LoadLessonsFromCloud();
+                }
             }
         }
         else if (action == stop)
         {
             if (await Popups.ShowConfirm("הפסקת שיעור קבוע", "פעולה זו תבטל את השיעור מהשבוע הזה והלאה. היסטוריית השיעורים בעבר תישמר.\nהתלמיד יקבל התראה ומייל. להמשיך?", "כן, הפסק", "חזור"))
             {
-                await CloudFunctions.AdminStopRecurring("recurring", lesson.Id!, _currentSelectedDate.Date);
-                await LoadLessonsFromCloud();
+                using (Popups.Busy("מפסיק את השיעור הקבוע..."))
+                {
+                    await CloudFunctions.AdminStopRecurring("recurring", lesson.Id!, _currentSelectedDate.Date);
+                    await LoadLessonsFromCloud();
+                }
             }
         }
         else if (action == details)
@@ -562,8 +580,11 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         {
             if (await Popups.ShowConfirm("ביטול שיעור", $"האם אתה בטוח שברצונך למחוק את השיעור של {lesson.StudentName}?\nהתלמיד יקבל התראה ומייל.", "כן, מחק", "ביטול"))
             {
-                await CloudFunctions.CancelLesson(lesson);
-                await LoadLessonsFromCloud();
+                using (Popups.Busy("מבטל את השיעור..."))
+                {
+                    await CloudFunctions.CancelLesson(lesson);
+                    await LoadLessonsFromCloud();
+                }
             }
         }
     }
@@ -814,9 +835,12 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             return;
         }
 
-        await CloudFunctions.SetLessonOnline(lesson, online, string.IsNullOrWhiteSpace(link) ? null : link.Trim());
+        using (Popups.Busy("מעדכן את השיעור..."))
+        {
+            await CloudFunctions.SetLessonOnline(lesson, online, string.IsNullOrWhiteSpace(link) ? null : link.Trim());
+            await LoadLessonsFromCloud();
+        }
         await Popups.ShowAlert("עודכן", $"השיעור עכשיו {(online ? "אונליין 💻" : "פרונטלי 🏠")}. התלמיד קיבל הודעה.", "סגור");
-        await LoadLessonsFromCloud();
     }
 
     // ==========================================
@@ -856,25 +880,28 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                 "כן, העבר", "לא"))
             return;
 
-        try
+        using (Popups.Busy("מעביר את השיעור..."))
         {
-            await CloudFunctions.MoveLesson(lesson, targetDate, slotTimeStr);
-        }
-        catch (CloudFunctionException ex)
-        {
-            await Popups.ShowAlert("השיעור לא הועבר", ex.Message, "סגור");
-            return;
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("AdminDashboard.Move", ex);
-            await Popups.ShowAlert("שגיאה", "הפעולה נכשלה. נסה שוב.", "סגור");
-            return;
-        }
+            try
+            {
+                await CloudFunctions.MoveLesson(lesson, targetDate, slotTimeStr);
+            }
+            catch (CloudFunctionException ex)
+            {
+                await Popups.ShowAlert("השיעור לא הועבר", ex.Message, "סגור");
+                return;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("AdminDashboard.Move", ex);
+                await Popups.ShowAlert("שגיאה", "הפעולה נכשלה. נסה שוב.", "סגור");
+                return;
+            }
 
-        _moving = null;
-        MoveBanner.IsVisible = false;
-        await LoadLessonsFromCloud();
+            _moving = null;
+            MoveBanner.IsVisible = false;
+            await LoadLessonsFromCloud();
+        }
     }
 
     // ==========================================
@@ -904,6 +931,8 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         string status = $"{(record.Paid ? "✅ שולם" : "⏳ לא שולם")} · {(record.Receipt ? "🧾 הוצאה קבלה" : "בלי קבלה")}";
 
         string? choice = await Popups.ShowActionSheet($"{lesson.StudentName} {DateTime.Parse(lesson.DateString):dd/MM}\n{status}", "סגור", null, paid, receipt);
+        if (choice == null) return;
+        using var busy = Popups.Busy("שומר...");
         if (choice == paid)
         {
             if (record.Paid)

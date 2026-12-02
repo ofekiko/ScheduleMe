@@ -169,7 +169,8 @@ public class LessonNoteEditorPage : ContentPage
         _save.IsEnabled = false;
         try
         {
-            await CloudFunctions.SaveLessonNote(_lesson, summary, homework, _files);
+            using (_popups.Busy("שומר את הסיכום..."))
+                await CloudFunctions.SaveLessonNote(_lesson, summary, homework, _files);
             await Navigation.PopAsync();
         }
         catch (Exception ex)
@@ -245,7 +246,9 @@ public class LessonNoteEditorPage : ContentPage
                 await _popups.ShowAlert("קובץ גדול מדי", "אפשר לצרף קבצים עד 15MB.", "הבנתי");
                 return;
             }
-            var file = await CloudFunctions.UploadLessonFile(CloudFunctions.LessonNoteKey(_lesson), picked.FileName, stream, picked.ContentType);
+            LessonFile file;
+            using (_popups.Busy("מעלה את הקובץ..."))
+                file = await CloudFunctions.UploadLessonFile(CloudFunctions.LessonNoteKey(_lesson), picked.FileName, stream, picked.ContentType);
             _files.Add(file);
             RenderFiles();
         }

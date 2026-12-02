@@ -130,5 +130,22 @@
                 <Button x:Name="ActionSheetCancelButton" Style="{StaticResource QuietButton}" Margin="40,12,40,0" Clicked="ActionSheetCancel_Clicked" />
             </VerticalStackLayout>
         </Border>
+
+        <!-- מסך טעינה: חוסם את המסך בזמן שפעולה מתבצעת בשרת (קביעה, ביטול, העברה...) -->
+        <Grid x:Name="BusyLayer" IsVisible="False">
+            <BoxView BackgroundColor="#111827" Opacity="0.35">
+                <BoxView.GestureRecognizers>
+                    <!-- בולע לחיצות: אי אפשר ללחוץ על שום דבר עד שהפעולה מסתיימת -->
+                    <TapGestureRecognizer />
+                </BoxView.GestureRecognizers>
+            </BoxView>
+            <Border BackgroundColor="#FBFAF7" StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="26,22"
+                    HorizontalOptions="Center" VerticalOptions="Center" MinimumWidthRequest="180">
+                <VerticalStackLayout Spacing="12">
+                    <ActivityIndicator IsRunning="True" Color="#2563EB" WidthRequest="36" HeightRequest="36" HorizontalOptions="Center" />
+                    <Label x:Name="BusyLabel" Text="רגע..." FontSize="16" TextColor="#111827" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
     </Grid>
 </ContentView>
