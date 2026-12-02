@@ -15,6 +15,7 @@ public partial class RegisterPage : ContentPage
     public RegisterPage()
     {
         InitializeComponent();
+        AppNavigationPage.CenterTitle(this);
     }
 
     /// <summary>הורה: השם הוא של ההורה, והכיתה/יחידות נבחרות לכל ילד ברשימת הילדים.</summary>
@@ -119,7 +120,7 @@ public partial class RegisterPage : ContentPage
 
             await Popups.ShowAlert("מעולה!", $"ברוך הבא {name}!\nההרשמה בוצעה בהצלחה.", "המשך");
 
-            Application.Current.Windows[0].Page = new NavigationPage(new LoginPage());        
+            Application.Current.Windows[0].Page = new AppNavigationPage(new LoginPage());        
         }
         catch (Exception ex) 
         {

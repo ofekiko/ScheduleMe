@@ -103,7 +103,7 @@ public class SettingsPage : ContentPage
                     {
                         if (!await _popups.ShowConfirm("התנתקות", "להתנתק ממערכת הניהול?", "כן, התנתק", "ביטול")) return;
                         FirebaseService.SignOut();
-                        Application.Current!.Windows[0].Page = new NavigationPage(new LoginPage());
+                        Application.Current!.Windows[0].Page = new AppNavigationPage(new LoginPage());
                     })
                 }
             }

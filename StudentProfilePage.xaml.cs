@@ -152,7 +152,7 @@ public partial class StudentProfilePage : ContentPage
 
         await Popups.ShowAlert("החשבון נמחק", "החשבון נמחק. תודה שלמדת עם אופק!", "סגור");
         FirebaseService.SignOut();
-        Application.Current!.Windows[0].Page = new NavigationPage(new LoginPage());
+        Application.Current!.Windows[0].Page = new AppNavigationPage(new LoginPage());
     }
 
     private async void OnResetPasswordClicked(object sender, EventArgs e)

@@ -68,6 +68,7 @@ public class PrivacyPolicyPage : ContentPage
     public PrivacyPolicyPage()
     {
         Title = "מדיניות פרטיות";
+        AppNavigationPage.CenterTitle(this);
         FlowDirection = FlowDirection.RightToLeft;
         BackgroundColor = Theme.Surface;
 

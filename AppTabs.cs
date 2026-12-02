@@ -18,8 +18,47 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetToolbarPlacement(ToolbarPlacement.Bottom);
 
         // האייקון של הטאב הנבחר בכחול, השאר באפור (הצבע של אייקון מגופן לא משתנה לבד)
-        CurrentPageChanged += (s, e) => PaintIcons();
+        CurrentPageChanged += async (s, e) =>
+        {
+            PaintIcons();
+            if (CurrentPage is NavigationPage nav && _resetOnReturn.Contains(nav) && nav.Navigation.NavigationStack.Count > 1)
+                await nav.PopToRootAsync(false);
+        };
+
+#if ANDROID
+        // באנדרואיד הסרגל והדפדוף בהחלקה לא מקבלים את כיוון ה-RTL של הדף:
+        // מכריחים RTL כדי שהטאב הראשון יהיה מימין, והחלקה ימינה תעבור לטאב שמשמאל (כמו בעברית).
+        Loaded += (s, e) =>
+        {
+            ForceRtl();
+            // הסרגל נוצר לפעמים רגע אחרי Loaded
+            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), ForceRtl);
+        };
+#endif
     }
+
+    private readonly HashSet<NavigationPage> _resetOnReturn = new();
+
+#if ANDROID
+    private void ForceRtl()
+    {
+        if (Handler?.PlatformView is not Android.Views.View root) return;
+        var top = root.RootView ?? root;
+        Walk(top);
+
+        static void Walk(Android.Views.View v)
+        {
+            if (v is AndroidX.ViewPager2.Widget.ViewPager2 ||
+                v is Google.Android.Material.BottomNavigation.BottomNavigationView)
+            {
+                v.LayoutDirection = Android.Views.LayoutDirection.Rtl;
+            }
+            if (v is Android.Views.ViewGroup g)
+                for (int i = 0; i < g.ChildCount; i++)
+                    if (g.GetChildAt(i) is { } child) Walk(child);
+        }
+    }
+#endif
 
     private readonly Dictionary<Page, string> _icons = new();
 
@@ -35,17 +74,16 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         PaintIcons();
     }
 
-    protected void AddTab(Page page, string title, string icon)
+    /// <param name="resetOnReturn">כשחוזרים לטאב, הוא נפתח שוב במסך הראשי שלו (ולא במסך פנימי שנשאר פתוח).</param>
+    protected void AddTab(Page page, string title, string icon, bool resetOnReturn = true)
     {
         page.Title = title;
-        var nav = new NavigationPage(page)
+        var nav = new AppNavigationPage(page)
         {
             Title = title,
-            IconImageSource = Theme.IconSource(icon),
-            BarBackgroundColor = Theme.Surface,
-            BarBackground = new SolidColorBrush(Theme.Surface),
-            BarTextColor = Theme.Text
+            IconImageSource = Theme.IconSource(icon)
         };
+        if (resetOnReturn) _resetOnReturn.Add(nav);
 
         // ב-Windows אין כפתור "חזור" בתוך טאבים (מגבלה של MAUI) - מוסיפים כפתור משלנו לכל מסך שנפתח מהטאב.
         // באנדרואיד יש כפתור חזור של המערכת וחץ בסרגל, אז אין צורך.

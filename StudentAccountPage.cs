@@ -104,7 +104,7 @@ public class StudentAccountPage : ContentPage
     {
         if (!await _popups.ShowConfirm("התנתקות", "להתנתק מהאפליקציה?", "כן, התנתק", "ביטול")) return;
         FirebaseService.SignOut();
-        Application.Current!.Windows[0].Page = new NavigationPage(new LoginPage());
+        Application.Current!.Windows[0].Page = new AppNavigationPage(new LoginPage());
     }
 
     private async Task ShowContact()
