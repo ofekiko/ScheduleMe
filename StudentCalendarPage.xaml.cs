@@ -9,7 +9,7 @@ using OfekTutor.Controls;
 
 namespace OfekTutor;
 
-public partial class StudentCalendarPage : ContentPage
+public partial class StudentCalendarPage : ContentPage, ITabLeave
 {
     private DateTime _currentSelectedDate;
 
@@ -767,6 +767,8 @@ public partial class StudentCalendarPage : ContentPage
     }
 
     private void OnCancelMoveClicked(object? sender, EventArgs e) => EndMove();
+
+    public void OnTabLeft() { if (_moving != null) EndMove(); }
 
     private async void OnMoveTargetTapped(string slotTimeStr)
     {

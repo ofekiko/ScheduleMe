@@ -46,9 +46,30 @@ public partial class PopupHost : ContentView
     // הפעולה שסוגרת את החלון הפתוח עם ערך ה"ביטול" שלו
     private Action? _cancelCurrent;
 
+    private static readonly List<WeakReference<PopupHost>> AllHosts = new();
+
     public PopupHost()
     {
         InitializeComponent();
+        lock (AllHosts) AllHosts.Add(new WeakReference<PopupHost>(this));
+    }
+
+    /// <summary>סוגר את החלון הפתוח (אם יש) כאילו המשתמש ביטל.</summary>
+    public void Dismiss()
+    {
+        if (IsVisible || _cancelCurrent != null) Close(null);
+    }
+
+    /// <summary>סוגר את כל החלונות הפתוחים בכל המסכים (למשל במעבר טאב).</summary>
+    public static void DismissAll()
+    {
+        List<PopupHost> hosts = new();
+        lock (AllHosts)
+        {
+            AllHosts.RemoveAll(w => !w.TryGetTarget(out _));
+            foreach (var w in AllHosts) if (w.TryGetTarget(out var h)) hosts.Add(h);
+        }
+        foreach (var h in hosts) h.Dismiss();
     }
 
     // ---------------- Alert ----------------

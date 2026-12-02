@@ -21,6 +21,11 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         CurrentPageChanged += async (s, e) =>
         {
             PaintIcons();
+            // מה שנשאר פתוח בטאב הקודם נסגר: חלונות קופצים, מקלדת, מצב העברת שיעור
+            Controls.PopupHost.DismissAll();
+            HideKeyboard();
+            if (_previous is NavigationPage prevNav && prevNav.RootPage is ITabLeave leaving) leaving.OnTabLeft();
+            _previous = CurrentPage;
             if (CurrentPage is NavigationPage nav && _resetOnReturn.Contains(nav) && nav.Navigation.NavigationStack.Count > 1)
                 await nav.PopToRootAsync(false);
         };
@@ -38,6 +43,19 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     }
 
     private readonly HashSet<NavigationPage> _resetOnReturn = new();
+    private Page? _previous;
+
+    private static void HideKeyboard()
+    {
+#if ANDROID
+        var activity = Platform.CurrentActivity;
+        var focus = activity?.CurrentFocus;
+        if (activity == null || focus == null) return;
+        var imm = activity.GetSystemService(Android.Content.Context.InputMethodService) as Android.Views.InputMethods.InputMethodManager;
+        imm?.HideSoftInputFromWindow(focus.WindowToken, Android.Views.InputMethods.HideSoftInputFlags.None);
+        focus.ClearFocus();
+#endif
+    }
 
 #if ANDROID
     private void ForceRtl()
@@ -128,4 +146,10 @@ public class TeacherTabs : AppTabs
         AddTab(new PaymentsPage(), "תשלומים", "payments");
         AddTab(new SettingsPage(), "הגדרות", "settings");
     }
+}
+
+/// <summary>מסך ראשי של טאב שרוצה לנקות מצב זמני כשעוברים לטאב אחר (למשל מצב העברת שיעור).</summary>
+public interface ITabLeave
+{
+    void OnTabLeft();
 }

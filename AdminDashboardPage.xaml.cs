@@ -77,7 +77,7 @@ public class CancelledRecurringLesson
     public string StudentEmail { get; set; }
 }
 
-public partial class AdminDashboardPage : ContentPage
+public partial class AdminDashboardPage : ContentPage, ITabLeave
 {
     private DateTime _currentSelectedDate;
 
@@ -748,6 +748,8 @@ public partial class AdminDashboardPage : ContentPage
         MoveBanner.IsVisible = true;
         GenerateTimeSlots();
     }
+
+    public void OnTabLeft() { if (_moving != null) OnCancelMoveClicked(null, EventArgs.Empty); }
 
     private void OnCancelMoveClicked(object? sender, EventArgs e)
     {
