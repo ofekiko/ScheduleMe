@@ -167,9 +167,9 @@ public partial class PopupHost : ContentView
         var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         // שורה ראשונה = כותרת, השאר = שורת משנה באפור ("קביעת שיעור לשעה 10:15\nבחר משך שיעור:")
         var lines = (title ?? "").Split('\n', 2);
-        ActionSheetTitleLabel.Text = lines[0].Trim();
+        ActionSheetTitleLabel.Text = lines[0].Trim().TrimEnd(':'); // בלי נקודתיים בסוף ("בחר מקצוע:")
         ActionSheetTitleLabel.IsVisible = !string.IsNullOrWhiteSpace(lines[0]);
-        ActionSheetSubtitleLabel.Text = lines.Length > 1 ? lines[1].Trim() : "";
+        ActionSheetSubtitleLabel.Text = lines.Length > 1 ? lines[1].Trim().TrimEnd(':') : "";
         ActionSheetSubtitleLabel.IsVisible = lines.Length > 1 && !string.IsNullOrWhiteSpace(lines[1]);
         ActionSheetCancelButton.Text = cancel;
         ActionSheetButtonsContainer.Children.Clear();
@@ -227,7 +227,7 @@ public partial class PopupHost : ContentView
         var chip = new Border
         {
             Stroke = Color.FromArgb("#BFDBFE"),
-            StrokeThickness = 1.5,
+            StrokeThickness = 1,
             BackgroundColor = Color.FromArgb("#EFF6FF"),
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
             Padding = new Thickness(6, 13),
@@ -321,7 +321,7 @@ public partial class PopupHost : ContentView
         var tile = new Border
         {
             Stroke = accent,
-            StrokeThickness = 1.5,
+            StrokeThickness = 1,
             BackgroundColor = accent.WithAlpha(0.07f),
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
             Padding = new Thickness(6, 10),
