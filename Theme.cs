@@ -176,8 +176,10 @@ public static class Theme
     public static Button SecondaryButton(string text) => new()
     {
         Text = text,
-        BackgroundColor = ButtonBg,
+        BackgroundColor = Colors.Transparent,
         TextColor = ButtonText,
+        BorderColor = Color.FromArgb("#93C5FD"),   // מסגרת (כמו "ביטול" / "סגור" בחלונות)
+        BorderWidth = 1.5,
         CornerRadius = 12,
         FontSize = FontBody,
         HeightRequest = 50

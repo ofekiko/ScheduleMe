@@ -46,10 +46,10 @@
             <Setter Property="HeightRequest" Value="48" />
         </Style>
         <Style x:Key="SecondaryButton" TargetType="Button">
-            <Setter Property="BackgroundColor" Value="#EFF6FF" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
             <Setter Property="TextColor" Value="#1D4ED8" />
-            <Setter Property="BorderColor" Value="#EFF6FF" />
-            <Setter Property="BorderWidth" Value="1" />
+            <Setter Property="BorderColor" Value="#93C5FD" />
+            <Setter Property="BorderWidth" Value="1.5" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="FontSize" Value="16" />
             <Setter Property="HeightRequest" Value="48" />
@@ -108,13 +108,12 @@
         <Border x:Name="ActionSheetPopup" BackgroundColor="#FBFAF7" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
                 Padding="18,10,18,16" VerticalOptions="End" HorizontalOptions="Fill" MaximumWidthRequest="600" IsVisible="False">
             <VerticalStackLayout Spacing="4">
-                <BoxView WidthRequest="40" HeightRequest="4" CornerRadius="2" Color="#D1D5DB" HorizontalOptions="Center" Margin="0,0,0,10" />
+                <Border WidthRequest="40" HeightRequest="4" StrokeThickness="0" BackgroundColor="#D1D5DB" StrokeShape="RoundRectangle 2" HorizontalOptions="Center" Margin="0,0,0,10" />
                 <Label x:Name="ActionSheetTitleLabel" Style="{StaticResource PopupTitle}" FontSize="17" Margin="4,0,4,6" />
                 <ScrollView MaximumHeightRequest="600">
                     <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="2" />
                 </ScrollView>
-                <BoxView HeightRequest="1" Color="#EFF6FF" Margin="0,6,0,0" />
-                <Button x:Name="ActionSheetCancelButton" BackgroundColor="Transparent" TextColor="#6B7280" FontSize="16" HeightRequest="46" Clicked="ActionSheetCancel_Clicked" />
+                <Button x:Name="ActionSheetCancelButton" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Clicked="ActionSheetCancel_Clicked" />
             </VerticalStackLayout>
         </Border>
     </Grid>

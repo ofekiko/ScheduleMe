@@ -580,12 +580,13 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         string range = $"{lesson.StartTimeString}–{start.Add(TimeSpan.FromMinutes(lesson.DurationMinutes)):hh\\:mm}";
         string length = lesson.DurationMinutes switch { 60 => "שעה", 90 => "שעה וחצי", 120 => "שעתיים", var m => $"{m} דקות" };
 
-        var tags = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Direction = Microsoft.Maui.Layouts.FlexDirection.Row };
-        tags.Children.Add(Tag("schedule", range));
-        tags.Children.Add(Tag("timer", length));
-        tags.Children.Add(Tag("menu_book", lesson.Subject));
-        if (lesson.IsRecurring) tags.Children.Add(Tag("repeat", "שיעור קבוע"));
-        if (lesson.IsOnline) tags.Children.Add(Tag("videocam", "אונליין"));
+        // (לא FlexLayout - בתוך גיליון הוא תופס גובה מיותר ומשאיר שטח ריק למטה)
+        var tags = new VerticalStackLayout { Spacing = 0 };
+        tags.Children.Add(new HorizontalStackLayout { Children = { Tag("schedule", range), Tag("timer", length), Tag("menu_book", lesson.Subject) } });
+        var extra = new HorizontalStackLayout();
+        if (lesson.IsRecurring) extra.Children.Add(Tag("repeat", "שיעור קבוע"));
+        if (lesson.IsOnline) extra.Children.Add(Tag("videocam", "אונליין"));
+        if (extra.Children.Count > 0) tags.Children.Add(extra);
 
         var details = new VerticalStackLayout
         {

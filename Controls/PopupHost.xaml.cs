@@ -52,6 +52,10 @@ public partial class PopupHost : ContentView
     public PopupHost()
     {
         InitializeComponent();
+        // ב-.NET 10 אנדרואיד מוסיף ריווח בגובה סרגל הניווט של המערכת - אצלנו סרגל הטאבים כבר מפריד,
+        // אז בלי זה נשאר שטח ריק מתחת לגיליון / פס שאפשר ללחוץ דרכו
+        SafeAreaEdges = SafeAreaEdges.None;
+        ActionSheetPopup.SafeAreaEdges = SafeAreaEdges.None;
         lock (AllHosts) AllHosts.Add(new WeakReference<PopupHost>(this));
     }
 
@@ -207,7 +211,17 @@ public partial class PopupHost : ContentView
         }, icon != null ? 1 : 0, 0);
         if (icon == null) Grid.SetColumnSpan(row.Children[^1] as BindableObject, 2);
 
-        var container = new Border { StrokeThickness = 0, BackgroundColor = Colors.Transparent, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 }, Content = row };
+        // כל אפשרות במסגרת משלה (כמו הכפתורים)
+        var container = new Border
+        {
+            Stroke = hasAccent ? accent.WithAlpha(0.6f) : Color.FromArgb("#BFDBFE"),
+            StrokeThickness = 1.2,
+            BackgroundColor = Colors.Transparent,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(8, 0),
+            Margin = new Thickness(0, 3),
+            Content = row
+        };
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (s, e) =>
         {
