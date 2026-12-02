@@ -54,6 +54,16 @@
             <Setter Property="FontSize" Value="16" />
             <Setter Property="HeightRequest" Value="48" />
         </Style>
+        <!-- ביטול / סגור בגיליון: מסגרת אפורה שקטה -->
+        <Style x:Key="QuietButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="#374151" />
+            <Setter Property="BorderColor" Value="#D1D5DB" />
+            <Setter Property="BorderWidth" Value="1.5" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="HeightRequest" Value="48" />
+        </Style>
     </ContentView.Resources>
 
     <Grid x:Name="RootGrid">
@@ -111,12 +121,13 @@
                 <!-- אזור הגרירה: גרירה למטה סוגרת את הגיליון -->
                 <VerticalStackLayout x:Name="ActionSheetGrab" Padding="0,4,0,0" BackgroundColor="Transparent">
                     <Border WidthRequest="40" HeightRequest="4" StrokeThickness="0" BackgroundColor="#D1D5DB" StrokeShape="RoundRectangle 2" HorizontalOptions="Center" Margin="0,0,0,10" />
-                    <Label x:Name="ActionSheetTitleLabel" Style="{StaticResource PopupTitle}" FontSize="17" Margin="4,0,4,6" />
+                    <Label x:Name="ActionSheetTitleLabel" Style="{StaticResource PopupTitle}" FontSize="17" HorizontalTextAlignment="Center" Margin="4,0,4,0" />
+                    <Label x:Name="ActionSheetSubtitleLabel" FontSize="14" TextColor="#6B7280" HorizontalTextAlignment="Center" Margin="4,2,4,0" />
                 </VerticalStackLayout>
                 <ScrollView x:Name="ActionSheetScroll" MaximumHeightRequest="600">
-                    <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="2" />
+                    <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="8" Margin="0,12,0,0" />
                 </ScrollView>
-                <Button x:Name="ActionSheetCancelButton" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Clicked="ActionSheetCancel_Clicked" />
+                <Button x:Name="ActionSheetCancelButton" Style="{StaticResource QuietButton}" Margin="0,12,0,0" Clicked="ActionSheetCancel_Clicked" />
             </VerticalStackLayout>
         </Border>
     </Grid>

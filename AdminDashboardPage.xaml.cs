@@ -354,7 +354,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     // כל הבדיקות (חפיפה, שישי וכו') נעשות בשרת ע"י adminCreate.
     // ==========================================
 
-    private const string ActLesson = "קבע שיעור רגיל";
+    private const string ActLesson = "📅 קבע שיעור רגיל";
     private const string ActRecurring = "🔁 קבע שיעור קבוע";
     private const string ActBlockOnce = "⛔ חסימה חד-פעמית";
     private const string ActBlockRecurring = "🔁 חסימה קבועה (כל שבוע)";
@@ -514,7 +514,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     private async Task HandleRecurringLessonTapped(ScheduleEntry lesson)
     {
         const string stop = "🛑 הפסק שיעור קבוע מכאן והלאה";
-        const string details = "צפה בפרטים";
+        const string details = "ℹ️ צפה בפרטים";
         const string cancelWeek = "❌ בטל שיעור רק לשבוע זה";
 
         var actions = new List<string> { details, cancelWeek };
@@ -547,7 +547,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     private async Task HandleLessonTapped(ScheduleEntry lesson)
     {
         const string delete = "מחק שיעור";
-        const string details = "צפה בפרטים מלאים";
+        const string details = "ℹ️ צפה בפרטים מלאים";
 
         var actions = new List<string> { details };
         AddLessonActions(lesson, actions);

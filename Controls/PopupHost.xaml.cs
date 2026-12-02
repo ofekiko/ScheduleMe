@@ -165,10 +165,30 @@ public partial class PopupHost : ContentView
     public Task<string?> ShowActionSheet(string title, string cancel, params PopupAction[] actions)
     {
         var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        ActionSheetTitleLabel.Text = title;
-        ActionSheetTitleLabel.IsVisible = !string.IsNullOrWhiteSpace(title);
+        // שורה ראשונה = כותרת, השאר = שורת משנה באפור ("קביעת שיעור לשעה 10:15\nבחר משך שיעור:")
+        var lines = (title ?? "").Split('\n', 2);
+        ActionSheetTitleLabel.Text = lines[0].Trim();
+        ActionSheetTitleLabel.IsVisible = !string.IsNullOrWhiteSpace(lines[0]);
+        ActionSheetSubtitleLabel.Text = lines.Length > 1 ? lines[1].Trim() : "";
+        ActionSheetSubtitleLabel.IsVisible = lines.Length > 1 && !string.IsNullOrWhiteSpace(lines[1]);
         ActionSheetCancelButton.Text = cancel;
         ActionSheetButtonsContainer.Children.Clear();
+
+        // בחירה קצרה (משך שיעור, מקצוע, ילד) - צ'יפים זה לצד זה במקום רשימה
+        if (IsChipChoice(actions))
+        {
+            var chips = new Grid { ColumnSpacing = 8 };
+            for (int i = 0; i < actions.Length; i++)
+            {
+                chips.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                string chosen = actions[i].Text;
+                chips.Add(BuildChip(chosen, () => Close(() => tcs.TrySetResult(chosen))), i, 0);
+            }
+            ActionSheetButtonsContainer.Children.Add(chips);
+            Open(ActionSheetPopup, () => tcs.TrySetResult(null));
+            _actionSheetTcs = tcs;
+            return tcs.Task;
+        }
 
         // כפתורי מסגרת (Tile) - בשורה אחת, זה לצד זה
         var tiles = actions.Where(a => a.Tile).ToList();
@@ -195,49 +215,96 @@ public partial class PopupHost : ContentView
         return tcs.Task;
     }
 
-    /// <summary>שורה בגיליון: אייקון + טקסט, כל השורה לחיצה.</summary>
+    /// <summary>1-4 אפשרויות קצרות בלי אייקונים ובלי פעולה הרסנית -> צ'יפים בשורה אחת.</summary>
+    private static bool IsChipChoice(PopupAction[] actions) =>
+        actions.Length is >= 1 and <= 4 &&
+        actions.All(a => !a.Tile && a.Icon == null && a.Background == null && a.TextColor == null &&
+                         SplitEmoji(a.Text).Icon == null && a.Text.Length <= 12);
+
+    /// <summary>צ'יפ: מסגרת כחולה בהירה, רקע כחול בהיר מאוד, טקסט במרכז.</summary>
+    private static View BuildChip(string text, Action onTap)
+    {
+        var chip = new Border
+        {
+            Stroke = Color.FromArgb("#BFDBFE"),
+            StrokeThickness = 1.5,
+            BackgroundColor = Color.FromArgb("#EFF6FF"),
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(6, 13),
+            Content = new Label
+            {
+                Text = text, FontSize = 16, TextColor = Color.FromArgb("#1D4ED8"),
+                HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.TailTruncation
+            }
+        };
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (s, e) =>
+        {
+            chip.BackgroundColor = Color.FromArgb("#DBEAFE");
+            await Task.Delay(60);
+            onTap();
+        };
+        chip.GestureRecognizers.Add(tap);
+        return chip;
+    }
+
+    /// <summary>
+    /// שורה בגיליון: רקע צבעוני רך, אייקון בריבוע לבן קטן, וטקסט. כל השורה לחיצה.
+    /// כחול = רגיל, אדום = פעולה הרסנית, צבע אחר אם הועבר (למשל ירוק ל-WhatsApp).
+    /// </summary>
     private static View BuildRow(PopupAction action, Action onTap)
     {
         var (emojiIcon, text) = SplitEmoji(action.Text);
         string? icon = action.Icon ?? emojiIcon;
 
-        // צבע הדגשה: אדום לפעולה הרסנית, או הצבע שהועבר (למשל ירוק ל-WhatsApp)
-        Color accent = action.TextColor == DestructiveText ? DestructiveText : action.Background ?? RowText;
-        bool hasAccent = action.Background != null || action.TextColor == DestructiveText;
+        bool destructive = action.TextColor == DestructiveText;
+        Color iconColor, textColor, bg;
+        if (destructive) { iconColor = DestructiveText; textColor = Color.FromArgb("#B91C1C"); bg = Color.FromArgb("#FEF2F2"); }
+        else if (action.Background != null) { iconColor = textColor = action.Background; bg = action.Background.WithAlpha(0.10f); }
+        else { iconColor = Color.FromArgb("#2563EB"); textColor = Color.FromArgb("#1E3A8A"); bg = Color.FromArgb("#EFF6FF"); }
 
         var row = new Grid
         {
-            ColumnDefinitions = { new ColumnDefinition(new GridLength(36)), new ColumnDefinition(GridLength.Star) },
-            Padding = new Thickness(6, 12),
-            MinimumHeightRequest = 48
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 12,
+            MinimumHeightRequest = 34
         };
-        if (icon != null) row.Add(Theme.Icon(icon, hasAccent ? accent : RowIcon, 22), 0, 0);
-        row.Add(new Label
+        if (icon != null)
+        {
+            row.Add(new Border
+            {
+                WidthRequest = 34, HeightRequest = 34,
+                BackgroundColor = Color.FromArgb("#FFFFFF"),
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+                Content = Theme.Icon(icon, iconColor, 19)
+            }, 0, 0);
+        }
+        var label = new Label
         {
             Text = text,
             FontSize = 16,
-            TextColor = hasAccent ? accent : RowText,
+            TextColor = textColor,
             VerticalOptions = LayoutOptions.Center,
             LineBreakMode = LineBreakMode.WordWrap
-        }, icon != null ? 1 : 0, 0);
-        if (icon == null) Grid.SetColumnSpan(row.Children[^1] as BindableObject, 2);
+        };
+        row.Add(label, icon != null ? 1 : 0, 0);
+        if (icon == null) Grid.SetColumnSpan(label, 2);
 
-        // כל אפשרות במסגרת משלה (כמו הכפתורים)
         var container = new Border
         {
-            Stroke = hasAccent ? accent.WithAlpha(0.6f) : Color.FromArgb("#BFDBFE"),
-            StrokeThickness = 1.2,
-            BackgroundColor = Colors.Transparent,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-            Padding = new Thickness(8, 0),
-            Margin = new Thickness(0, 3),
+            StrokeThickness = 0,
+            BackgroundColor = bg,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+            Padding = new Thickness(10, icon != null ? 9 : 14),
             Content = row
         };
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (s, e) =>
         {
-            container.BackgroundColor = Color.FromArgb("#EFF6FF"); // משוב קצר על הלחיצה
-            await Task.Delay(60);
+            container.Opacity = 0.6; // משוב קצר על הלחיצה
+            await Task.Delay(70);
+            container.Opacity = 1;
             onTap();
         };
         container.GestureRecognizers.Add(tap);
