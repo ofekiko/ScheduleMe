@@ -4,7 +4,8 @@ namespace OfekTutor.Controls;
 /// אפשרות בגיליון הפעולות. Background = צבע ההדגשה של השורה (אייקון וטקסט), למשל ירוק ל-WhatsApp.
 /// Icon = שם אייקון מ-Material Icons (אם אין - נבחר לפי האימוג'י שבתחילת הטקסט).
 /// </summary>
-public record PopupAction(string Text, Color? Background = null, Color? TextColor = null, string? Icon = null);
+/// Tile = כפתור במסגרת (אייקון מעל טקסט), כמה כאלה עומדים זה לצד זה בשורה אחת (למשל ניווט / התקשר / WhatsApp).
+public record PopupAction(string Text, Color? Background = null, Color? TextColor = null, string? Icon = null, bool Tile = false);
 
 /// <summary>
 /// מנוע החלונות הקופצים המשותף. כל המתודות מחזירות Task שמסתיים כשהמשתמש בוחר.
@@ -154,7 +155,21 @@ public partial class PopupHost : ContentView
         ActionSheetCancelButton.Text = cancel;
         ActionSheetButtonsContainer.Children.Clear();
 
-        foreach (var action in actions)
+        // כפתורי מסגרת (Tile) - בשורה אחת, זה לצד זה
+        var tiles = actions.Where(a => a.Tile).ToList();
+        if (tiles.Count > 0)
+        {
+            var row = new Grid { ColumnSpacing = 10, Margin = new Thickness(0, 4, 0, 6) };
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                string chosen = tiles[i].Text;
+                row.Add(BuildTile(tiles[i], () => Close(() => tcs.TrySetResult(chosen))), i, 0);
+            }
+            ActionSheetButtonsContainer.Children.Add(row);
+        }
+
+        foreach (var action in actions.Where(a => !a.Tile))
         {
             string chosen = action.Text;
             ActionSheetButtonsContainer.Children.Add(BuildRow(action, () => Close(() => tcs.TrySetResult(chosen))));
@@ -202,6 +217,53 @@ public partial class PopupHost : ContentView
         };
         container.GestureRecognizers.Add(tap);
         return container;
+    }
+
+    /// <summary>כפתור מסגרת: מסגרת בצבע ההדגשה, רקע בהיר מאוד באותו צבע, אייקון מעל טקסט.</summary>
+    private static View BuildTile(PopupAction action, Action onTap)
+    {
+        var (emojiIcon, text) = SplitEmoji(action.Text);
+        string? icon = action.Icon ?? emojiIcon;
+        Color accent = action.Background ?? RowText;
+
+        var tile = new Border
+        {
+            Stroke = accent,
+            StrokeThickness = 1.5,
+            BackgroundColor = accent.WithAlpha(0.07f),
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+            Padding = new Thickness(6, 10),
+            Content = new VerticalStackLayout
+            {
+                Spacing = 3,
+                HorizontalOptions = LayoutOptions.Center,
+                Children =
+                {
+                    icon != null ? Theme.Icon(icon, accent, 24) : new BoxView { HeightRequest = 0 },
+                    new Label { Text = text, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = accent, HorizontalTextAlignment = TextAlignment.Center }
+                }
+            }
+        };
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (s, e) =>
+        {
+            tile.BackgroundColor = accent.WithAlpha(0.18f);
+            await Task.Delay(60);
+            onTap();
+        };
+        tile.GestureRecognizers.Add(tap);
+        return tile;
+    }
+
+    /// <summary>
+    /// כמו ShowActionSheet, עם תוכן מעוצב מעל האפשרויות (למשל כרטיס פרטי שיעור ואז "נווט" / "התקשר").
+    /// </summary>
+    public Task<string?> ShowDetailsSheet(string title, View content, string cancel, params PopupAction[] actions)
+    {
+        var task = ShowActionSheet(title, cancel, actions);
+        content.Margin = new Thickness(0, 0, 0, 10);
+        ActionSheetButtonsContainer.Children.Insert(0, content);
+        return task;
     }
 
     /// <summary>

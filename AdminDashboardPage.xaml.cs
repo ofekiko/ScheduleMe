@@ -575,41 +575,61 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     {
         string Or(string? value, string fallback = "לא צוין") => string.IsNullOrWhiteSpace(value) ? fallback : value;
 
-        var lines = new List<string>
+        // ---- כותרת: שם התלמיד + תגיות (שעה, משך, מקצוע, קבוע, אונליין) ----
+        var start = TimeSpan.Parse(lesson.StartTimeString);
+        string range = $"{lesson.StartTimeString}–{start.Add(TimeSpan.FromMinutes(lesson.DurationMinutes)):hh\\:mm}";
+        string length = lesson.DurationMinutes switch { 60 => "שעה", 90 => "שעה וחצי", 120 => "שעתיים", var m => $"{m} דקות" };
+
+        var tags = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Direction = Microsoft.Maui.Layouts.FlexDirection.Row };
+        tags.Children.Add(Tag("schedule", range));
+        tags.Children.Add(Tag("timer", length));
+        tags.Children.Add(Tag("menu_book", lesson.Subject));
+        if (lesson.IsRecurring) tags.Children.Add(Tag("repeat", "שיעור קבוע"));
+        if (lesson.IsOnline) tags.Children.Add(Tag("videocam", "אונליין"));
+
+        var details = new VerticalStackLayout
         {
-            $"שם תלמיד: {lesson.StudentName}",
-            $"נושא השיעור: {lesson.Subject}",
-            $"שעת התחלה: {lesson.StartTimeString}",
-            $"משך השיעור: {lesson.DurationMinutes} דקות",
-            $"הערת התלמיד: {Or(lesson.StudentNotes, "אין הערות")}"
+            Spacing = 6,
+            Children =
+            {
+                new Label { Text = lesson.StudentName, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                tags
+            }
         };
-        if (lesson.FileCount > 0) lines.Add($"📎 קבצים מהתלמיד: {string.Join(", ", lesson.Files!.Select(f => f.Name))}");
-        if (lesson.IsRecurring) lines.Add("(שיעור קבוע)");
-        if (lesson.IsOnline) lines.Add($"💻 אונליין: {lesson.OnlineLink}");
 
-        lines.Add("");
-        lines.Add("--- פרטי התלמיד ---");
-        lines.Add($"📍 כתובת: {Or(lesson.StudentAddress)}");
-        if (lesson.ParentName != null) lines.Add($"הורה: {lesson.ParentName}");
-        lines.Add($"טלפון: {Or(lesson.StudentPhone)}");
-        lines.Add($"כיתה: {Or(lesson.Grade)}");
-        lines.Add($"יחידות לימוד: {Or(lesson.Units)}");
+        // ---- השיעור ----
+        var lessonRows = new List<View>
+        {
+            InfoRow("sticky_note_2", "הערה", Or(lesson.StudentNotes, "אין הערות"))
+        };
+        if (lesson.FileCount > 0) lessonRows.Add(InfoRow("attach_file", "קבצים", string.Join(", ", lesson.Files!.Select(f => f.Name))));
+        if (lesson.IsOnline) lessonRows.Add(InfoRow("link", "קישור", Or(lesson.OnlineLink)));
+        details.Children.Add(InfoCard("השיעור", lessonRows));
 
-        const string waze = "🧭 ניווט בוויז";
+        // ---- התלמיד ----
+        var studentRows = new List<View>();
+        if (lesson.ParentName != null) studentRows.Add(InfoRow("family_restroom", "הורה", lesson.ParentName));
+        studentRows.Add(InfoRow("call", "טלפון", Or(lesson.StudentPhone)));
+        studentRows.Add(InfoRow("location_on", "כתובת", Or(lesson.StudentAddress)));
+        studentRows.Add(InfoRow("school", "כיתה", Or(lesson.Grade)));
+        studentRows.Add(InfoRow("functions", "יחידות", Or(lesson.Units)));
+        details.Children.Add(InfoCard("התלמיד", studentRows));
+
+        const string waze = "🧭 Waze";
         const string call = "📞 התקשר";
         const string whatsapp = "💬 WhatsApp";
 
         var buttons = new List<PopupAction>();
-        const string openLink = "💻 פתח קישור לשיעור";
-        if (lesson.IsOnline && !string.IsNullOrWhiteSpace(lesson.OnlineLink)) buttons.Add(new PopupAction(openLink, Color.FromArgb("#2563EB"), Colors.White));
-        else if (!string.IsNullOrWhiteSpace(lesson.StudentAddress)) buttons.Add(new PopupAction(waze, Color.FromArgb("#33CCFF"), Colors.White));
+        const string openLink = "💻 קישור";
+        if (lesson.IsOnline && !string.IsNullOrWhiteSpace(lesson.OnlineLink)) buttons.Add(new PopupAction(openLink, Theme.Primary, Tile: true));
+        else if (!string.IsNullOrWhiteSpace(lesson.StudentAddress)) buttons.Add(new PopupAction(waze, Color.FromArgb("#0284C7"), Tile: true));
         if (!string.IsNullOrWhiteSpace(lesson.StudentPhone))
         {
-            buttons.Add(new PopupAction(call, Color.FromArgb("#3B82F6"), Colors.White));
-            buttons.Add(new PopupAction(whatsapp, Color.FromArgb("#25D366"), Colors.White));
+            buttons.Add(new PopupAction(call, Theme.Primary, Tile: true));
+            buttons.Add(new PopupAction(whatsapp, Color.FromArgb("#15803D"), Tile: true));
         }
 
-        string? choice = await Popups.ShowDetailsSheet("פרטי שיעור ותלמיד", string.Join("\n", lines), "סגור", buttons.ToArray());
+        string? choice = await Popups.ShowDetailsSheet("", details, "סגור", buttons.ToArray());
         try
         {
             switch (choice)
@@ -635,6 +655,56 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             AppLog.Error($"ShowLessonDetails/{choice}", ex);
             await Popups.ShowAlert("שגיאה", choice == call ? $"לא ניתן לחייג מהמכשיר הזה.\nהטלפון: {lesson.StudentPhone}" : "לא הצלחנו לפתוח.", "סגור");
         }
+    }
+
+    /// <summary>תגית קטנה בכחול בהיר: אייקון + טקסט.</summary>
+    private static View Tag(string icon, string text) => new Border
+    {
+        BackgroundColor = Theme.PrimarySoft,
+        StrokeThickness = 0,
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+        Padding = new Thickness(9, 4),
+        Margin = new Thickness(0, 0, 6, 6),
+        Content = new HorizontalStackLayout
+        {
+            Spacing = 4,
+            Children =
+            {
+                Theme.Icon(icon, Theme.Primary, 15),
+                new Label { Text = text, FontSize = Theme.FontCaption, TextColor = Theme.PrimaryText, VerticalOptions = LayoutOptions.Center }
+            }
+        }
+    };
+
+    /// <summary>שורת פרט: אייקון, שם הפרט באפור, והערך.</summary>
+    private static View InfoRow(string icon, string label, string value)
+    {
+        var row = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(26)), new ColumnDefinition(new GridLength(62)), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 6,
+            Padding = new Thickness(0, 7)
+        };
+        row.Add(Theme.Icon(icon, Theme.Slate, 19), 0, 0);
+        row.Add(new Label { Text = label, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        row.Add(new Label { Text = value, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap }, 2, 0);
+        return row;
+    }
+
+    /// <summary>קבוצת פרטים בכרטיס עם כותרת קטנה וקווים דקים בין השורות.</summary>
+    private static View InfoCard(string title, List<View> rows)
+    {
+        var stack = new VerticalStackLayout { Spacing = 0 };
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (i > 0) stack.Children.Add(new BoxView { HeightRequest = 1, Color = Theme.Line });
+            stack.Children.Add(rows[i]);
+        }
+        return new VerticalStackLayout
+        {
+            Spacing = 0,
+            Children = { Theme.SectionLabel(title), Theme.Card(stack, new Thickness(12, 2)) }
+        };
     }
 
     // ==========================================

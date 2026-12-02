@@ -110,7 +110,7 @@
             <VerticalStackLayout Spacing="4">
                 <BoxView WidthRequest="40" HeightRequest="4" CornerRadius="2" Color="#D1D5DB" HorizontalOptions="Center" Margin="0,0,0,10" />
                 <Label x:Name="ActionSheetTitleLabel" Style="{StaticResource PopupTitle}" FontSize="17" Margin="4,0,4,6" />
-                <ScrollView MaximumHeightRequest="460">
+                <ScrollView MaximumHeightRequest="600">
                     <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="2" />
                 </ScrollView>
                 <BoxView HeightRequest="1" Color="#EFF6FF" Margin="0,6,0,0" />
