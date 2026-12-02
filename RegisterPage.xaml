@@ -1,121 +1,222 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!--
+    מסך ההרשמה: כרטיסים לפי נושא (מי נרשם, פרטים, לימודים / ילדים, סיסמה, הודעות).
+    הצבעים כמו ב-Theme.cs: כחול #2563EB, אוף-וויט #FBFAF7, רקע #F3F4F1.
+-->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:OfekTutor.Controls"
              x:Class="OfekTutor.RegisterPage"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             BackgroundColor="#F3F4F1"
+             Title="הרשמה">
+
+    <ContentPage.Resources>
+        <!-- כרטיס של קבוצת שדות -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="#FBFAF7" />
+            <Setter Property="Stroke" Value="#E5E7EB" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+            <Setter Property="Padding" Value="16,14" />
+        </Style>
+        <!-- מסגרת לשדה (Entry / Picker) -->
+        <Style x:Key="Field" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="White" />
+            <Setter Property="Stroke" Value="#E5E7EB" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+        </Style>
+        <Style x:Key="CardTitle" TargetType="Label">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="TextColor" Value="#111827" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="Label">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextColor" Value="#6B7280" />
+            <Setter Property="Margin" Value="2,6,2,0" />
+        </Style>
+        <Style x:Key="Icon" TargetType="Label">
+            <Setter Property="FontFamily" Value="MaterialIcons" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="TextColor" Value="#9CA3AF" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+        <Style TargetType="Entry">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="TextColor" Value="#111827" />
+            <Setter Property="PlaceholderColor" Value="#9CA3AF" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+        <Style TargetType="Picker">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="TextColor" Value="#111827" />
+            <Setter Property="TitleColor" Value="#9CA3AF" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="VerticalOptions" Value="Center" />
+        </Style>
+    </ContentPage.Resources>
 
     <Grid>
-        <!-- שכבה 1: הטופס המקורי שלך -->
         <ScrollView>
-            <VerticalStackLayout
-                Spacing="20"
-                Padding="30,50,30,30"
-                VerticalOptions="Center">
+            <VerticalStackLayout Spacing="14" Padding="18,24,18,30" MaximumWidthRequest="520">
 
-                <Label
-                    Text="ברוכים הבאים ל-ScheduleMe! 📚"
-                    FontSize="28"
-                    FontAttributes="Bold"
-                    HorizontalOptions="Center"
-                    TextColor="#111827"
-                    Margin="0,0,0,30" />
+                <!-- כותרת -->
+                <VerticalStackLayout Spacing="4" Margin="0,0,0,6">
+                    <Image Source="logo_mark.png" WidthRequest="60" HeightRequest="60" HorizontalOptions="Center" />
+                    <Label Text="הרשמה ל-ScheduleMe" FontSize="24" FontAttributes="Bold" TextColor="#111827" HorizontalOptions="Center" Margin="0,8,0,0" />
+                    <Label Text="כמה פרטים ואפשר להתחיל לקבוע שיעורים" FontSize="15" TextColor="#6B7280" HorizontalOptions="Center" />
+                </VerticalStackLayout>
 
-                <!-- חשבון משפחתי: הורה שרושם ילד אחד או יותר -->
-                <HorizontalStackLayout Spacing="12">
-                    <Switch x:Name="ParentSwitch" OnColor="#2563EB" Toggled="OnParentToggled" />
-                    <Label Text="אני הורה ורושם/ת ילד/ים" VerticalOptions="Center" FontSize="16" />
-                </HorizontalStackLayout>
+                <!-- חשבון משפחתי -->
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
+                        <Label Grid.Column="0" Text="family_restroom" Style="{StaticResource Icon}" TextColor="#2563EB" FontSize="24" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
+                            <Label Text="אני הורה ורושם/ת ילד/ים" FontSize="16" TextColor="#111827" />
+                            <Label Text="אפשר לרשום כמה ילדים בחשבון אחד" FontSize="13" TextColor="#6B7280" />
+                        </VerticalStackLayout>
+                        <Switch x:Name="ParentSwitch" Grid.Column="2" OnColor="#2563EB" ThumbColor="White" Toggled="OnParentToggled" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
 
-                <Entry
-                    x:Name="NameEntry"
-                    Placeholder="שם מלא"
-                    ClearButtonVisibility="WhileEditing" />
+                <!-- פרטים -->
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label x:Name="DetailsTitle" Text="הפרטים שלך" Style="{StaticResource CardTitle}" />
 
-                <Entry
-                    x:Name="PhoneEntry"
-                    Placeholder="מספר טלפון"
-                    Keyboard="Telephone"
-                    ClearButtonVisibility="WhileEditing" />
-                
-                <Entry 
-                    x:Name="AddressEntry"
-                    Placeholder="כתובת מגורים (עיר, רחוב ומספר בית)"
-                    ClearButtonVisibility="WhileEditing" />
+                        <Label x:Name="NameLabel" Text="שם מלא" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource Field}">
+                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                                <Label Text="person" Style="{StaticResource Icon}" />
+                                <Entry x:Name="NameEntry" Grid.Column="1" Placeholder="ישראל ישראלי" ClearButtonVisibility="WhileEditing" />
+                            </Grid>
+                        </Border>
 
-                <Entry
-                    x:Name="EmailEntry"
-                    Placeholder="כתובת אימייל"
-                    Keyboard="Email"
-                    ClearButtonVisibility="WhileEditing" />
+                        <Label Text="טלפון" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource Field}">
+                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                                <Label Text="call" Style="{StaticResource Icon}" />
+                                <Entry x:Name="PhoneEntry" Grid.Column="1" Placeholder="050-1234567" Keyboard="Telephone" ClearButtonVisibility="WhileEditing" />
+                            </Grid>
+                        </Border>
 
-                <controls:KidsEditor x:Name="KidsEditor" IsVisible="False" />
+                        <Label Text="כתובת (לשיעורים בבית)" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource Field}">
+                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                                <Label Text="home" Style="{StaticResource Icon}" />
+                                <Entry x:Name="AddressEntry" Grid.Column="1" Placeholder="עיר, רחוב ומספר בית" ClearButtonVisibility="WhileEditing" />
+                            </Grid>
+                        </Border>
 
-                <Picker x:Name="GradePicker" Title="בחר כיתה...">
-                    <Picker.Items>
-                        <x:String>א'</x:String>
-                        <x:String>ב'</x:String>
-                        <x:String>ג'</x:String>
-                        <x:String>ד'</x:String>
-                        <x:String>ה'</x:String>
-                        <x:String>ו'</x:String>
-                        <x:String>ז'</x:String>
-                        <x:String>ח'</x:String>
-                        <x:String>ט'</x:String>
-                        <x:String>י'</x:String>
-                        <x:String>י"א</x:String>
-                        <x:String>י"ב</x:String>
-                    </Picker.Items>
-                </Picker>
+                        <Label Text="אימייל" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource Field}">
+                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                                <Label Text="mail" Style="{StaticResource Icon}" />
+                                <Entry x:Name="EmailEntry" Grid.Column="1" Placeholder="name@gmail.com" Keyboard="Email" ClearButtonVisibility="WhileEditing" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
 
-                <Picker x:Name="UnitsPicker" Title="בחר יחידות לימוד...">
-                    <Picker.Items>
-                        <x:String>3 יחידות</x:String>
-                        <x:String>4 יחידות</x:String>
-                        <x:String>5 יחידות</x:String>
-                        <x:String>חטיבת ביניים/יסודי (ללא יחידות)</x:String>
-                    </Picker.Items>
-                </Picker>
+                <!-- לימודים (תלמיד) -->
+                <Border x:Name="StudySection" Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="לימודים" Style="{StaticResource CardTitle}" />
+                        <Label Text="כיתה" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource Field}">
+                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                                <Label Text="school" Style="{StaticResource Icon}" />
+                                <Picker x:Name="GradePicker" Grid.Column="1" Title="בחר כיתה">
+                                    <Picker.Items>
+                                        <x:String>א'</x:String>
+                                        <x:String>ב'</x:String>
+                                        <x:String>ג'</x:String>
+                                        <x:String>ד'</x:String>
+                                        <x:String>ה'</x:String>
+                                        <x:String>ו'</x:String>
+                                        <x:String>ז'</x:String>
+                                        <x:String>ח'</x:String>
+                                        <x:String>ט'</x:String>
+                                        <x:String>י'</x:String>
+                                        <x:String>י"א</x:String>
+                                        <x:String>י"ב</x:String>
+                                    </Picker.Items>
+                                </Picker>
+                            </Grid>
+                        </Border>
+                        <Label Text="יחידות לימוד" Style="{StaticResource FieldLabel}" />
+                        <Border Style="{StaticResource Field}">
+                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                                <Label Text="menu_book" Style="{StaticResource Icon}" />
+                                <Picker x:Name="UnitsPicker" Grid.Column="1" Title="בחר יחידות">
+                                    <Picker.Items>
+                                        <x:String>3 יחידות</x:String>
+                                        <x:String>4 יחידות</x:String>
+                                        <x:String>5 יחידות</x:String>
+                                        <x:String>חטיבת ביניים/יסודי (ללא יחידות)</x:String>
+                                    </Picker.Items>
+                                </Picker>
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
 
-                <Entry
-                    x:Name="PasswordEntry"
-                    Placeholder="סיסמה"
-                    IsPassword="True"
-                    ClearButtonVisibility="WhileEditing" />
-                    
-                <Entry
-                    x:Name="ConfirmPasswordEntry"
-                    Placeholder="אימות סיסמה (הקלד שוב)"
-                    IsPassword="True"
-                    ClearButtonVisibility="WhileEditing" />
+                <!-- ילדים (הורה) -->
+                <Border x:Name="KidsSection" Style="{StaticResource Card}" IsVisible="False">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="הילדים" Style="{StaticResource CardTitle}" />
+                        <controls:KidsEditor x:Name="KidsEditor" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- סיסמה -->
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="סיסמה" Style="{StaticResource CardTitle}" />
+                        <Border Style="{StaticResource Field}">
+                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                                <Label Text="lock" Style="{StaticResource Icon}" />
+                                <Entry x:Name="PasswordEntry" Grid.Column="1" Placeholder="לפחות 6 תווים" IsPassword="True" ClearButtonVisibility="WhileEditing" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource Field}" Margin="0,4,0,0">
+                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                                <Label Text="lock" Style="{StaticResource Icon}" />
+                                <Entry x:Name="ConfirmPasswordEntry" Grid.Column="1" Placeholder="הקלד/י שוב את הסיסמה" IsPassword="True" ClearButtonVisibility="WhileEditing" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
 
                 <!-- העדפות הודעות (אפשר לשנות אחר כך בפרופיל) -->
-                <HorizontalStackLayout Spacing="12">
-                    <Switch x:Name="NotificationsSwitch" OnColor="#2563EB" IsToggled="True" />
-                    <Label Text="התראות על שיעורים (תזכורות ושינויים)" VerticalOptions="Center" FontSize="15" />
-                </HorizontalStackLayout>
-                <HorizontalStackLayout Spacing="12">
-                    <Switch x:Name="EmailsSwitch" OnColor="#2563EB" IsToggled="True" />
-                    <Label Text="מיילים על קביעה וביטול של שיעורים" VerticalOptions="Center" FontSize="15" />
-                </HorizontalStackLayout>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="הודעות" Style="{StaticResource CardTitle}" />
+                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
+                            <Label Grid.Column="0" Text="notifications" Style="{StaticResource Icon}" />
+                            <Label Grid.Column="1" Text="התראות על שיעורים (תזכורות ושינויים)" FontSize="15" TextColor="#111827" VerticalOptions="Center" />
+                            <Switch x:Name="NotificationsSwitch" Grid.Column="2" OnColor="#2563EB" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
+                            <Label Grid.Column="0" Text="mail" Style="{StaticResource Icon}" />
+                            <Label Grid.Column="1" Text="מיילים על קביעה וביטול של שיעורים" FontSize="15" TextColor="#111827" VerticalOptions="Center" />
+                            <Switch x:Name="EmailsSwitch" Grid.Column="2" OnColor="#2563EB" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
+                        </Grid>
+                        <Label Text="אפשר לשנות את זה אחר כך בפרופיל." FontSize="13" TextColor="#9CA3AF" />
+                    </VerticalStackLayout>
+                </Border>
 
-                <Button
-                    Text="הרשמה / כניסה"
-                    FontSize="18"
-                    FontAttributes="Bold"
-                    BackgroundColor="#2563EB"
-                    TextColor="White"
-                    CornerRadius="10"
-                    Padding="10"
-                    Margin="0,20,0,0"
-                    Clicked="OnLoginClicked" />
+                <Button Text="הרשמה" FontSize="17" FontAttributes="Bold" BackgroundColor="#2563EB" TextColor="#FBFAF7"
+                        CornerRadius="12" HeightRequest="52" Margin="0,6,0,0" Clicked="OnLoginClicked" />
 
-                <Button
-                    Text="ההרשמה מהווה הסכמה למדיניות הפרטיות (לקריאה)"
-                    FontSize="13"
-                    BackgroundColor="Transparent"
-                    TextColor="#6B7280"
-                    Clicked="OnPrivacyClicked" />
+                <Button Text="ההרשמה מהווה הסכמה למדיניות הפרטיות (לקריאה)" FontSize="13" BackgroundColor="Transparent"
+                        TextColor="#6B7280" Clicked="OnPrivacyClicked" />
 
             </VerticalStackLayout>
         </ScrollView>

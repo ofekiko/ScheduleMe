@@ -21,10 +21,10 @@ public partial class RegisterPage : ContentPage
     private void OnParentToggled(object? sender, ToggledEventArgs e)
     {
         bool parent = e.Value;
-        KidsEditor.IsVisible = parent;
-        GradePicker.IsVisible = !parent;
-        UnitsPicker.IsVisible = !parent;
-        NameEntry.Placeholder = parent ? "שם מלא (של ההורה)" : "שם מלא";
+        KidsSection.IsVisible = parent;
+        StudySection.IsVisible = !parent;
+        NameLabel.Text = parent ? "שם מלא (של ההורה)" : "שם מלא";
+        DetailsTitle.Text = parent ? "הפרטים שלך (ההורה)" : "הפרטים שלך";
         if (parent && KidsEditor.GetKids().Count == 0) KidsEditor.SetKids(null);
     }
 

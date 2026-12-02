@@ -1,4 +1,4 @@
-namespace OfekTutor.Controls;
+﻿namespace OfekTutor.Controls;
 
 /// <summary>ילד/ה בחשבון משפחתי (Students/{uid}/Kids/{kidId}).</summary>
 public class KidModel
@@ -30,10 +30,12 @@ public class KidsEditor : ContentView
         _addButton = new Button
         {
             Text = "+ הוספת ילד/ה",
-            BackgroundColor = Colors.Transparent,
-            TextColor = Color.FromArgb("#111827"),
+            BackgroundColor = Theme.ButtonBg,
+            TextColor = Theme.ButtonText,
             FontAttributes = FontAttributes.Bold,
-            HorizontalOptions = LayoutOptions.Start
+            CornerRadius = 12,
+            HeightRequest = 46,
+            HorizontalOptions = LayoutOptions.Fill
         };
         _addButton.Clicked += (s, e) => AddRow(NewId(), new KidModel());
 
@@ -42,7 +44,7 @@ public class KidsEditor : ContentView
             Spacing = 8,
             Children =
             {
-                new Label { Text = "הילדים שלומדים אצל אופק", FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827") },
+                new Label { Text = "לכל ילד/ה: שם, כיתה ויחידות לימוד.", FontSize = 14, TextColor = Theme.TextMuted },
                 _list,
                 _addButton
             }
@@ -101,13 +103,35 @@ public class KidsEditor : ContentView
             HorizontalOptions = LayoutOptions.End
         };
 
+        // כל שדה במסגרת משלו, כמו בשאר הטפסים
+        static View Field(string icon, View input) => new Border
+        {
+            BackgroundColor = Colors.White,
+            Stroke = Theme.Line,
+            StrokeThickness = 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(12, 0),
+            MinimumHeightRequest = 48,
+            Content = new Grid
+            {
+                ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+                ColumnSpacing = 8,
+                Children = { Theme.Icon(icon, Theme.TextFaint, 20), input }
+            }
+        };
+        Grid.SetColumn(name, 1);
+        Grid.SetColumn(grade, 1);
+        Grid.SetColumn(units, 1);
+        name.BackgroundColor = grade.BackgroundColor = units.BackgroundColor = Colors.Transparent;
+        name.FontSize = grade.FontSize = units.FontSize = 16;
+
         var card = new Border
         {
-            Stroke = Color.FromArgb("#E5E7EB"),
-            StrokeThickness = 1,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-            Padding = new Thickness(12, 6),
-            Content = new VerticalStackLayout { Spacing = 4, Children = { name, grade, units, remove } }
+            BackgroundColor = Theme.Page,
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(10, 10, 10, 4),
+            Content = new VerticalStackLayout { Spacing = 6, Children = { Field("child_care", name), Field("school", grade), Field("menu_book", units), remove } }
         };
 
         var row = new Row(id, card, name, grade, units);

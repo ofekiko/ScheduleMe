@@ -619,7 +619,13 @@ exports.cancelLesson = regional.https.onCall(async (data, context) => {
     if (!byTeacher) validateCancel(date, item, now);
 
     const db = admin.database();
-    await removeAttachments(lessonNoteKey(date, kind, id));
+    // כל מה שקשור לשיעור הזה נמחק איתו: קבצים שהתלמיד צירף, סיכום (וקבציו) ורישום התשלום
+    const key = lessonNoteKey(date, kind, id);
+    await Promise.all([
+        removeAttachments(key),
+        deleteNoteFiles(key),
+        db.ref().update({ [`LessonNotes/${key}`]: null, [`Payments/${key}`]: null })
+    ]);
     if (kind === "lesson") {
         await db.ref(`Lessons/${id}`).remove();
     } else {
