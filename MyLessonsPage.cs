@@ -110,11 +110,11 @@ public class MyLessonsPage : ContentPage
         string range = $"{lesson.StartTimeString}–{start.Add(TimeSpan.FromMinutes(lesson.DurationMinutes)):hh\\:mm}";
         string title = (lesson.KidId != null ? $"{lesson.StudentName} · " : "") + (lesson.Subject ?? "שיעור");
 
-        var tags = new HorizontalStackLayout { Children = { Tag("event", date.ToString("dddd d/M/yyyy", Hebrew)), Tag("schedule", range) } };
+        var tags = new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Children = { Tag("event", date.ToString("dddd d/M/yyyy", Hebrew)), Tag("schedule", range) } };
         var content = new VerticalStackLayout
         {
             Spacing = 8,
-            Children = { new Label { Text = title, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text }, tags }
+            Children = { new Label { Text = title, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center }, tags }
         };
 
         if (!string.IsNullOrWhiteSpace(lesson.StudentNotes))
@@ -176,7 +176,7 @@ public class MyLessonsPage : ContentPage
         StrokeThickness = 0,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
         Padding = new Thickness(9, 4),
-        Margin = new Thickness(0, 0, 6, 0),
+        Margin = new Thickness(3, 0, 3, 0),
         Content = new HorizontalStackLayout
         {
             Spacing = 4,

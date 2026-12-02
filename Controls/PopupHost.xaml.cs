@@ -274,7 +274,7 @@ public partial class PopupHost : ContentView
             row.Add(new Border
             {
                 WidthRequest = 34, HeightRequest = 34,
-                BackgroundColor = Color.FromArgb("#FFFFFF"),
+                BackgroundColor = Colors.Transparent, // בלי ריבוע לבן - האייקון על הרקע של השורה
                 StrokeThickness = 0,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
                 Content = Theme.Icon(icon, iconColor, 19)

@@ -582,8 +582,8 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
 
         // (לא FlexLayout - בתוך גיליון הוא תופס גובה מיותר ומשאיר שטח ריק למטה)
         var tags = new VerticalStackLayout { Spacing = 0 };
-        tags.Children.Add(new HorizontalStackLayout { Children = { Tag("schedule", range), Tag("timer", length), Tag("menu_book", lesson.Subject) } });
-        var extra = new HorizontalStackLayout();
+        tags.Children.Add(new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Children = { Tag("schedule", range), Tag("timer", length), Tag("menu_book", lesson.Subject) } });
+        var extra = new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center };
         if (lesson.IsRecurring) extra.Children.Add(Tag("repeat", "שיעור קבוע"));
         if (lesson.IsOnline) extra.Children.Add(Tag("videocam", "אונליין"));
         if (extra.Children.Count > 0) tags.Children.Add(extra);
@@ -593,7 +593,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             Spacing = 6,
             Children =
             {
-                new Label { Text = lesson.StudentName, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                new Label { Text = lesson.StudentName, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
                 tags
             }
         };
@@ -665,7 +665,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         StrokeThickness = 0,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
         Padding = new Thickness(9, 4),
-        Margin = new Thickness(0, 0, 6, 6),
+        Margin = new Thickness(3, 0, 3, 6),
         Content = new HorizontalStackLayout
         {
             Spacing = 4,
@@ -680,16 +680,32 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     /// <summary>שורת פרט: אייקון, שם הפרט באפור, והערך.</summary>
     private static View InfoRow(string icon, string label, string value)
     {
-        var row = new Grid
+        // ממורכז: שם הפרט (עם אייקון) קטן ואפור למעלה, הערך מתחתיו
+        return new VerticalStackLayout
         {
-            ColumnDefinitions = { new ColumnDefinition(new GridLength(26)), new ColumnDefinition(new GridLength(62)), new ColumnDefinition(GridLength.Star) },
-            ColumnSpacing = 6,
-            Padding = new Thickness(0, 7)
+            Spacing = 2,
+            Padding = new Thickness(0, 8),
+            Children =
+            {
+                new HorizontalStackLayout
+                {
+                    Spacing = 4,
+                    HorizontalOptions = LayoutOptions.Center,
+                    Children =
+                    {
+                        Theme.Icon(icon, Theme.Slate, 16),
+                        new Label { Text = label, FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }
+                    }
+                },
+                new Label { Text = value, FontSize = Theme.FontBody, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.WordWrap }
+            }
         };
-        row.Add(Theme.Icon(icon, Theme.Slate, 19), 0, 0);
-        row.Add(new Label { Text = label, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
-        row.Add(new Label { Text = value, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap }, 2, 0);
-        return row;
+    }
+
+    private static Label CenteredLabel(Label label)
+    {
+        label.HorizontalTextAlignment = TextAlignment.Center;
+        return label;
     }
 
     /// <summary>קבוצת פרטים בכרטיס עם כותרת קטנה וקווים דקים בין השורות.</summary>
@@ -704,7 +720,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         return new VerticalStackLayout
         {
             Spacing = 0,
-            Children = { Theme.SectionLabel(title), Theme.Card(stack, new Thickness(12, 2)) }
+            Children = { CenteredLabel(Theme.SectionLabel(title)), Theme.Card(stack, new Thickness(12, 2)) }
         };
     }
 
