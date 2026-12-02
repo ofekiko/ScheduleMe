@@ -48,12 +48,13 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     private static void HideKeyboard()
     {
 #if ANDROID
+        // דרך החלון הראשי (תמיד קיים) - השדה שהיה בפוקוס כבר לא על המסך אחרי מעבר הטאב
         var activity = Platform.CurrentActivity;
-        var focus = activity?.CurrentFocus;
-        if (activity == null || focus == null) return;
+        var decor = activity?.Window?.DecorView;
+        if (activity == null || decor == null) return;
         var imm = activity.GetSystemService(Android.Content.Context.InputMethodService) as Android.Views.InputMethods.InputMethodManager;
-        imm?.HideSoftInputFromWindow(focus.WindowToken, Android.Views.InputMethods.HideSoftInputFlags.None);
-        focus.ClearFocus();
+        imm?.HideSoftInputFromWindow(decor.WindowToken, Android.Views.InputMethods.HideSoftInputFlags.None);
+        activity.CurrentFocus?.ClearFocus();
 #endif
     }
 
