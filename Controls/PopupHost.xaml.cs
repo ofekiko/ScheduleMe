@@ -54,8 +54,19 @@ public partial class PopupHost : ContentView
         InitializeComponent();
         // ב-.NET 10 אנדרואיד מוסיף ריווח בגובה סרגל הניווט של המערכת - אצלנו סרגל הטאבים כבר מפריד,
         // אז בלי זה נשאר שטח ריק מתחת לגיליון / פס שאפשר ללחוץ דרכו
+        // (כל השכבות של הגיליון - אחרת אחת מהן מוסיפה את הריווח)
         SafeAreaEdges = SafeAreaEdges.None;
+        RootGrid.SafeAreaEdges = SafeAreaEdges.None;
         ActionSheetPopup.SafeAreaEdges = SafeAreaEdges.None;
+        ActionSheetStack.SafeAreaEdges = SafeAreaEdges.None;
+        ActionSheetGrab.SafeAreaEdges = SafeAreaEdges.None;
+        ActionSheetScroll.SafeAreaEdges = SafeAreaEdges.None;
+        ActionSheetButtonsContainer.SafeAreaEdges = SafeAreaEdges.None;
+
+        // גרירה של החלק העליון של הגיליון למטה - סוגרת אותו
+        var pan = new PanGestureRecognizer();
+        pan.PanUpdated += OnSheetPanned;
+        ActionSheetGrab.GestureRecognizers.Add(pan);
         lock (AllHosts) AllHosts.Add(new WeakReference<PopupHost>(this));
     }
 
@@ -300,6 +311,39 @@ public partial class PopupHost : ContentView
 
     private TaskCompletionSource<string?>? _actionSheetTcs;
     private void ActionSheetCancel_Clicked(object? sender, EventArgs e) => Close(() => _actionSheetTcs?.TrySetResult(null));
+
+    // ---------------- גרירה של הגיליון ----------------
+
+    private double _dragY;
+
+    private async void OnSheetPanned(object? sender, PanUpdatedEventArgs e)
+    {
+        switch (e.StatusType)
+        {
+            case GestureStatus.Started:
+                _dragY = 0;
+                break;
+            case GestureStatus.Running:
+                // רק למטה (למעלה לא זז)
+                _dragY = Math.Max(0, e.TotalY);
+                ActionSheetPopup.TranslationY = _dragY;
+                break;
+            case GestureStatus.Completed:
+            case GestureStatus.Canceled:
+                if (_dragY > Math.Max(90, ActionSheetPopup.Height * 0.25))
+                {
+                    await ActionSheetPopup.TranslateTo(0, ActionSheetPopup.Height + 40, 150, Easing.CubicIn);
+                    Close(null);
+                    ActionSheetPopup.TranslationY = 0;
+                }
+                else
+                {
+                    await ActionSheetPopup.TranslateTo(0, 0, 150, Easing.CubicOut);
+                }
+                _dragY = 0;
+                break;
+        }
+    }
 
     // ---------------- פתיחה / סגירה ----------------
 

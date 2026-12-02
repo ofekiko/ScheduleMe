@@ -56,7 +56,7 @@
         </Style>
     </ContentView.Resources>
 
-    <Grid>
+    <Grid x:Name="RootGrid">
         <!-- רקע מחשיך; לחיצה עליו סוגרת את החלון -->
         <BoxView x:Name="Overlay" BackgroundColor="#111827" Opacity="0.45">
             <BoxView.GestureRecognizers>
@@ -107,10 +107,13 @@
         <!-- Action Sheet: גיליון אפשרויות שעולה מלמטה -->
         <Border x:Name="ActionSheetPopup" BackgroundColor="#FBFAF7" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
                 Padding="18,10,18,16" VerticalOptions="End" HorizontalOptions="Fill" MaximumWidthRequest="600" IsVisible="False">
-            <VerticalStackLayout Spacing="4">
-                <Border WidthRequest="40" HeightRequest="4" StrokeThickness="0" BackgroundColor="#D1D5DB" StrokeShape="RoundRectangle 2" HorizontalOptions="Center" Margin="0,0,0,10" />
-                <Label x:Name="ActionSheetTitleLabel" Style="{StaticResource PopupTitle}" FontSize="17" Margin="4,0,4,6" />
-                <ScrollView MaximumHeightRequest="600">
+            <VerticalStackLayout x:Name="ActionSheetStack" Spacing="4">
+                <!-- אזור הגרירה: גרירה למטה סוגרת את הגיליון -->
+                <VerticalStackLayout x:Name="ActionSheetGrab" Padding="0,4,0,0" BackgroundColor="Transparent">
+                    <Border WidthRequest="40" HeightRequest="4" StrokeThickness="0" BackgroundColor="#D1D5DB" StrokeShape="RoundRectangle 2" HorizontalOptions="Center" Margin="0,0,0,10" />
+                    <Label x:Name="ActionSheetTitleLabel" Style="{StaticResource PopupTitle}" FontSize="17" Margin="4,0,4,6" />
+                </VerticalStackLayout>
+                <ScrollView x:Name="ActionSheetScroll" MaximumHeightRequest="600">
                     <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="2" />
                 </ScrollView>
                 <Button x:Name="ActionSheetCancelButton" Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" Clicked="ActionSheetCancel_Clicked" />
