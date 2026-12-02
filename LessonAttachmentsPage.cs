@@ -1,4 +1,4 @@
-using OfekTutor.Controls;
+﻿using OfekTutor.Controls;
 
 namespace OfekTutor;
 
@@ -26,39 +26,46 @@ public class LessonAttachmentsPage : ContentPage
         _files = lesson.Files?.ToList() ?? new List<LessonFile>();
         Title = "קבצים לשיעור";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Theme.Surface;
+        BackgroundColor = Theme.Page;
 
-        _attach = new Button
+        _attach = Theme.PrimaryButton("+ צרף קובץ");
+        _attach.IsVisible = editable;
+        _attach.Command = new Command(async () => await Attach());
+
+        // ראש: השיעור והמועד
+        var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
+        header.Add(new Border
         {
-            Text = "📎 צרף קובץ",
-            BackgroundColor = Color.FromArgb("#2563EB"),
-            TextColor = Colors.White,
-            CornerRadius = 8,
-            HeightRequest = 50,
-            IsVisible = editable,
-            Command = new Command(async () => await Attach())
-        };
+            WidthRequest = 46, HeightRequest = 46, StrokeThickness = 0,
+            BackgroundColor = Theme.PrimarySoft,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+            Content = Theme.Icon("attach_file", Theme.Primary, 24)
+        }, 0, 0);
+        header.Add(new VerticalStackLayout
+        {
+            Spacing = 0,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                new Label { Text = title, FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                new Label { Text = $"{DateTime.Parse(lesson.DateString).ToString("dddd d/M/yyyy", new System.Globalization.CultureInfo("he-IL"))} · {lesson.StartTimeString}", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted }
+            }
+        }, 1, 0);
 
         var stack = new VerticalStackLayout
         {
-            Padding = 25,
-            Spacing = 10,
+            Padding = new Thickness(16, 18, 16, 30),
+            Spacing = 14,
+            MaximumWidthRequest = 600,
             Children =
             {
-                new Label { Text = title, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827") },
-                new Label
-                {
-                    Text = $"{DateTime.Parse(lesson.DateString):dd/MM/yyyy} בשעה {lesson.StartTimeString}",
-                    FontSize = 14, TextColor = Color.FromArgb("#6B7280")
-                },
-                new Label
-                {
-                    Text = editable
-                        ? "יש דף עבודה שתרצה שנעבור עליו, או שאלה שצילמת? צרף אותו כאן ואופק יראה אותו לפני השיעור.\nעד 5 קבצים, עד 15MB לקובץ."
+                header,
+                Theme.Banner(editable ? "lightbulb" : "info",
+                    editable
+                        ? "יש דף עבודה שתרצה שנעבור עליו, או שאלה שצילמת? צרף אותו כאן ואופק יראה אותו לפני השיעור. עד 5 קבצים, עד 15MB לקובץ."
                         : "הקבצים שהתלמיד צירף לשיעור. לחיצה פותחת את הקובץ.",
-                    FontSize = 14, TextColor = Color.FromArgb("#4B5563"), Margin = new Thickness(0, 5, 0, 5)
-                },
-                _filesList,
+                    Theme.PrimarySoft, Theme.PrimaryText),
+                Theme.Card(_filesList, new Thickness(12)),
                 _attach
             }
         };
@@ -72,40 +79,22 @@ public class LessonAttachmentsPage : ContentPage
         _filesList.Children.Clear();
         if (_files.Count == 0)
         {
-            _filesList.Children.Add(new Label { Text = "אין קבצים עדיין.", FontSize = 15, TextColor = Color.FromArgb("#9CA3AF") });
+            _filesList.Children.Add(new VerticalStackLayout
+            {
+                Spacing = 6,
+                Padding = new Thickness(0, 16),
+                Children =
+                {
+                    Theme.Icon("folder_open", Theme.TextFaint, 36),
+                    new Label { Text = "אין קבצים עדיין", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
+                }
+            });
         }
 
         foreach (var file in _files.ToList())
         {
-            var row = new Grid
-            {
-                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-                ColumnSpacing = 8
-            };
-            row.Add(new Button
-            {
-                Text = $"📄 {file.Name} ({file.SizeText})",
-                BackgroundColor = Color.FromArgb("#EFF6FF"),
-                TextColor = Color.FromArgb("#111827"),
-                CornerRadius = 8,
-                FontSize = 14,
-                LineBreakMode = LineBreakMode.MiddleTruncation,
-                Command = new Command(async () => await Open(file))
-            }, 0, 0);
-
-            if (_editable)
-            {
-                row.Add(new Button
-                {
-                    Text = "✕",
-                    BackgroundColor = Color.FromArgb("#FEE2E2"),
-                    TextColor = Color.FromArgb("#DC2626"),
-                    CornerRadius = 8,
-                    Padding = new Thickness(14, 0),
-                    Command = new Command(async () => await Remove(file))
-                }, 1, 0);
-            }
-            _filesList.Children.Add(row);
+            var f = file;
+            _filesList.Children.Add(Theme.FileRow(f, async () => await Open(f), _editable ? async () => await Remove(f) : null));
         }
 
         _attach.IsEnabled = !_busy && _files.Count < MaxFiles;
@@ -173,7 +162,7 @@ public class LessonAttachmentsPage : ContentPage
         if (picked == null) return;
 
         _busy = true;
-        _attach.Text = "⏳ מעלה...";
+        _attach.Text = "מעלה...";
         Render();
         try
         {
@@ -197,7 +186,7 @@ public class LessonAttachmentsPage : ContentPage
         finally
         {
             _busy = false;
-            _attach.Text = "📎 צרף קובץ";
+            _attach.Text = "+ צרף קובץ";
             Render();
         }
     }

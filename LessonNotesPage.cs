@@ -1,4 +1,4 @@
-using OfekTutor.Controls;
+﻿using OfekTutor.Controls;
 
 namespace OfekTutor;
 
@@ -9,13 +9,13 @@ namespace OfekTutor;
 public class LessonNotesPage : ContentPage
 {
     private readonly PopupHost _popups = new();
-    private readonly VerticalStackLayout _list = new() { Padding = 15, Spacing = 12 };
+    private readonly VerticalStackLayout _list = new() { Padding = new Thickness(16, 14, 16, 24), Spacing = 12 };
 
     public LessonNotesPage()
     {
         Title = "סיכומים ושיעורי בית";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Color.FromArgb("#EFF6FF");
+        BackgroundColor = Theme.Page;
         Content = new Grid { Children = { new ScrollView { Content = _list }, _popups } };
     }
 
@@ -28,7 +28,7 @@ public class LessonNotesPage : ContentPage
     private async Task Load()
     {
         _list.Children.Clear();
-        _list.Children.Add(new ActivityIndicator { IsRunning = true, Color = Color.FromArgb("#2563EB"), Margin = new Thickness(0, 80, 0, 0) });
+        _list.Children.Add(new ActivityIndicator { IsRunning = true, Color = Theme.Primary, Margin = new Thickness(0, 80, 0, 0) });
 
         List<LessonNote> notes;
         try
@@ -46,13 +46,16 @@ public class LessonNotesPage : ContentPage
         _list.Children.Clear();
         if (notes.Count == 0)
         {
-            _list.Children.Add(new Label
+            _list.Children.Add(new VerticalStackLayout
             {
-                Text = "עדיין אין סיכומים.\nאחרי שיעור, אופק יכול לכתוב כאן סיכום ושיעורי בית.",
-                HorizontalTextAlignment = TextAlignment.Center,
-                FontSize = 16,
-                TextColor = Color.FromArgb("#6B7280"),
-                Margin = new Thickness(0, 80, 0, 0)
+                Spacing = 8,
+                Margin = new Thickness(0, 70, 0, 0),
+                Children =
+                {
+                    Theme.Icon("menu_book", Theme.TextFaint, 44),
+                    new Label { Text = "עדיין אין סיכומים", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
+                    new Label { Text = "אחרי שיעור, אופק יכול לכתוב כאן סיכום ושיעורי בית.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
+                }
             });
             return;
         }
@@ -60,77 +63,80 @@ public class LessonNotesPage : ContentPage
         foreach (var note in notes) _list.Children.Add(Card(note));
     }
 
+    private static readonly System.Globalization.CultureInfo Hebrew = new("he-IL");
+
+    /// <summary>
+    /// כרטיס סיכום: מקצוע (וילד בחשבון משפחתי) ותאריך, הסיכום, שיעורי הבית בתיבה משלהם, והקבצים.
+    /// </summary>
     private static View Card(LessonNote note)
     {
         string who = note.KidId != null && !string.IsNullOrEmpty(note.StudentName) ? $"{note.StudentName} · " : "";
-        var stack = new VerticalStackLayout
+        var header = new Grid
         {
-            Spacing = 6,
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 10
+        };
+        header.Add(new Border
+        {
+            WidthRequest = 40, HeightRequest = 40, StrokeThickness = 0,
+            BackgroundColor = Theme.PrimarySoft,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+            Content = Theme.Icon("menu_book", Theme.Primary, 22)
+        }, 0, 0);
+        header.Add(new VerticalStackLayout
+        {
+            Spacing = 0,
+            VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                new Label
-                {
-                    Text = $"{who}{note.Subject}",
-                    FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827")
-                },
-                new Label
-                {
-                    Text = $"{DateTime.Parse(note.DateString):dd/MM/yyyy} בשעה {note.StartTime}",
-                    FontSize = 13, TextColor = Color.FromArgb("#6B7280")
-                }
+                new Label { Text = $"{who}{note.Subject}", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                new Label { Text = $"{DateTime.Parse(note.DateString).ToString("dddd d/M/yyyy", Hebrew)} · {note.StartTime}", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }
             }
-        };
+        }, 1, 0);
+
+        var stack = new VerticalStackLayout { Spacing = 10, Children = { header } };
 
         if (!string.IsNullOrWhiteSpace(note.Summary))
         {
-            stack.Children.Add(new Label { Text = note.Summary, FontSize = 15, TextColor = Color.FromArgb("#111827"), LineBreakMode = LineBreakMode.WordWrap });
+            stack.Children.Add(new Label { Text = note.Summary, FontSize = Theme.FontBody, TextColor = Theme.Text, LineBreakMode = LineBreakMode.WordWrap, LineHeight = 1.2 });
         }
 
         if (!string.IsNullOrWhiteSpace(note.Homework))
         {
-            var homework = new Border
+            stack.Children.Add(new Border
             {
-                BackgroundColor = Color.FromArgb("#FEF3C7"),
-                Stroke = Colors.Transparent,
-                Padding = new Thickness(10, 8),
-                Margin = new Thickness(0, 4, 0, 0),
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
-                Content = new Label
+                BackgroundColor = Theme.WarningSoft,
+                StrokeThickness = 0,
+                Padding = new Thickness(12, 10),
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+                Content = new VerticalStackLayout
                 {
-                    Text = $"📚 שיעורי בית:\n{note.Homework}",
-                    FontSize = 15, TextColor = Color.FromArgb("#92400E"), LineBreakMode = LineBreakMode.WordWrap
+                    Spacing = 4,
+                    Children =
+                    {
+                        Theme.Meta("assignment", "שיעורי בית", Theme.Warning),
+                        new Label { Text = note.Homework, FontSize = Theme.FontBody, TextColor = Theme.Warning, LineBreakMode = LineBreakMode.WordWrap }
+                    }
                 }
-            };
-            stack.Children.Add(homework);
-        }
-
-        foreach (var file in note.Files ?? new List<LessonFile>())
-        {
-            if (string.IsNullOrEmpty(file.Url)) continue;
-            var url = file.Url;
-            stack.Children.Add(new Button
-            {
-                Text = $"📎 {file.Name} ({file.SizeText})",
-                BackgroundColor = Color.FromArgb("#EFF6FF"),
-                TextColor = Color.FromArgb("#111827"),
-                CornerRadius = 8,
-                FontSize = 14,
-                LineBreakMode = LineBreakMode.MiddleTruncation,
-                Command = new Command(async () =>
-                {
-                    try { await Launcher.OpenAsync(new Uri(url)); }
-                    catch (Exception ex) { AppLog.Error("LessonNotesPage.OpenFile", ex); }
-                })
             });
         }
 
-        return new Border
+        var files = (note.Files ?? new List<LessonFile>()).Where(f => !string.IsNullOrEmpty(f.Url)).ToList();
+        if (files.Count > 0)
         {
-            BackgroundColor = Theme.Surface,
-            Stroke = Color.FromArgb("#E5E7EB"),
-            Padding = 15,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-            Content = stack
-        };
+            stack.Children.Add(Theme.Meta("attach_file", files.Count == 1 ? "קובץ מצורף" : $"{files.Count} קבצים מצורפים"));
+            foreach (var file in files)
+            {
+                var url = file.Url!;
+                stack.Children.Add(Theme.FileRow(file, async () =>
+                {
+                    try { await Launcher.OpenAsync(new Uri(url)); }
+                    catch (Exception ex) { AppLog.Error("LessonNotesPage.OpenFile", ex); }
+                }));
+            }
+        }
+
+        var card = Theme.Card(stack, new Thickness(16, 14));
+        return card;
     }
 }

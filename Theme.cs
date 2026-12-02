@@ -207,6 +207,71 @@ public static class Theme
         return border;
     }
 
+    /// <summary>אייקון לפי סוג הקובץ (PDF / תמונה / אחר).</summary>
+    public static string FileIcon(LessonFile file)
+    {
+        string type = file.ContentType ?? "";
+        string name = file.Name.ToLowerInvariant();
+        if (type.Contains("pdf") || name.EndsWith(".pdf")) return "picture_as_pdf";
+        if (type.StartsWith("image") || name.EndsWith(".jpg") || name.EndsWith(".jpeg") || name.EndsWith(".png") || name.EndsWith(".heic")) return "image";
+        return "description";
+    }
+
+    /// <summary>שורת קובץ: אייקון לפי סוג, שם וגודל. לחיצה פותחת; onRemove (אם יש) מוסיף כפתור הסרה.</summary>
+    public static View FileRow(LessonFile file, Action? onOpen, Action? onRemove = null)
+    {
+        var grid = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 10
+        };
+        grid.Add(new Border
+        {
+            WidthRequest = 38, HeightRequest = 38, StrokeThickness = 0,
+            BackgroundColor = PrimarySoft,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Content = Icon(FileIcon(file), Primary, 20)
+        }, 0, 0);
+        grid.Add(new VerticalStackLayout
+        {
+            Spacing = 0,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                new Label { Text = file.Name, FontSize = FontSmall, TextColor = Text, LineBreakMode = LineBreakMode.MiddleTruncation },
+                new Label { Text = file.SizeText, FontSize = 12, TextColor = TextFaint }
+            }
+        }, 1, 0);
+        if (onRemove != null)
+        {
+            var remove = new Border
+            {
+                WidthRequest = 34, HeightRequest = 34, StrokeThickness = 0,
+                BackgroundColor = DangerSoft,
+                StrokeShape = new RoundRectangle { CornerRadius = 10 },
+                Content = Icon("close", Danger, 18)
+            };
+            remove.OnTap(onRemove);
+            grid.Add(remove, 2, 0);
+        }
+        else if (onOpen != null)
+        {
+            grid.Add(Icon("open_in_new", TextFaint, 18), 2, 0);
+        }
+
+        var row = new Border
+        {
+            BackgroundColor = Colors.White,
+            Stroke = Line,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(10, 8),
+            Content = grid
+        };
+        if (onOpen != null) row.OnTap(onOpen);
+        return row;
+    }
+
     /// <summary>מוסיף לחיצה לכל View.</summary>
     public static T OnTap<T>(this T view, Action action) where T : View
     {

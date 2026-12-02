@@ -1,4 +1,4 @@
-using Firebase.Database.Query;
+﻿using Firebase.Database.Query;
 using OfekTutor.Controls;
 
 namespace OfekTutor;
@@ -14,7 +14,7 @@ public class LessonNoteEditorPage : ContentPage
     private readonly PopupHost _popups = new();
     private readonly Editor _summary = NewEditor("מה עשינו בשיעור, מה הלך טוב, על מה צריך לעבוד...");
     private readonly Editor _homework = NewEditor("למשל: עמוד 45, תרגילים 1-6");
-    private readonly Label _status = new() { FontSize = 13, TextColor = Color.FromArgb("#6B7280") };
+    private readonly Label _status = new() { FontSize = Theme.FontSmall, TextColor = Theme.TextMuted };
     private readonly Button _save;
     private readonly Button _attach;
     private readonly VerticalStackLayout _filesList = new() { Spacing = 6 };
@@ -29,56 +29,51 @@ public class LessonNoteEditorPage : ContentPage
         _lesson = lesson;
         Title = "סיכום שיעור";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Theme.Surface;
+        BackgroundColor = Theme.Page;
 
-        _save = new Button
-        {
-            Text = "שמור",
-            BackgroundColor = Color.FromArgb("#2563EB"),
-            TextColor = Colors.White,
-            CornerRadius = 8,
-            HeightRequest = 50,
-            Margin = new Thickness(0, 15, 0, 0),
-            IsEnabled = false, // עד שהסיכום הקיים נטען
-            Command = new Command(async () => await Save())
-        };
+        _save = Theme.PrimaryButton("שמור");
+        _save.IsEnabled = false; // עד שהסיכום הקיים נטען
+        _save.Command = new Command(async () => await Save());
 
-        _attach = new Button
+        _attach = Theme.SecondaryButton("+ צרף קובץ");
+        _attach.IsEnabled = false;
+        _attach.Command = new Command(async () => await Attach());
+
+        // ראש: התלמיד, המקצוע והמועד
+        var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
+        header.Add(new Border
         {
-            Text = "📎 צרף קובץ",
-            BackgroundColor = Color.FromArgb("#EFF6FF"),
-            TextColor = Color.FromArgb("#111827"),
-            CornerRadius = 8,
-            FontAttributes = FontAttributes.Bold,
-            IsEnabled = false,
-            Command = new Command(async () => await Attach())
-        };
+            WidthRequest = 46, HeightRequest = 46, StrokeThickness = 0,
+            BackgroundColor = Theme.PrimarySoft,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+            Content = Theme.Icon("edit_note", Theme.Primary, 26)
+        }, 0, 0);
+        header.Add(new VerticalStackLayout
+        {
+            Spacing = 0,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                new Label { Text = $"{lesson.StudentName} · {lesson.Subject}", FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                new Label { Text = $"{DateTime.Parse(lesson.DateString).ToString("dddd d/M/yyyy", new System.Globalization.CultureInfo("he-IL"))} · {lesson.StartTimeString}", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted }
+            }
+        }, 1, 0);
 
         var form = new VerticalStackLayout
         {
-            Padding = 25,
-            Spacing = 8,
+            Padding = new Thickness(16, 18, 16, 30),
+            Spacing = 14,
+            MaximumWidthRequest = 600,
             Children =
             {
-                new Label
-                {
-                    Text = $"{lesson.StudentName} · {lesson.Subject}",
-                    FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827")
-                },
-                new Label
-                {
-                    Text = $"{DateTime.Parse(lesson.DateString):dd/MM/yyyy} בשעה {lesson.StartTimeString}",
-                    FontSize = 14, TextColor = Color.FromArgb("#6B7280")
-                },
+                header,
                 _status,
-                Caption("📝 סיכום השיעור"),
-                _summary,
-                Caption("📚 שיעורי בית"),
-                _homework,
-                Caption("📎 קבצים מצורפים"),
-                new Label { Text = "PDF, תמונה, Word וכו' - עד 15MB לקובץ.", FontSize = 12, TextColor = Color.FromArgb("#6B7280") },
-                _filesList,
-                _attach,
+                Section("notes", "סיכום השיעור", Framed(_summary)),
+                Section("assignment", "שיעורי בית", Framed(_homework)),
+                Section("attach_file", "קבצים מצורפים",
+                    new Label { Text = "PDF, תמונה, Word וכו' - עד 15MB לקובץ, עד 5 קבצים.", FontSize = 12, TextColor = Theme.TextFaint },
+                    _filesList,
+                    _attach),
                 _save
             }
         };
@@ -98,16 +93,32 @@ public class LessonNoteEditorPage : ContentPage
         AutoSize = EditorAutoSizeOption.TextChanges,
         MinimumHeightRequest = 110,
         MaxLength = 3000,
-        TextColor = Color.FromArgb("#111827"),
-        PlaceholderColor = Color.FromArgb("#9CA3AF"),
-        BackgroundColor = Color.FromArgb("#FBFAF7")
+        FontSize = Theme.FontBody,
+        TextColor = Theme.Text,
+        PlaceholderColor = Theme.TextFaint,
+        BackgroundColor = Colors.Transparent
     };
 
-    private static Label Caption(string text) => new()
+    /// <summary>שדה טקסט במסגרת לבנה.</summary>
+    private static View Framed(View input) => new Border
     {
-        Text = text, FontSize = 16, FontAttributes = FontAttributes.Bold,
-        TextColor = Color.FromArgb("#111827"), Margin = new Thickness(0, 10, 0, 0)
+        BackgroundColor = Colors.White,
+        Stroke = Theme.Line,
+        StrokeThickness = 1,
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+        Padding = new Thickness(10, 4),
+        Content = input
     };
+
+    /// <summary>כרטיס עם כותרת ואייקון.</summary>
+    private static View Section(string icon, string title, params View[] children)
+    {
+        var stack = new VerticalStackLayout { Spacing = 8, Children = { Theme.Meta(icon, title, Theme.Text) } };
+        ((Label)((HorizontalStackLayout)stack.Children[0]).Children[1]).FontAttributes = FontAttributes.Bold;
+        ((Label)((HorizontalStackLayout)stack.Children[0]).Children[1]).FontSize = Theme.FontBody;
+        foreach (var c in children) stack.Children.Add(c);
+        return Theme.Card(stack, new Thickness(14, 12));
+    }
 
     private async Task Load()
     {
@@ -176,47 +187,16 @@ public class LessonNoteEditorPage : ContentPage
         _filesList.Children.Clear();
         foreach (var file in _files.ToList())
         {
-            var row = new Grid
-            {
-                ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-                ColumnSpacing = 8,
-                Padding = new Thickness(10, 6),
-                BackgroundColor = Color.FromArgb("#FBFAF7")
-            };
-            var name = new Label
-            {
-                Text = $"📄 {file.Name} ({file.SizeText})",
-                FontSize = 14,
-                TextColor = Color.FromArgb("#111827"),
-                VerticalOptions = LayoutOptions.Center,
-                LineBreakMode = LineBreakMode.MiddleTruncation
-            };
-            if (!string.IsNullOrEmpty(file.Url))
-            {
-                var open = new TapGestureRecognizer();
-                open.Tapped += async (s, e) => await OpenFile(file);
-                name.GestureRecognizers.Add(open);
-                name.TextColor = Color.FromArgb("#111827");
-            }
-            var remove = new Button
-            {
-                Text = "✕",
-                BackgroundColor = Color.FromArgb("#FEE2E2"),
-                TextColor = Color.FromArgb("#DC2626"),
-                CornerRadius = 8,
-                Padding = new Thickness(10, 0),
-                HeightRequest = 34,
-                Command = new Command(() =>
+            var f = file;
+            _filesList.Children.Add(Theme.FileRow(f,
+                string.IsNullOrEmpty(f.Url) ? null : async () => await OpenFile(f),
+                () =>
                 {
                     // נמחק מ-Storage רק בשמירה (אם יוצאים בלי לשמור - הקובץ נשאר)
-                    _files.Remove(file);
+                    _files.Remove(f);
                     RenderFiles();
                     _attach.IsEnabled = !_uploading && _files.Count < MaxFiles;
-                })
-            };
-            row.Add(name, 0, 0);
-            row.Add(remove, 1, 0);
-            _filesList.Children.Add(row);
+                }));
         }
     }
 
@@ -256,7 +236,7 @@ public class LessonNoteEditorPage : ContentPage
 
         _uploading = true;
         _attach.IsEnabled = false;
-        _attach.Text = "⏳ מעלה...";
+        _attach.Text = "מעלה...";
         try
         {
             await using var stream = await picked.OpenReadAsync();
@@ -277,7 +257,7 @@ public class LessonNoteEditorPage : ContentPage
         finally
         {
             _uploading = false;
-            _attach.Text = "📎 צרף קובץ";
+            _attach.Text = "+ צרף קובץ";
             _attach.IsEnabled = _files.Count < MaxFiles;
         }
     }
