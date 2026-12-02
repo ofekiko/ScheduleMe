@@ -103,7 +103,8 @@ public class StudentAccountPage : ContentPage
     private async Task Logout()
     {
         if (!await _popups.ShowConfirm("התנתקות", "להתנתק מהאפליקציה?", "כן, התנתק", "ביטול")) return;
-        await FirebaseService.SignOutStudentAsync();
+        // ההתראות ממשיכות להגיע גם אחרי התנתקות (תזכורות לשיעורים), לכן לא מוחקים את כתובת ההתראות
+        FirebaseService.SignOut();
         Application.Current!.Windows[0].Page = new AppNavigationPage(new LoginPage());
     }
 

@@ -58,25 +58,6 @@ public static class FirebaseService
     }
 
     /// <summary>
-    /// התנתקות של תלמיד/הורה: קודם מוחקים את כתובת ההתראות של המכשיר מהחשבון,
-    /// כדי שמכשיר שהתנתק לא ימשיך לקבל התראות של החשבון הזה.
-    /// </summary>
-    public static async Task SignOutStudentAsync()
-    {
-        try
-        {
-            var uid = CurrentUid;
-            if (uid != null && !IsAdmin(CurrentEmail))
-                await Db.Child("Students").Child(uid).Child("FcmToken").DeleteAsync();
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("SignOut: clear FcmToken", ex);
-        }
-        SignOut();
-    }
-
-    /// <summary>
     /// מוחק את האימייל והסיסמה שגרסאות קודמות של האפליקציה שמרו במכשיר.
     /// </summary>
     public static void RemoveLegacySavedPassword()
