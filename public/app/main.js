@@ -1,0 +1,237 @@
+// ==========================================
+// ScheduleMe בדפדפן - לתלמידים ולהורים (בעיקר אייפון). המורה משתמש באפליקציית האנדרואיד.
+// ניווט לפי ה-hash: #/calendar, #/lessons, #/notes, #/profile, #/details, #/login, #/register
+// ==========================================
+import { auth, onAuthStateChanged, signOut, login, register, resetPassword, loadProfile, TEACHER_EMAIL } from "./firebase.js";
+import { h, icon, alertBox, dismissAll, spinner } from "./ui.js";
+import { state, GRADES, UNITS } from "./state.js";
+import { renderCalendar } from "./calendar.js";
+import { renderLessons, renderNotes } from "./lessons.js";
+import { renderProfile, renderDetails, kidsEditor } from "./profile.js";
+
+const root = document.getElementById("app");
+
+const TABS = [
+    { route: "calendar", title: "יומן", icon: "calendar_month" },
+    { route: "lessons", title: "השיעורים שלי", icon: "list_alt" },
+    { route: "notes", title: "סיכומים", icon: "menu_book" },
+    { route: "profile", title: "פרופיל", icon: "person" }
+];
+
+export const go = route => { location.hash = `#/${route}`; };
+const currentRoute = () => (location.hash.replace(/^#\/?/, "").split("?")[0]) || "calendar";
+
+/** מסך עם סרגל עליון (כותרת באמצע) וסרגל טאבים למטה. */
+export function screen(title, content, { back = null, tab = null, header = null } = {}) {
+    const top = header || h("header", { class: "topbar" },
+        back ? h("button", { class: "back", "aria-label": "חזרה", onclick: back }, icon("arrow_forward")) : h("span"),
+        h("h1", {}, title),
+        h("span"));
+    const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
+        TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => go(t.route) }, icon(t.icon), t.title))));
+    root.replaceChildren(top, h("main", {}, content), tabs);
+    document.title = `${title} · ScheduleMe`;
+    window.scrollTo(0, 0);
+}
+
+async function route() {
+    dismissAll(); // מעבר מסך סוגר חלונות פתוחים
+    const r = currentRoute();
+    if (!state.user) {
+        if (r === "register") return renderRegister();
+        return renderLogin();
+    }
+    switch (r) {
+        case "lessons": return renderLessons();
+        case "notes": return renderNotes();
+        case "profile": return renderProfile();
+        case "details": return renderDetails();
+        default: return renderCalendar();
+    }
+}
+window.addEventListener("hashchange", route);
+
+// ---------------- כניסה ----------------
+
+function renderLogin() {
+    const email = h("input", { class: "field-input", type: "email", autocomplete: "email", placeholder: "name@gmail.com", dir: "ltr" });
+    const pass = h("input", { class: "field-input", type: "password", autocomplete: "current-password", placeholder: "הסיסמה שלך" });
+    const err = h("div", { class: "error" });
+    const btn = h("button", { class: "btn primary", type: "submit" }, "כניסה");
+
+    const form = h("form", {
+        onsubmit: async e => {
+            e.preventDefault();
+            err.textContent = "";
+            if (!email.value.trim() || !pass.value) { err.textContent = "הכניסו אימייל וסיסמה."; return; }
+            btn.disabled = true; btn.textContent = "מתחבר...";
+            try {
+                await login(email.value, pass.value);
+                // onAuthStateChanged ממשיך מכאן
+            } catch (ex) {
+                err.textContent = /invalid|wrong|not-found|credential/i.test(ex.code || "") ? "האימייל או הסיסמה לא נכונים." :
+                    /too-many/i.test(ex.code || "") ? "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות." : "לא הצלחנו להתחבר. בדקו את החיבור ונסו שוב.";
+                btn.disabled = false; btn.textContent = "כניסה";
+            }
+        }
+    },
+        h("div", { class: "field" }, h("label", {}, "אימייל"), email),
+        h("div", { class: "field" }, h("label", {}, "סיסמה"), pass),
+        err, btn);
+
+    root.replaceChildren(h("div", { class: "auth" },
+        h("div", { class: "logo" }, icon("event_available")),
+        h("h1", {}, "ScheduleMe"),
+        h("p", { class: "lead" }, "קביעת שיעורים פרטיים עם אופק"),
+        form,
+        h("button", {
+            class: "btn link", onclick: async () => {
+                if (!email.value.trim()) { err.textContent = "כתבו את האימייל שלכם למעלה, ואז לחצו שוב."; return; }
+                try { await resetPassword(email.value); await alertBox("נשלח", "שלחנו לך מייל עם קישור לאיפוס הסיסמה (בדקו גם בספאם)."); }
+                catch { err.textContent = "לא הצלחנו לשלוח מייל איפוס. בדקו את האימייל."; }
+            }
+        }, "שכחתי סיסמה"),
+        h("div", { class: "divider", style: "margin:14px 0" }),
+        h("button", { class: "btn secondary", onclick: () => go("register") }, "אין לך חשבון? להרשמה"),
+        h("p", { class: "center", style: "margin-top:22px;font-size:13px" }, h("a", { href: "/privacy/" }, "מדיניות פרטיות"))));
+    document.title = "כניסה · ScheduleMe";
+}
+
+// ---------------- הרשמה ----------------
+
+function renderRegister() {
+    const field = (label, input) => h("div", { class: "field" }, h("label", {}, label), input);
+    const input = (attrs = {}) => h("input", { class: "field-input", ...attrs });
+    const select = (placeholder, options) => h("select", { class: "field-input" },
+        h("option", { value: "" }, placeholder), options.map(o => h("option", { value: o }, o)));
+
+    const parent = h("input", { type: "checkbox" });
+    const name = input({ autocomplete: "name", placeholder: "ישראל ישראלי" });
+    const phone = input({ type: "tel", autocomplete: "tel", placeholder: "050-1234567", dir: "ltr" });
+    const address = input({ autocomplete: "street-address", placeholder: "עיר, רחוב ומספר בית" });
+    const email = input({ type: "email", autocomplete: "email", placeholder: "name@gmail.com", dir: "ltr" });
+    const grade = select("בחרו כיתה", GRADES);
+    const units = select("בחרו יחידות", UNITS);
+    const pass = input({ type: "password", autocomplete: "new-password", placeholder: "לפחות 6 תווים" });
+    const pass2 = input({ type: "password", autocomplete: "new-password", placeholder: "הקלידו שוב את הסיסמה" });
+    const wantsNotif = h("input", { type: "checkbox", checked: true });
+    const wantsEmails = h("input", { type: "checkbox", checked: true });
+    const kids = kidsEditor({});
+    const nameLabel = h("label", {}, "שם מלא");
+    const study = h("div", { class: "row2" }, field("כיתה", grade), field("יחידות", units));
+    kids.el.style.display = "none";
+    parent.addEventListener("change", () => {
+        study.style.display = parent.checked ? "none" : "";
+        kids.el.style.display = parent.checked ? "" : "none";
+        nameLabel.textContent = parent.checked ? "שם מלא (של ההורה)" : "שם מלא";
+        if (parent.checked && kids.count() === 0) kids.add();
+    });
+
+    const err = h("div", { class: "error" });
+    const btn = h("button", { class: "btn primary", type: "submit" }, "הרשמה");
+
+    const form = h("form", {
+        onsubmit: async e => {
+            e.preventDefault();
+            err.textContent = "";
+            const isParent = parent.checked;
+            const cleanPhone = phone.value.replace(/[-\s]/g, "");
+            if (!name.value.trim() || !phone.value.trim() || !address.value.trim() || !email.value.trim() || !pass.value || !pass2.value ||
+                (!isParent && (!grade.value || !units.value))) { err.textContent = "מלאו את כל השדות כדי להמשיך."; return; }
+            if (isParent) { const kErr = kids.validate(); if (kErr) { err.textContent = kErr; return; } }
+            if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) { err.textContent = "כתובת האימייל אינה תקינה."; return; }
+            if (pass.value.length < 6) { err.textContent = "הסיסמה צריכה להכיל לפחות 6 תווים."; return; }
+            if (pass.value !== pass2.value) { err.textContent = "הסיסמאות אינן תואמות."; return; }
+            if (!/^05\d{8}$/.test(cleanPhone)) { err.textContent = "מספר הטלפון אינו תקין."; return; }
+
+            const profile = {
+                FullName: name.value.trim(), Phone: cleanPhone, Address: address.value.trim(),
+                WantsNotifications: wantsNotif.checked, WantsEmails: wantsEmails.checked
+            };
+            if (isParent) { profile.IsParent = true; profile.Kids = kids.get(); }
+            else { profile.Grade = grade.value; profile.Units = units.value; }
+
+            btn.disabled = true; btn.textContent = "נרשם...";
+            registering = true;
+            try {
+                await register(email.value, pass.value, profile);
+                registering = false;
+                await alertBox("ברוכים הבאים!", `ההרשמה בוצעה בהצלחה, ${profile.FullName}.`, "המשך");
+                await startSession();
+            } catch (ex) {
+                err.textContent = /email-already/i.test(ex.code || "") ? "כבר יש חשבון עם האימייל הזה. אפשר להתחבר." :
+                    /weak-password/i.test(ex.code || "") ? "הסיסמה חלשה מדי." : "ההרשמה נכשלה. בדקו את החיבור ונסו שוב.";
+                registering = false;
+                btn.disabled = false; btn.textContent = "הרשמה";
+            }
+        }
+    },
+        h("div", { class: "card", style: "margin-bottom:12px" },
+            h("label", { class: "switch-row" }, h("span", {}, "אני הורה ורוצה לקבוע שיעורים לילדים שלי"), parent)),
+        h("div", { class: "field" }, nameLabel, name),
+        field("טלפון", phone),
+        field("כתובת (לשיעורים בבית)", address),
+        field("אימייל", email),
+        study,
+        kids.el,
+        field("סיסמה", pass),
+        field("אימות סיסמה", pass2),
+        h("div", { class: "card", style: "margin:4px 0 12px" },
+            h("label", { class: "switch-row" }, h("span", {}, "תזכורות והתראות"), wantsNotif),
+            h("label", { class: "switch-row" }, h("span", {}, "עדכונים במייל"), wantsEmails)),
+        h("p", { style: "font-size:13px;color:var(--muted)" }, "בהרשמה את/ה מסכים/ה ל", h("a", { href: "/privacy/", target: "_blank" }, "מדיניות הפרטיות"), "."),
+        err, btn);
+
+    screen("הרשמה", h("div", {}, form, h("button", { class: "btn link", onclick: () => go("login") }, "יש לך חשבון? לכניסה")),
+        { back: () => go("login") });
+    document.querySelector(".tabs").remove();
+}
+
+// ---------------- התחלה ----------------
+
+/** אחרי התחברות: טוענים את הפרופיל, ומוודאים שזה חשבון תלמיד. */
+async function startSession() {
+    root.replaceChildren(spinner());
+    const u = auth.currentUser;
+    if (!u) { state.user = null; return route(); }
+    if ((u.email || "").toLowerCase() === TEACHER_EMAIL) {
+        await signOut(auth);
+        await alertBox("גרסת הדפדפן היא לתלמידים", "כמורה, השתמש באפליקציית האנדרואיד.");
+        return;
+    }
+    try {
+        state.profile = await loadProfile();
+    } catch {
+        state.profile = null;
+    }
+    if (!state.profile) {
+        // יכול לקרות לרגע מיד אחרי הרשמה; אם עדיין אין - החשבון לא שלם
+        await new Promise(r => setTimeout(r, 800));
+        state.profile = await loadProfile().catch(() => null);
+    }
+    if (!state.profile) {
+        await signOut(auth);
+        await alertBox("החשבון לא נמצא", "לא מצאנו פרטי תלמיד לחשבון הזה. נסו להירשם שוב או פנו לאופק.");
+        return;
+    }
+    state.user = u;
+    if (["login", "register", ""].includes(currentRoute())) go("calendar");
+    else route();
+}
+
+export async function logout() {
+    await signOut(auth);
+    state.user = null; state.profile = null;
+    go("login");
+}
+
+// בזמן הרשמה ההתחברות קורית לפני שהפרופיל נשמר - ממתינים לסוף ההרשמה
+let registering = false;
+let first = true;
+onAuthStateChanged(auth, async u => {
+    if (registering) return;
+    if (u && !state.user) await startSession();
+    else if (!u) { state.user = null; state.profile = null; route(); }
+    else if (first) route();
+    first = false;
+});

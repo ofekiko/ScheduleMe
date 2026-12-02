@@ -1,0 +1,107 @@
+// ==========================================
+// חיבור ל-Firebase (אותו פרויקט ואותן פונקציות ענן כמו אפליקציית האנדרואיד)
+// ==========================================
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+    getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+    sendPasswordResetEmail, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, get, set, update, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
+import { getStorage, ref as storageRef, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+const app = initializeApp({
+    apiKey: "AIzaSyB_c3dOn0-Vx8r66F12z7bNRYmMiUs41Dg",
+    authDomain: "ofeks-app.firebaseapp.com",
+    databaseURL: "https://ofeks-app-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "ofeks-app",
+    storageBucket: "ofeks-app.firebasestorage.app"
+});
+
+export const auth = getAuth(app);
+const db = getDatabase(app);
+const functions = getFunctions(app, "europe-west1");
+const storage = getStorage(app);
+
+export const TEACHER_EMAIL = "ofekiko89@gmail.com";
+export const TEACHER_PHONE = "0558824368";
+export const MAX_FILE_BYTES = 15 * 1024 * 1024;
+
+export { onAuthStateChanged, signOut };
+
+// ---------------- התחברות / הרשמה ----------------
+
+export const login = (email, password) => signInWithEmailAndPassword(auth, email.trim(), password);
+export const resetPassword = email => sendPasswordResetEmail(auth, email.trim());
+
+/** יוצר משתמש ושומר את הפרופיל ב-/Students/{uid} - אותם שדות כמו בהרשמה באפליקציה. */
+export async function register(email, password, profile) {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    const data = {
+        ...profile,
+        Email: email.trim().toLowerCase(),
+        RegistrationDate: new Date().toISOString().replace("T", " ").slice(0, 19)
+    };
+    await set(ref(db, `Students/${cred.user.uid}`), data);
+    return cred.user;
+}
+
+export async function loadProfile() {
+    const uid = auth.currentUser && auth.currentUser.uid;
+    if (!uid) return null;
+    const snap = await get(ref(db, `Students/${uid}`));
+    return snap.exists() ? snap.val() : null;
+}
+
+/** עדכון חלקי (לא מוחק שדות אחרים כמו FcmToken). */
+export const saveProfile = changes => update(ref(db, `Students/${auth.currentUser.uid}`), changes);
+
+/** הערה לשיעור: נשמרת ישירות בשיעור (החוקים מאפשרים לתלמיד לעדכן רק את ההערה שלו). */
+export function saveLessonNote(lesson, text) {
+    const path = lesson.IsRecurring ? `RecurringLessons/${lesson.RecurringId}/StudentNotes` : `Lessons/${lesson.Id}/StudentNotes`;
+    return set(ref(db, path), text);
+}
+
+/** מייל למורה (פונקציית ענן שולחת אותו). לא קריטי - שגיאה לא מפילה את הפעולה. */
+export async function emailTeacher(subject, body) {
+    try { await push(ref(db, "EmailQueue"), { Subject: subject, Body: body }); } catch (e) { console.warn(e); }
+}
+
+// ---------------- פונקציות ענן ----------------
+
+async function call(name, data) {
+    try {
+        const res = await httpsCallable(functions, name)(data || {});
+        return res.data;
+    } catch (e) {
+        // השרת מחזיר הודעות שגיאה בעברית (HttpsError) - מציגים אותן כמו שהן
+        const err = new Error(e && e.message && !/^internal$/i.test(e.message) ? e.message : "משהו השתבש. בדקו את החיבור ונסו שוב.");
+        err.code = e && e.code;
+        throw err;
+    }
+}
+
+const keyOf = l => ({ kind: l.IsRecurring ? "recurring" : "lesson", id: l.IsRecurring ? l.RecurringId : l.Id });
+
+export const api = {
+    getSchedule: (from, to, includeHistory = false) => call("getSchedule", { from, to, includeHistory }),
+    bookLesson: (b) => call("bookLesson", { notes: "", online: false, dryRun: false, ...b }),
+    cancelLesson: l => call("cancelLesson", { date: l.DateString, ...keyOf(l) }),
+    moveLesson: (l, newDate, newStart) => call("moveLesson", { date: l.DateString, ...keyOf(l), newDate, newStart }),
+    joinWaitlist: date => call("joinWaitlist", { date }),
+    leaveWaitlist: date => call("leaveWaitlist", { date }),
+    setLessonOnline: (l, online) => call("setLessonOnline", { date: l.DateString, ...keyOf(l), online }),
+    setLessonAttachments: (l, files) =>
+        call("setLessonAttachments", { date: l.DateString, ...keyOf(l), files: files.map(f => ({ path: f.Path, name: f.Name })) }),
+    myLessonNotes: async () => (await call("myLessonNotes", {})).notes || [],
+    deleteMyAccount: () => call("deleteMyAccount", {})
+};
+
+/** מעלה קובץ לתיקייה של התלמיד (StudentFiles/{uid}); מצורף לשיעור רק אחרי setLessonAttachments. */
+export async function uploadStudentFile(file) {
+    const ext = (file.name.match(/\.[A-Za-z0-9]{1,8}$/) || [""])[0];
+    const rand = crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : String(Date.now()) + Math.random().toString(16).slice(2);
+    const path = `StudentFiles/${auth.currentUser.uid}/${rand}${ext}`;
+    await uploadBytes(storageRef(storage, path), file, { contentType: file.type || "application/octet-stream" });
+    return { Name: file.name, Path: path, Size: file.size, ContentType: file.type };
+}
