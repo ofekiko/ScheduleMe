@@ -177,7 +177,7 @@ public partial class PopupHost : ContentView
         // בחירה קצרה (משך שיעור, מקצוע, ילד) - צ'יפים זה לצד זה במקום רשימה
         if (IsChipChoice(actions))
         {
-            var chips = new Grid { ColumnSpacing = 8 };
+            var chips = new Grid { ColumnSpacing = 8, Margin = new Thickness(40, 0) }; // אותו רוחב כמו "ביטול"
             for (int i = 0; i < actions.Length; i++)
             {
                 chips.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
@@ -284,7 +284,8 @@ public partial class PopupHost : ContentView
         // האייקון מחוץ לכפתור, בצד, על הרקע של החלון
         var row = new Grid
         {
-            ColumnDefinitions = { new ColumnDefinition(new GridLength(30)), new ColumnDefinition(GridLength.Star) },
+            // עמודה ריקה משמאל ברוחב של עמודת האייקון - הכפתור בדיוק באמצע
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(30)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(30)) },
             ColumnSpacing = 10
         };
         if (icon != null) row.Add(Theme.Icon(icon, iconColor, 22), 0, 0);

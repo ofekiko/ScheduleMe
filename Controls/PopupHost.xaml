@@ -127,7 +127,7 @@
                 <ScrollView x:Name="ActionSheetScroll" MaximumHeightRequest="600">
                     <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="8" Margin="0,12,0,0" />
                 </ScrollView>
-                <Button x:Name="ActionSheetCancelButton" Style="{StaticResource QuietButton}" Margin="0,12,0,0" Clicked="ActionSheetCancel_Clicked" />
+                <Button x:Name="ActionSheetCancelButton" Style="{StaticResource QuietButton}" Margin="40,12,40,0" Clicked="ActionSheetCancel_Clicked" />
             </VerticalStackLayout>
         </Border>
     </Grid>
