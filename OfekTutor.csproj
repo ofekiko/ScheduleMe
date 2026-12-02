@@ -53,7 +53,8 @@
 		<AndroidSigningKeyStore>$(USERPROFILE)\.scheduleme\scheduleme-release.keystore</AndroidSigningKeyStore>
 		<AndroidSigningKeyAlias>scheduleme</AndroidSigningKeyAlias>
 		<AndroidSigningStorePass>file:$(USERPROFILE)\.scheduleme\keystore-pass.txt</AndroidSigningStorePass>
-		<AndroidSigningKeyPass>file:$(USERPROFILE)\.scheduleme\keystore-pass.txt</AndroidSigningKeyPass>
+		<!-- apksigner קורא את שתי הסיסמאות מאותו קובץ ברצף, לכן לסיסמת המפתח יש עותק נפרד -->
+		<AndroidSigningKeyPass>file:$(USERPROFILE)\.scheduleme\key-pass.txt</AndroidSigningKeyPass>
 	</PropertyGroup>
 
 	<ItemGroup>
