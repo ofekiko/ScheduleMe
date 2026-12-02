@@ -23,7 +23,7 @@ const RULES = {
     slotMinutes: 15,            // גודל משבצת
     maxDaysAhead: 14,           // עד שבועיים מראש
     minMinutesAhead: 60,        // לא פחות משעה מראש
-    durations: [60, 120],
+    durations: [60, 90, 120],
     subjects: ["מתמטיקה", "מדעי המחשב"],
     maxNotesLength: 2000,
     maxRangeDays: 21,           // טווח מקסימלי לבקשת יומן אחת

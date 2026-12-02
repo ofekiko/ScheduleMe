@@ -23,7 +23,8 @@ public class SettingsPage : ContentPage
     private readonly Entry _maxDaysAhead = Number("ימים");
     private readonly Entry _minMinutesAhead = Number("דקות");
     private readonly Entry _price60 = Number("מחיר לשעה");
-    private readonly Entry _price120 = Number("מחיר לשעתיים (ריק = פי 2)");
+    private readonly Entry _price90 = Number("ריק = פי 1.5");
+    private readonly Entry _price120 = Number("ריק = פי 2");
     private readonly Picker _noteMonths = new() { Title = "חודשים", ItemsSource = NoteMonthsOptions };
     private readonly Picker _attachmentMonths = new() { Title = "חודשים", ItemsSource = AttachmentMonthsOptions };
     private readonly Entry _onlineLink = new()
@@ -60,7 +61,8 @@ public class SettingsPage : ContentPage
 
                 Section("payments", "מחירים",
                     Row(Field("שיעור של שעה (₪)", "payments", _price60),
-                        Field("שיעור של שעתיים (₪)", "payments", _price120)),
+                        Field("שעה וחצי (₪)", "payments", _price90)),
+                    Field("שיעור של שעתיים (₪)", "payments", _price120),
                     Field("לעקוב אחרי תשלומים מתאריך", "event_available", _startDate,
                           "שיעורים לפני התאריך הזה לא ייחשבו כחוב.")),
 
@@ -226,6 +228,7 @@ public class SettingsPage : ContentPage
             if (prices != null)
             {
                 _price60.Text = prices.Price60 > 0 ? prices.Price60.ToString("0.##") : "";
+                _price90.Text = prices.Price90 > 0 ? prices.Price90.ToString("0.##") : "";
                 _price120.Text = prices.Price120 > 0 ? prices.Price120.ToString("0.##") : "";
                 if (DateTime.TryParse(prices.StartDate, out var start)) _startDate.Date = start;
             }
@@ -276,7 +279,9 @@ public class SettingsPage : ContentPage
         else if (lastStart < dayStart) error = "השעה האחרונה להתחלת שיעור לא יכולה להיות לפני השעה הראשונה.";
         else if (dayStart < 6 * 60 || lastStart > 23 * 60 || fridayEnd > 23 * 60) error = "שעות השיעורים צריכות להיות בין 06:00 ל-23:00.";
 
-        decimal price60 = 0, price120 = 0;
+        decimal price60 = 0, price90 = 0, price120 = 0;
+        if (error == null && !string.IsNullOrWhiteSpace(_price90.Text) && (!decimal.TryParse(_price90.Text, out price90) || price90 < 0))
+            error = "המחיר לשעה וחצי לא תקין.";
         if (error == null && !string.IsNullOrWhiteSpace(_price60.Text) && (!decimal.TryParse(_price60.Text, out price60) || price60 < 0))
             error = "המחיר לשעה לא תקין.";
         if (error == null && !string.IsNullOrWhiteSpace(_price120.Text) && (!decimal.TryParse(_price120.Text, out price120) || price120 < 0))
@@ -327,6 +332,7 @@ public class SettingsPage : ContentPage
             await FirebaseService.Db.Child("Settings").Child("Payments").PatchAsync(new Dictionary<string, object>
             {
                 ["price60"] = price60,
+                ["price90"] = price90,
                 ["price120"] = price120,
                 ["startDate"] = (_startDate.Date ?? IsraelTime.Today).ToString("yyyy-MM-dd")
             });

@@ -357,8 +357,9 @@ public partial class StudentCalendarPage : ContentPage
             var start = TimeSpan.Parse(l.StartTimeString);
             return (Start: start, End: start.Add(TimeSpan.FromMinutes(l.TotalBlockedMinutes)));
         }).ToList();
+        _busyToday = busy;
 
-        var groups = new (string Title, TimeSpan From, TimeSpan To)[]
+        var groups =new (string Title, TimeSpan From, TimeSpan To)[]
         {
             ("בוקר", TimeSpan.Zero, new TimeSpan(12, 0, 0)),
             ("צהריים", new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
@@ -376,7 +377,9 @@ public partial class StudentCalendarPage : ContentPage
                 if (_currentSelectedDate.Date == today && t < nowTime.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead))) continue;
 
                 string timeStr = t.ToString(@"hh\:mm");
-                bool taken = busy.Any(b => t >= b.Start && t < b.End);
+                // תפוס גם אם אפילו שיעור של שעה שמתחיל כאן (+ ההפסקה) היה נתקע בשיעור הבא
+                // (בהעברת שיעור - לפי האורך של השיעור שמעבירים)
+                bool taken = !Fits(busy, t, _moving?.DurationMinutes > 0 ? _moving.DurationMinutes : 60, rules.BreakMinutes);
 
                 if (timeStr == movingFrom)
                 {
@@ -453,6 +456,21 @@ public partial class StudentCalendarPage : ContentPage
         return picked.Key == null ? (false, null, null) : (true, picked.Key, picked.Value.FullName);
     }
 
+    /// <summary>
+    /// האם שיעור באורך הזה שמתחיל ב-start (כולל ההפסקה אחריו) לא חופף לאף שיעור/חסימה - אותו חוק כמו בשרת.
+    /// </summary>
+    internal static bool Fits(List<(TimeSpan Start, TimeSpan End)> busy, TimeSpan start, int minutes, int breakMinutes)
+    {
+        var end = start.Add(TimeSpan.FromMinutes(minutes + breakMinutes));
+        return !busy.Any(b => start < b.End && b.Start < end);
+    }
+
+    private List<(TimeSpan Start, TimeSpan End)> _busyToday = new();
+
+    /// <summary>"שעה" / "שעה וחצי" / "שעתיים" לדקות.</summary>
+    internal static int DurationFromText(string text) =>
+        text.Contains("שעתיים") ? 120 : text.Contains("וחצי") ? 90 : 60;
+
     private async void OnFreeSlotTapped(string slotTimeStr)
     {
         DateTime targetDate = _currentSelectedDate.Date;
@@ -461,9 +479,17 @@ public partial class StudentCalendarPage : ContentPage
         var (kidOk, kidId, kidName) = await PickKid(targetDate);
         if (!kidOk) return;
 
-        string? durationAction = await Popups.ShowActionSheet($"קביעת שיעור לשעה {slotTimeStr}\nבחר משך שיעור:", "ביטול", null, "שיעור רגיל (שעה)", "שיעור כפול (שעתיים)");
+        // רק אורכים שנכנסים לפני השיעור הבא
+        var slotStart = TimeSpan.Parse(slotTimeStr);
+        var lengths = new (string Text, int Minutes)[] { ("שעה", 60), ("שעה וחצי", 90), ("שעתיים", 120) }
+            .Where(o => Fits(_busyToday, slotStart, o.Minutes, ScheduleRules.Current.BreakMinutes))
+            .Where(o => targetDate.DayOfWeek != DayOfWeek.Friday ||
+                        slotStart.TotalMinutes + o.Minutes + ScheduleRules.Current.BreakMinutes <= ScheduleRules.Current.FridayEnd)
+            .Select(o => o.Text).ToArray();
+        if (lengths.Length == 0) lengths = new[] { "שעה" }; // השרת יסביר למה לא
+        string? durationAction = await Popups.ShowActionSheet($"קביעת שיעור לשעה {slotTimeStr}\nבחר משך שיעור:", "ביטול", null, lengths);
         if (string.IsNullOrEmpty(durationAction)) return;
-        int duration = durationAction.Contains("שעתיים") ? 120 : 60;
+        int duration = DurationFromText(durationAction);
 
         Task<string?> availabilityCheck = CheckSlotAvailable(targetDate, slotTimeStr, duration, kidId);
 

@@ -354,10 +354,8 @@ public partial class AdminDashboardPage : ContentPage
     // כל הבדיקות (חפיפה, שישי וכו') נעשות בשרת ע"י adminCreate.
     // ==========================================
 
-    private const string ActLesson1h = "קבע שיעור רגיל (שעה)";
-    private const string ActLesson2h = "קבע שיעור רגיל (שעתיים)";
-    private const string ActRecurring1h = "🔁 קבע שיעור קבוע (שעה)";
-    private const string ActRecurring2h = "🔁 קבע שיעור קבוע (שעתיים)";
+    private const string ActLesson = "קבע שיעור רגיל";
+    private const string ActRecurring = "🔁 קבע שיעור קבוע";
     private const string ActBlockOnce = "⛔ חסימה חד-פעמית";
     private const string ActBlockRecurring = "🔁 חסימה קבועה (כל שבוע)";
 
@@ -365,7 +363,7 @@ public partial class AdminDashboardPage : ContentPage
     {
         string? action = await Popups.ShowActionSheet(
             $"פעולה לשעה {slotTimeStr}:", "ביטול", null,
-            ActLesson1h, ActLesson2h, ActRecurring1h, ActRecurring2h, ActBlockOnce, ActBlockRecurring);
+            ActLesson, ActRecurring, ActBlockOnce, ActBlockRecurring);
         if (string.IsNullOrEmpty(action)) return;
 
         DateTime targetDate = _currentSelectedDate.Date;
@@ -393,8 +391,10 @@ public partial class AdminDashboardPage : ContentPage
             }
             else
             {
-                bool recurring = action == ActRecurring1h || action == ActRecurring2h;
-                int duration = action.Contains("שעתיים") ? 120 : 60;
+                bool recurring = action == ActRecurring;
+                string? durationText = await Popups.ShowActionSheet("משך השיעור:", "ביטול", null, "שעה", "שעה וחצי", "שעתיים");
+                if (string.IsNullOrEmpty(durationText)) return;
+                int duration = StudentCalendarPage.DurationFromText(durationText);
 
                 string? subject = await Popups.ShowActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
                 if (string.IsNullOrEmpty(subject)) return;

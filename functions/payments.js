@@ -5,7 +5,7 @@
 // מצב התשלום נשמר ב-/Payments/{date}_{kind}_{id}: { Paid, PaidDate, Receipt, Price? }.
 // האפליקציה של המורה כותבת לשם ישירות (חוקי המסד: מורה בלבד); הפונקציה כאן רק מרכיבה את הרשימה.
 //
-// מחירים ב-/Settings/Payments: { price60, price120, startDate, StudentPrices: { uid: מחיר לשעה } }.
+// מחירים ב-/Settings/Payments: { price60, price90, price120, startDate, StudentPrices: { uid: מחיר לשעה } }.
 // startDate - מאיזה תאריך מתחילים לעקוב (כדי ששיעורים מלפני שהמעקב התחיל לא ייחשבו כחוב).
 
 const functions = require("firebase-functions/v1");
@@ -28,6 +28,7 @@ function paymentKey(date, item) {
 function defaultPrice(durationMinutes, settings, specialPerHour) {
     const price60 = Number(settings.price60) || 0;
     if (specialPerHour > 0) return Math.round(specialPerHour * durationMinutes / 60);
+    if (durationMinutes === 90 && Number(settings.price90) > 0) return Number(settings.price90);
     if (durationMinutes === 120 && Number(settings.price120) > 0) return Number(settings.price120);
     return Math.round(price60 * durationMinutes / 60);
 }
@@ -88,7 +89,7 @@ async function loadStudentsWithUid() {
 // adminPayments - רשימת השיעורים ומצב התשלום בטווח תאריכים
 // ==========================================
 // קלט: { from: "YYYY-MM-DD", to: "YYYY-MM-DD" } (to לא יותר מהיום - שיעור עתידי עוד לא צריך תשלום)
-// פלט: { today, settings: { price60, price120, startDate }, rows: [...] }
+// פלט: { today, settings: { price60, price90, price120, startDate }, rows: [...] }
 exports.adminPayments = regional.https.onCall(async (data, context) => {
     const { email } = scheduling.requireAuth(context);
     if (!scheduling.isAdminEmail(email)) {
@@ -107,6 +108,7 @@ exports.adminPayments = regional.https.onCall(async (data, context) => {
     const settings = (await db.ref("Settings/Payments").once("value")).val() || {};
     const publicSettings = {
         price60: Number(settings.price60) || 0,
+        price90: Number(settings.price90) || 0,
         price120: Number(settings.price120) || 0,
         startDate: settings.startDate || null
     };

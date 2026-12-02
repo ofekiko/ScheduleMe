@@ -130,6 +130,7 @@ public class PaymentRow
 public class PaymentSettings
 {
     public decimal Price60 { get; set; }
+    public decimal Price90 { get; set; }
     public decimal Price120 { get; set; }
     public string? StartDate { get; set; }
 }
