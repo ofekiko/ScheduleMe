@@ -109,7 +109,17 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
         }
         const [studentUid, student] = studentEntry;
         const name = student.FullName || lesson.name || "";
-        if (await notify.sendPush(studentUid, student, job.title, job.body(name))) sent++;
+        if (await notify.sendPush(studentUid, student, job.title, job.body(name))) {
+            sent++;
+        } else if (!student.FcmToken && student.WantsEmails !== false) {
+            // לתלמיד אין את האפליקציה (למשל אייפון, ואופק קובע לו שיעורים) - התזכורת נשלחת במייל
+            await notify.queueEmail({
+                to: student.Email,
+                subject: job.title.replace(/\s*[\u{1F300}-\u{1FAFF}☀-➿]+/gu, "").trim(),
+                body: [job.body(name), "", "אופק"].join("\n") // הטקסט כבר פותח ב"היי {שם},"
+            });
+            sent++;
+        }
     }
 
     // ניקוי רישומי תזכורות מימים קודמים
