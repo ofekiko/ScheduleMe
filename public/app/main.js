@@ -1,5 +1,5 @@
 // ==========================================
-// ScheduleMe בדפדפן - לתלמידים ולהורים (בעיקר אייפון). המורה משתמש באפליקציית האנדרואיד.
+// ScheduleMe בדפדפן - לתלמידים ולהורים (אייפון, או כל מי שמעדיף בלי להתקין). המורה משתמש באפליקציית האנדרואיד.
 // ניווט לפי ה-hash: #/calendar, #/lessons, #/notes, #/profile, #/details, #/login, #/register
 // ==========================================
 import { auth, onAuthStateChanged, signOut, login, register, resetPassword, loadProfile, TEACHER_EMAIL } from "./firebase.js";
