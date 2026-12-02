@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Firebase.Database.Query;
 using OfekTutor.Controls;
 
@@ -15,12 +15,12 @@ public class PaymentsPage : ContentPage
     private static readonly Color Purple = Color.FromArgb("#2563EB");
 
     private readonly PopupHost _popups = new();
-    private readonly Label _title = new() { FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827"), HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-    private readonly Button _prev = NavButton("< קודם");
-    private readonly Button _next = NavButton("הבא >");
+    private readonly Label _title = new() { FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+    private readonly Button _prev = NavButton("›");
+    private readonly Button _next = NavButton("‹");
     private readonly Button _monthTab = TabButton("חודש");
     private readonly Button _debtsTab = TabButton("חובות");
-    private readonly VerticalStackLayout _summary = new() { Spacing = 4 };
+    private readonly VerticalStackLayout _summary = new() { Spacing = 8 };
     private readonly VerticalStackLayout _list = new() { Spacing = 8 };
 
     private DateTime _month = new(IsraelTime.Today.Year, IsraelTime.Today.Month, 1);
@@ -32,35 +32,42 @@ public class PaymentsPage : ContentPage
     {
         Title = "תשלומים";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Theme.Surface;
+        BackgroundColor = Theme.Page;
 
         _prev.Clicked += async (s, e) => { _month = _month.AddMonths(-1); await Reload(); };
         _next.Clicked += async (s, e) => { _month = _month.AddMonths(1); await Reload(); };
         _monthTab.Clicked += async (s, e) => { _debtsMode = false; await Reload(); };
         _debtsTab.Clicked += async (s, e) => { _debtsMode = true; await Reload(); };
 
-        var tabs = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star) }, ColumnSpacing = 8, Padding = new Thickness(15, 10, 15, 0) };
-        tabs.Add(_monthTab, 0);
-        tabs.Add(_debtsTab, 1);
+        // מתג חודש / חובות (שני חלקים בתוך מסגרת אחת)
+        var tabsGrid = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star) }, ColumnSpacing = 4 };
+        tabsGrid.Add(_monthTab, 0);
+        tabsGrid.Add(_debtsTab, 1);
+        var tabs = new Border
+        {
+            BackgroundColor = Theme.TakenBg,
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+            Padding = 4,
+            Content = tabsGrid
+        };
 
-        var nav = new Grid { ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }, Padding = new Thickness(15, 5), BackgroundColor = Color.FromArgb("#EFF6FF") };
+        var nav = new Grid { ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }, Margin = new Thickness(0, 10, 0, 0) };
         nav.Add(_prev, 0);
         nav.Add(_title, 1);
         nav.Add(_next, 2);
 
-        var summaryCard = new Border
+        var header = new VerticalStackLayout
         {
-            Stroke = Color.FromArgb("#C7D2FE"),
-            BackgroundColor = Color.FromArgb("#EFF6FF"),
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-            Padding = 12,
-            Content = _summary
+            BackgroundColor = Theme.Surface,
+            Padding = new Thickness(16, 14, 16, 12),
+            Children = { tabs, nav }
         };
 
         var page = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star) } };
-        page.Add(tabs, 0, 0);
-        page.Add(nav, 0, 1);
-        page.Add(new ScrollView { Content = new VerticalStackLayout { Padding = 15, Spacing = 12, Children = { summaryCard, _list } } }, 0, 2);
+        page.Add(header, 0, 0);
+        page.Add(new BoxView { HeightRequest = 1, Color = Theme.Line }, 0, 1);
+        page.Add(new ScrollView { Content = new VerticalStackLayout { Padding = new Thickness(16, 14, 16, 24), Spacing = 10, Children = { _summary, _list } } }, 0, 2);
 
         Content = new Grid { Children = { page, _popups } };
     }
@@ -71,21 +78,28 @@ public class PaymentsPage : ContentPage
         await Reload();
     }
 
-    private static Button NavButton(string text) => new() { Text = text, FontSize = 14, FontAttributes = FontAttributes.Bold, BackgroundColor = Colors.Transparent, TextColor = Purple, Padding = new Thickness(10, 5) };
-    private static Button TabButton(string text) => new() { Text = text, CornerRadius = 18, FontAttributes = FontAttributes.Bold, HeightRequest = 40 };
+    // חודש קודם / הבא: בעברית "קודם" בצד ימין
+    private static Button NavButton(string text) => new()
+    {
+        Text = text, FontSize = 22, BackgroundColor = Theme.ButtonBg, TextColor = Theme.ButtonText,
+        CornerRadius = 18, WidthRequest = 40, HeightRequest = 40, Padding = 0
+    };
+    private static Button TabButton(string text) => new() { Text = text, CornerRadius = 10, FontSize = Theme.FontSmall, FontAttributes = FontAttributes.Bold, HeightRequest = 38, BorderWidth = 0 };
 
     private static string Money(decimal amount) => $"₪{amount:#,0.##}";
     private static string ShortDate(string date) => DateTime.Parse(date).ToString("dd/MM");
 
     private void UpdateHeader()
     {
-        _monthTab.BackgroundColor = _debtsMode ? Color.FromArgb("#E5E7EB") : Purple;
-        _monthTab.TextColor = _debtsMode ? Colors.Black : Colors.White;
-        _debtsTab.BackgroundColor = _debtsMode ? Purple : Color.FromArgb("#E5E7EB");
-        _debtsTab.TextColor = _debtsMode ? Colors.White : Colors.Black;
+        // החלק הנבחר: לבן עם טקסט כהה; השני: שקוף עם טקסט אפור
+        _monthTab.BackgroundColor = _debtsMode ? Colors.Transparent : Theme.Surface;
+        _monthTab.TextColor = _debtsMode ? Theme.TextMuted : Theme.Text;
+        _debtsTab.BackgroundColor = _debtsMode ? Theme.Surface : Colors.Transparent;
+        _debtsTab.TextColor = _debtsMode ? Theme.Text : Theme.TextMuted;
 
         _prev.IsVisible = _next.IsVisible = !_debtsMode;
         _next.IsEnabled = _month < new DateTime(IsraelTime.Today.Year, IsraelTime.Today.Month, 1);
+        _next.Opacity = _next.IsEnabled ? 1 : 0.4;
         _title.Text = _debtsMode ? "מי חייב כמה" : _month.ToString("MMMM yyyy", Hebrew);
     }
 
@@ -134,7 +148,7 @@ public class PaymentsPage : ContentPage
 
         if (_settings.Price60 <= 0)
         {
-            _summary.Children.Add(SummaryLine("⚠️ עדיין לא הוגדר מחיר לשיעור. אפשר להגדיר בתפריט ← הגדרות.", bold: true));
+            _summary.Children.Add(SummaryLine("עדיין לא הוגדר מחיר לשיעור. אפשר להגדיר בטאב הגדרות.", bold: true));
         }
 
         if (_debtsMode) RenderDebts();
@@ -142,7 +156,40 @@ public class PaymentsPage : ContentPage
     }
 
     private static Label SummaryLine(string text, bool bold = false) =>
-        new() { Text = text, FontSize = 15, TextColor = Color.FromArgb("#1E1B4B"), FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None };
+        new() { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None, Margin = new Thickness(2, 2) };
+
+    /// <summary>אריחי מספרים (2 בשורה): תווית קטנה ומספר גדול.</summary>
+    private static View Metrics(params (string Label, string Value, Color Color)[] items)
+    {
+        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 10, RowSpacing = 10 };
+        for (int i = 0; i < items.Length; i++)
+        {
+            if (i % 2 == 0) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            var (label, value, color) = items[i];
+            var tile = Theme.Card(new VerticalStackLayout
+            {
+                Spacing = 2,
+                Children =
+                {
+                    new Label { Text = label, FontSize = Theme.FontCaption, TextColor = Theme.TextMuted },
+                    new Label { Text = value, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = color }
+                }
+            }, new Thickness(14, 10));
+            grid.Add(tile, i % 2, i / 2);
+        }
+        return grid;
+    }
+
+    private static View EmptyState(string icon, string text) => new VerticalStackLayout
+    {
+        Spacing = 8,
+        Margin = new Thickness(0, 30, 0, 0),
+        Children =
+        {
+            Theme.Icon(icon, Theme.TextFaint, 40),
+            new Label { Text = text, FontSize = Theme.FontBody, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
+        }
+    };
 
     // ---------------- תצוגת חודש ----------------
 
@@ -153,14 +200,16 @@ public class PaymentsPage : ContentPage
         int noReceipt = _rows.Count(r => r.Paid && !r.Receipt);
         double hours = _rows.Sum(r => r.DurationMinutes) / 60.0;
 
-        _summary.Children.Add(SummaryLine($"{_rows.Count} שיעורים · {hours:0.#} שעות", bold: true));
-        _summary.Children.Add(SummaryLine($"הכנסה: {Money(total)}"));
-        _summary.Children.Add(SummaryLine($"שולם: {Money(paid)} · לא שולם: {Money(total - paid)}"));
-        _summary.Children.Add(SummaryLine(noReceipt == 0 ? "🧾 על כל מה ששולם הוצאה קבלה" : $"🧾 שולם בלי קבלה: {noReceipt} שיעורים"));
+        _summary.Children.Add(Metrics(
+            ("הכנסה", Money(total), Theme.Text),
+            ("שיעורים", $"{_rows.Count} · {hours:0.#} שעות", Theme.Text),
+            ("שולם", Money(paid), Theme.Success),
+            ("לא שולם", Money(total - paid), total - paid > 0 ? Theme.Warning : Theme.TextMuted)));
+        _summary.Children.Add(SummaryLine(noReceipt == 0 ? "על כל מה ששולם הוצאה קבלה." : $"שולם בלי קבלה: {noReceipt} שיעורים."));
 
         if (_rows.Count == 0)
         {
-            _list.Children.Add(new Label { Text = "אין שיעורים בחודש הזה.", HorizontalOptions = LayoutOptions.Center, TextColor = Color.FromArgb("#6B7280"), Margin = new Thickness(0, 30, 0, 0) });
+            _list.Children.Add(EmptyState("event_note", "אין שיעורים בחודש הזה."));
             return;
         }
 
@@ -173,45 +222,51 @@ public class PaymentsPage : ContentPage
     private View RowCard(PaymentRow row)
     {
         string who = row.ParentName != null ? $"{row.StudentName} ({row.ParentName})" : row.StudentName;
-        var status = new HorizontalStackLayout
+
+        var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        header.Add(new Label { Text = who, FontAttributes = FontAttributes.Bold, FontSize = Theme.FontBody, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation }, 0, 0);
+        header.Add(new Label { Text = Money(row.Price), FontAttributes = FontAttributes.Bold, FontSize = Theme.FontBody, TextColor = Theme.Text }, 1, 0);
+
+        var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+        chips.Children.Add(row.Paid
+            ? Chip("check_circle", "שולם", Theme.SuccessSoft, Theme.Success)
+            : Chip("schedule", "לא שולם", Theme.WarningSoft, Theme.Warning));
+        chips.Children.Add(row.Receipt
+            ? Chip("receipt_long", "קבלה", Theme.PrimarySoft, Theme.PrimaryText)
+            : Chip("receipt_long", "בלי קבלה", Theme.TakenBg, Theme.TextMuted));
+        if (row.CustomPrice) chips.Children.Add(Chip("sell", "מחיר מיוחד", Theme.TakenBg, Theme.TextMuted));
+
+        var card = Theme.Card(new VerticalStackLayout
         {
-            Spacing = 6,
+            Spacing = 4,
             Children =
             {
-                Chip(row.Paid ? "✅ שולם" : "⏳ לא שולם", row.Paid ? "#DCFCE7" : "#FEF3C7", row.Paid ? "#166534" : "#92400E"),
-                Chip(row.Receipt ? "🧾 קבלה" : "בלי קבלה", row.Receipt ? "#EFF6FF" : "#EFF6FF", row.Receipt ? "#1E40AF" : "#6B7280")
+                header,
+                new Label { Text = $"{DateTime.Parse(row.Date).ToString("ddd d/M", Hebrew)} · {row.Start} · {row.Subject} · {row.DurationMinutes} דק'", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted },
+                chips
             }
-        };
-
-        var card = new Border
-        {
-            Stroke = Color.FromArgb("#E5E7EB"),
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-            Padding = new Thickness(12, 10),
-            Content = new VerticalStackLayout
-            {
-                Spacing = 4,
-                Children =
-                {
-                    new Label { Text = $"{ShortDate(row.Date)} {row.Start} · {who}", FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827") },
-                    new Label { Text = $"{row.Subject} · {row.DurationMinutes} דק' · {Money(row.Price)}{(row.CustomPrice ? " (מחיר מיוחד)" : "")}", FontSize = 13, TextColor = Color.FromArgb("#4B5563") },
-                    status
-                }
-            }
-        };
-        var tap = new TapGestureRecognizer();
-        tap.Tapped += async (s, e) => await RowActions(row);
-        card.GestureRecognizers.Add(tap);
+        }, new Thickness(14, 12));
+        card.OnTap(async () => await RowActions(row));
         return card;
     }
 
-    private static View Chip(string text, string background, string foreground) => new Border
+    /// <summary>תגית סטטוס קטנה: אייקון + טקסט על רקע צבעוני.</summary>
+    private static View Chip(string icon, string text, Color background, Color foreground) => new Border
     {
-        BackgroundColor = Color.FromArgb(background),
+        BackgroundColor = background,
         StrokeThickness = 0,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
-        Padding = new Thickness(8, 2),
-        Content = new Label { Text = text, FontSize = 12, TextColor = Color.FromArgb(foreground) }
+        Padding = new Thickness(8, 3),
+        Margin = new Thickness(0, 0, 6, 4),
+        Content = new HorizontalStackLayout
+        {
+            Spacing = 4,
+            Children =
+            {
+                Theme.Icon(icon, foreground, 14),
+                new Label { Text = text, FontSize = 12, TextColor = foreground, VerticalOptions = LayoutOptions.Center }
+            }
+        }
     };
 
     private async Task RowActions(PaymentRow row)
@@ -310,36 +365,31 @@ public class PaymentsPage : ContentPage
             .ToList();
 
         decimal totalDebt = byPayer.Sum(p => p.Unpaid.Sum(r => r.Price));
-        _summary.Children.Add(SummaryLine($"סה\"כ חובות: {Money(totalDebt)}", bold: true));
-        _summary.Children.Add(SummaryLine($"🧾 שולם בלי קבלה: {byPayer.Sum(p => p.NoReceipt.Count)} שיעורים"));
+        _summary.Children.Add(Metrics(
+            ("סה\"כ חובות", Money(totalDebt), totalDebt > 0 ? Theme.Warning : Theme.Success),
+            ("שולם בלי קבלה", $"{byPayer.Sum(p => p.NoReceipt.Count)} שיעורים", Theme.PrimaryText)));
         if (!string.IsNullOrEmpty(_settings.StartDate))
             _summary.Children.Add(SummaryLine($"מתאריך {DateTime.Parse(_settings.StartDate):dd/MM/yyyy} (אפשר לשנות בהגדרות)"));
 
         if (byPayer.Count == 0)
         {
-            _list.Children.Add(new Label { Text = "אין חובות ואין קבלות שחסרות 🎉", HorizontalOptions = LayoutOptions.Center, TextColor = Color.FromArgb("#6B7280"), Margin = new Thickness(0, 30, 0, 0) });
+            _list.Children.Add(EmptyState("check_circle", "אין חובות ואין קבלות שחסרות"));
             return;
         }
 
         foreach (var payer in byPayer)
         {
-            var lines = new VerticalStackLayout
-            {
-                Spacing = 2,
-                Children = { new Label { Text = payer.Name, FontAttributes = FontAttributes.Bold, FontSize = 16, TextColor = Color.FromArgb("#111827") } }
-            };
-            if (payer.Unpaid.Count > 0)
-                lines.Children.Add(new Label { Text = $"חייב/ת {Money(payer.Unpaid.Sum(r => r.Price))} ({payer.Unpaid.Count} שיעורים)", TextColor = Color.FromArgb("#92400E") });
-            if (payer.NoReceipt.Count > 0)
-                lines.Children.Add(new Label { Text = $"🧾 צריך להוציא קבלה על {payer.NoReceipt.Count} שיעורים ({Money(payer.NoReceipt.Sum(r => r.Price))})", FontSize = 13, TextColor = Color.FromArgb("#1E40AF") });
+            decimal owes = payer.Unpaid.Sum(r => r.Price);
+            var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+            header.Add(new Label { Text = payer.Name, FontAttributes = FontAttributes.Bold, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }, 0, 0);
+            header.Add(new Label { Text = owes > 0 ? Money(owes) : "שולם", FontAttributes = FontAttributes.Bold, FontSize = 18, TextColor = owes > 0 ? Theme.Warning : Theme.Success }, 1, 0);
+            var lines = new VerticalStackLayout { Spacing = 6, Children = { header } };
+            var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+            if (payer.Unpaid.Count > 0) chips.Children.Add(Chip("schedule", $"{payer.Unpaid.Count} שיעורים לא שולמו", Theme.WarningSoft, Theme.Warning));
+            if (payer.NoReceipt.Count > 0) chips.Children.Add(Chip("receipt_long", $"{payer.NoReceipt.Count} בלי קבלה ({Money(payer.NoReceipt.Sum(r => r.Price))})", Theme.PrimarySoft, Theme.PrimaryText));
+            lines.Children.Add(chips);
 
-            var card = new Border
-            {
-                Stroke = Color.FromArgb("#E5E7EB"),
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-                Padding = new Thickness(12, 10),
-                Content = lines
-            };
+            var card = Theme.Card(lines, new Thickness(14, 12));
             var tap = new TapGestureRecognizer();
             var unpaid = payer.Unpaid;
             var noReceipt = payer.NoReceipt;

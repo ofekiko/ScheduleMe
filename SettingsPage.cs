@@ -1,4 +1,4 @@
-using Firebase.Database.Query;
+﻿using Firebase.Database.Query;
 using OfekTutor.Controls;
 
 namespace OfekTutor;
@@ -28,7 +28,7 @@ public class SettingsPage : ContentPage
     private readonly Picker _attachmentMonths = new() { Title = "חודשים", ItemsSource = AttachmentMonthsOptions };
     private readonly Entry _onlineLink = new()
     {
-        Placeholder = "https://meet.google.com/... או https://zoom.us/j/...",
+        Placeholder = "meet.google.com/abc-defg-hij",
         Keyboard = Keyboard.Url,
         TextColor = Color.FromArgb("#111827"),
         PlaceholderColor = Color.FromArgb("#9CA3AF")
@@ -39,38 +39,39 @@ public class SettingsPage : ContentPage
     {
         Title = "הגדרות";
         FlowDirection = FlowDirection.RightToLeft;
-        BackgroundColor = Theme.Surface;
+        BackgroundColor = Theme.Page;
 
         var form = new VerticalStackLayout
         {
-            Padding = 25,
-            Spacing = 10,
+            Padding = new Thickness(16, 20, 16, 30),
+            Spacing = 14,
+            MaximumWidthRequest = 560,
             Children =
             {
-                Header("📅 היומן"),
-                Field("הפסקה אחרי כל שיעור (דקות)", _breakPicker,
-                      "0 = שיעורים צמודים: אחרי שיעור ב-16:00 אפשר לקבוע ב-17:00."),
-                Field("שעת השיעור הראשון", _dayStart),
-                Field("שעה אחרונה להתחלת שיעור", _lastStart),
-                Field("בשישי - שעת סיום (כולל ההפסקה)", _fridayEnd),
-                Field("תלמידים יכולים לבטל עד כמה שעות לפני השיעור", _cancelHours),
-                Field("כמה ימים מראש אפשר לקבוע", _maxDaysAhead),
-                Field("לפחות כמה דקות מראש אפשר לקבוע", _minMinutesAhead),
+                Section("calendar_month", "היומן",
+                    Field("הפסקה אחרי כל שיעור (דקות)", "timer", _breakPicker,
+                          "0 = שיעורים צמודים: אחרי שיעור ב-16:00 אפשר לקבוע ב-17:00."),
+                    Row(Field("השיעור הראשון", "wb_sunny", _dayStart),
+                        Field("שעה אחרונה להתחלה", "nights_stay", _lastStart)),
+                    Field("בשישי - שעת סיום (כולל ההפסקה)", "event", _fridayEnd),
+                    Field("ביטול: עד כמה שעות לפני השיעור", "event_busy", _cancelHours),
+                    Row(Field("כמה ימים מראש", "date_range", _maxDaysAhead),
+                        Field("לפחות כמה דקות מראש", "schedule", _minMinutesAhead))),
 
-                Header("💰 מחירים"),
-                Field("מחיר לשיעור של שעה (₪)", _price60),
-                Field("מחיר לשיעור של שעתיים (₪)", _price120),
-                Field("לעקוב אחרי תשלומים מתאריך", _startDate,
-                      "שיעורים לפני התאריך הזה לא ייחשבו כחוב."),
+                Section("payments", "מחירים",
+                    Row(Field("שיעור של שעה (₪)", "payments", _price60),
+                        Field("שיעור של שעתיים (₪)", "payments", _price120)),
+                    Field("לעקוב אחרי תשלומים מתאריך", "event_available", _startDate,
+                          "שיעורים לפני התאריך הזה לא ייחשבו כחוב.")),
 
-                Header("💻 שיעורים אונליין"),
-                Field("הקישור הקבוע לשיעורים אונליין (זום / מיט)", _onlineLink,
-                      "כשיש קישור, תלמידים יכולים לבחור שיעור אונליין. ריק = רק שיעורים פרונטליים."),
+                Section("videocam", "שיעורים אונליין",
+                    Field("הקישור הקבוע (גוגל מיט / זום)", "link", _onlineLink,
+                          "כשיש קישור, תלמידים יכולים לבחור שיעור אונליין. ריק = רק שיעורים פרונטליים.")),
 
-                Header("🗂️ שמירת סיכומים וקבצים"),
-                Field("למחוק סיכומי שיעור (וקבצים שלהם) אחרי כמה חודשים", _noteMonths,
-                      "נמחקים אוטומטית, לפי תאריך השיעור. תשלומים לא נמחקים."),
-                Field("למחוק קבצים שתלמידים צירפו לשיעור אחרי כמה חודשים", _attachmentMonths),
+                Section("folder", "שמירת סיכומים וקבצים",
+                    Field("למחוק סיכומי שיעור (וקבצים שלהם) אחרי", "menu_book", _noteMonths,
+                          "בחודשים, לפי תאריך השיעור. תשלומים לא נמחקים."),
+                    Field("למחוק קבצים שתלמידים צירפו אחרי", "attach_file", _attachmentMonths, "בחודשים.")),
 
                 new Button
                 {
@@ -78,9 +79,10 @@ public class SettingsPage : ContentPage
                     BackgroundColor = Theme.Primary,
                     TextColor = Theme.OnPrimary,
                     CornerRadius = 12,
+                    FontSize = Theme.FontBody,
                     FontAttributes = FontAttributes.Bold,
-                    HeightRequest = 50,
-                    Margin = new Thickness(0, 20, 0, 0),
+                    HeightRequest = 52,
+                    Margin = new Thickness(0, 6, 0, 0),
                     Command = new Command(async () => await Save())
                 },
 
@@ -88,11 +90,13 @@ public class SettingsPage : ContentPage
                 new Button
                 {
                     Text = "התנתקות",
-                    BackgroundColor = Theme.ButtonBg,
+                    BackgroundColor = Theme.Surface,
+                    BorderColor = Theme.Line,
+                    BorderWidth = 1,
                     TextColor = Theme.Danger,
                     CornerRadius = 12,
-                    HeightRequest = 50,
-                    Margin = new Thickness(0, 4, 0, 10),
+                    FontSize = Theme.FontBody,
+                    HeightRequest = 52,
                     Command = new Command(async () =>
                     {
                         if (!await _popups.ShowConfirm("התנתקות", "להתנתק ממערכת הניהול?", "כן, התנתק", "ביטול")) return;
@@ -116,29 +120,87 @@ public class SettingsPage : ContentPage
     {
         Placeholder = placeholder,
         Keyboard = Keyboard.Numeric,
-        TextColor = Color.FromArgb("#111827"),
-        PlaceholderColor = Color.FromArgb("#9CA3AF")
+        FontSize = Theme.FontBody,
+        TextColor = Theme.Text,
+        PlaceholderColor = Theme.TextFaint,
+        BackgroundColor = Colors.Transparent
     };
 
-    private static TimePicker Time() => new() { Format = "HH:mm", TextColor = Color.FromArgb("#111827") };
+    private static TimePicker Time() => new() { Format = "HH:mm", FontSize = Theme.FontBody, TextColor = Theme.Text, BackgroundColor = Colors.Transparent };
 
-    private static Label Header(string text) => new()
+    /// <summary>כרטיס של נושא: אייקון + כותרת, ומתחתיהם השדות.</summary>
+    private static View Section(string icon, string title, params View[] fields)
     {
-        Text = text,
-        FontSize = 20,
-        FontAttributes = FontAttributes.Bold,
-        TextColor = Color.FromArgb("#111827"),
-        Margin = new Thickness(0, 15, 0, 0)
-    };
+        var header = new HorizontalStackLayout
+        {
+            Spacing = 8,
+            Margin = new Thickness(0, 0, 0, 2),
+            Children =
+            {
+                new Border
+                {
+                    WidthRequest = 34, HeightRequest = 34, StrokeThickness = 0,
+                    BackgroundColor = Theme.PrimarySoft,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+                    Content = Theme.Icon(icon, Theme.Primary, 20)
+                },
+                new Label { Text = title, FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }
+            }
+        };
+        var stack = new VerticalStackLayout { Spacing = 10, Children = { header } };
+        foreach (var f in fields) stack.Children.Add(f);
+        return Theme.Card(stack, new Thickness(16, 14));
+    }
 
-    private static View Field(string label, View input, string? hint = null)
+    /// <summary>שני שדות זה לצד זה.</summary>
+    private static View Row(View a, View b)
     {
+        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 10 };
+        grid.Add(a, 0, 0);
+        grid.Add(b, 1, 0);
+        return grid;
+    }
+
+    /// <summary>שדה: תווית מעל, מסגרת עם אייקון ושדה הקלט, והסבר קטן מתחת (אם יש).</summary>
+    private static View Field(string label, string icon, View input, string? hint = null)
+    {
+        if (input is Picker picker)
+        {
+            picker.FontSize = Theme.FontBody;
+            picker.TextColor = Theme.Text;
+            picker.TitleColor = Theme.TextFaint;
+            picker.BackgroundColor = Colors.Transparent;
+        }
+        if (input is DatePicker date) { date.FontSize = Theme.FontBody; date.TextColor = Theme.Text; date.BackgroundColor = Colors.Transparent; }
+        if (input is Entry entry) { entry.FontSize = Theme.FontBody; entry.BackgroundColor = Colors.Transparent; }
+
+        var frameGrid = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 8
+        };
+        frameGrid.Add(Theme.Icon(icon, Theme.TextFaint, 20), 0, 0);
+        frameGrid.Add(input, 1, 0);
+
         var stack = new VerticalStackLayout
         {
-            Spacing = 2,
-            Children = { new Label { Text = label, FontSize = 15, TextColor = Color.FromArgb("#111827") }, input }
+            Spacing = 4,
+            Children =
+            {
+                new Label { Text = label, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted },
+                new Border
+                {
+                    BackgroundColor = Colors.White,
+                    Stroke = Theme.Line,
+                    StrokeThickness = 1,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+                    Padding = new Thickness(12, 0),
+                    MinimumHeightRequest = 48,
+                    Content = frameGrid
+                }
+            }
         };
-        if (hint != null) stack.Children.Add(new Label { Text = hint, FontSize = 12, TextColor = Color.FromArgb("#6B7280") });
+        if (hint != null) stack.Children.Add(new Label { Text = hint, FontSize = 12, TextColor = Theme.TextFaint });
         return stack;
     }
 
