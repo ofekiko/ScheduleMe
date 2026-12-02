@@ -249,7 +249,7 @@ public partial class PopupHost : ContentView
     }
 
     /// <summary>
-    /// שורה בגיליון: רקע צבעוני רך, אייקון בריבוע לבן קטן, וטקסט. כל השורה לחיצה.
+    /// שורה בגיליון: אייקון בצד (על רקע החלון) ולידו כפתור צבעוני רך עם הטקסט במרכז. כל השורה לחיצה.
     /// כחול = רגיל, אדום = פעולה הרסנית, צבע אחר אם הועבר (למשל ירוק ל-WhatsApp).
     /// </summary>
     private static View BuildRow(PopupAction action, Action onTap)
@@ -263,52 +263,43 @@ public partial class PopupHost : ContentView
         else if (action.Background != null) { iconColor = textColor = action.Background; bg = action.Background.WithAlpha(0.10f); }
         else { iconColor = Color.FromArgb("#2563EB"); textColor = Color.FromArgb("#1E3A8A"); bg = Color.FromArgb("#EFF6FF"); }
 
-        var row = new Grid
-        {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
-            ColumnSpacing = 12,
-            MinimumHeightRequest = 34
-        };
-        if (icon != null)
-        {
-            row.Add(new Border
-            {
-                WidthRequest = 34, HeightRequest = 34,
-                BackgroundColor = Colors.Transparent, // בלי ריבוע לבן - האייקון על הרקע של השורה
-                StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-                Content = Theme.Icon(icon, iconColor, 19)
-            }, 0, 0);
-        }
-        var label = new Label
-        {
-            Text = text,
-            FontSize = 16,
-            TextColor = textColor,
-            VerticalOptions = LayoutOptions.Center,
-            LineBreakMode = LineBreakMode.WordWrap
-        };
-        row.Add(label, icon != null ? 1 : 0, 0);
-        if (icon == null) Grid.SetColumnSpan(label, 2);
-
-        var container = new Border
+        // הכפתור הצבעוני: רק הטקסט, במרכז
+        var button = new Border
         {
             StrokeThickness = 0,
             BackgroundColor = bg,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
-            Padding = new Thickness(10, icon != null ? 9 : 14),
-            Content = row
+            Padding = new Thickness(12, 14),
+            Content = new Label
+            {
+                Text = text,
+                FontSize = 16,
+                TextColor = textColor,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center,
+                LineBreakMode = LineBreakMode.WordWrap
+            }
         };
+
+        // האייקון מחוץ לכפתור, בצד, על הרקע של החלון
+        var row = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(30)), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 10
+        };
+        if (icon != null) row.Add(Theme.Icon(icon, iconColor, 22), 0, 0);
+        row.Add(button, 1, 0);
+
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (s, e) =>
         {
-            container.Opacity = 0.6; // משוב קצר על הלחיצה
+            button.Opacity = 0.6; // משוב קצר על הלחיצה
             await Task.Delay(70);
-            container.Opacity = 1;
+            button.Opacity = 1;
             onTap();
         };
-        container.GestureRecognizers.Add(tap);
-        return container;
+        row.GestureRecognizers.Add(tap);
+        return row;
     }
 
     /// <summary>כפתור מסגרת: מסגרת בצבע ההדגשה, רקע בהיר מאוד באותו צבע, אייקון מעל טקסט.</summary>

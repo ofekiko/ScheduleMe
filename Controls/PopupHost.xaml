@@ -115,8 +115,8 @@
         </Border>
 
         <!-- Action Sheet: גיליון אפשרויות שעולה מלמטה -->
-        <Border x:Name="ActionSheetPopup" BackgroundColor="#FBFAF7" StrokeThickness="0" StrokeShape="RoundRectangle 24"
-                Padding="16,8,16,16" Margin="10,0,10,10" VerticalOptions="End" HorizontalOptions="Fill" MaximumWidthRequest="600" IsVisible="False">
+        <Border x:Name="ActionSheetPopup" BackgroundColor="#FBFAF7" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
+                Padding="16,8,16,16" VerticalOptions="End" HorizontalOptions="Fill" MaximumWidthRequest="600" IsVisible="False">
             <VerticalStackLayout x:Name="ActionSheetStack" Spacing="4">
                 <!-- אזור הגרירה: גרירה למטה סוגרת את הגיליון -->
                 <VerticalStackLayout x:Name="ActionSheetGrab" Padding="0,4,0,0" BackgroundColor="Transparent">
