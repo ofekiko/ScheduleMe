@@ -12,7 +12,7 @@ public class PrivacyPolicyPage : ContentPage
     {
         ("מי אנחנו",
          "ScheduleMe היא מערכת לקביעת שיעורים פרטיים במתמטיקה ובמדעי המחשב אצל אופק (המורה). " +
-         "אפשר להשתמש בה באפליקציה לאנדרואיד או באתר https://ofeks-app.web.app - המדיניות הזו חלה על שתיהן, ואותו חשבון עובד בשתיהן. " +
+         "אפשר להשתמש בה באפליקציה לאנדרואיד או באתר https://schedule-me-tutor.web.app - המדיניות הזו חלה על שתיהן, ואותו חשבון עובד בשתיהן. " +
          "המערכת משמשת רק לניהול השיעורים - לא לפרסום ולא למכירת מידע."),
 
         ("איזה מידע נאסף",
@@ -64,7 +64,7 @@ public class PrivacyPolicyPage : ContentPage
          "• טלפון / WhatsApp: 055-882-4368\n" +
          "• אימייל: ofekiko89@gmail.com\n" +
          "• או דרך \"צור קשר עם אופק\" בעמוד הפרופיל (באפליקציה או באתר).\n" +
-         "בקשה למחיקת חשבון בלי האפליקציה: https://ofeks-app.web.app/delete-account/"),
+         "בקשה למחיקת חשבון בלי האפליקציה: https://schedule-me-tutor.web.app/delete-account/"),
     };
 
     public PrivacyPolicyPage()
