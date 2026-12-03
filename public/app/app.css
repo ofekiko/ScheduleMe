@@ -168,8 +168,10 @@ textarea.field-input { resize: vertical; }
 .pw-eye .icon { font-size: 22px; }
 
 /* יומן: החלקה הצידה מעבירה יום (על השעות) או שבוע (על סרגל הימים) */
-.cal-body { min-height: 60vh; }
-.cal-body.slide-next { animation: slide-next .16s ease-out; }
-.cal-body.slide-prev { animation: slide-prev .16s ease-out; }
-@keyframes slide-next { from { transform: translateX(-40px); opacity: .4; } }
-@keyframes slide-prev { from { transform: translateX(40px); opacity: .4; } }
+/* overflow-x: clip - בזמן האנימציה התוכן זז הצידה; בלי זה הדפדפן (בעברית, מימין לשמאל) מוסיף רוחב לעמוד והמסך רועד */
+html, body { overflow-x: clip; }
+.cal-body { min-height: 60vh; touch-action: pan-y; }
+.cal-body.slide-next { animation: slide-next .24s cubic-bezier(.2, .8, .2, 1); }
+.cal-body.slide-prev { animation: slide-prev .24s cubic-bezier(.2, .8, .2, 1); }
+@keyframes slide-next { from { transform: translateX(-28px); opacity: .35; } }
+@keyframes slide-prev { from { transform: translateX(28px); opacity: .35; } }
