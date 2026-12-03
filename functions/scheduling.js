@@ -1518,7 +1518,8 @@ function planLessonCleanup(cutoff, data, payments, settings) {
         return true;
     };
 
-    const plan = { lessons: [], payments: [], recurringFrom: {}, recurringDelete: [], recurringBlocksDelete: [], cancelled: [] };
+    // archive = מפתחות התשלום של השיעורים שנמחקים (שהתקיימו), בשביל ארכיון ההכנסות
+    const plan = { lessons: [], payments: [], archive: [], recurringFrom: {}, recurringDelete: [], recurringBlocksDelete: [], cancelled: [] };
 
     for (const [id, l] of Object.entries(data.lessons || {})) {
         if (!l || !l.DateString || l.DateString >= cutoff) continue;
@@ -1526,6 +1527,7 @@ function planLessonCleanup(cutoff, data, payments, settings) {
         const key = `${l.DateString}_lesson_${id}`;
         if (isDebt(l.DateString, key)) continue;
         plan.lessons.push(id);
+        plan.archive.push(key);
         if (payments[key]) plan.payments.push(key);
     }
 
@@ -1541,16 +1543,19 @@ function planLessonCleanup(cutoff, data, payments, settings) {
         if (!from || from >= cutoff || typeof r.DayOfWeek !== "number") continue;
         let firstUnpaid = null;
         const paidKeys = [];
+        const doneKeys = [];
         let d = addDays(from, (r.DayOfWeek - dayOfWeek(from) + 7) % 7);
         for (; d < cutoff && (!r.ValidUntilDateString || d <= r.ValidUntilDateString); d = addDays(d, 7)) {
             const key = `${d}_recurring_${id}`;
             if (isCancelled(r, d)) { if (payments[key]) paidKeys.push(key); continue; }
             if (isDebt(d, key)) { firstUnpaid = d; break; }
+            doneKeys.push(key);
             if (payments[key]) paidKeys.push(key);
         }
         const target = firstUnpaid || cutoff;
         if (target <= from) continue;
         plan.payments.push(...paidKeys);
+        plan.archive.push(...doneKeys);
         if (r.ValidUntilDateString && target > r.ValidUntilDateString) plan.recurringDelete.push(id);
         else plan.recurringFrom[id] = target;
         newFrom[id] = target;
@@ -1595,15 +1600,30 @@ async function cleanupOldLessons(today) {
         cancelled: cancelledSnap.val() || {}
     }, paymentsSnap.val() || {}, settingsSnap.val() || {});
 
-    for (const id of plan.lessons) {
-        await db.ref(`Lessons/${id}/RetentionCleanup`).set(true);
-        await db.ref(`Lessons/${id}`).remove();
+    // ארכיון ההכנסות: סיכום חודשי של מה שנמחק (כמה התקבל, כמה שיעורים, לפי תלמיד)
+    const payments = require("./payments");
+    let archiveUpdate = {};
+    if (plan.archive.length) {
+        const keys = new Set(plan.archive);
+        const first = plan.archive.map(k => k.slice(0, 10)).sort()[0];
+        const rows = payments.buildPaymentRows(first, before, {
+            lessons: lessonsSnap.val() || {},
+            recurring: recurringSnap.val() || {},
+            blocks: blocksSnap.val() || {},
+            cancelled: cancelledSnap.val() || {}
+        }, paymentsSnap.val() || {}, settingsSnap.val() || {}, await payments.loadStudentsWithUid());
+        archiveUpdate = payments.earningsUpdatePaths(payments.buildEarningsArchive(rows.filter(r => keys.has(r.Key))));
     }
-    for (const id of plan.recurringDelete) {
-        await db.ref(`RecurringLessons/${id}/RetentionCleanup`).set(true);
-        await db.ref(`RecurringLessons/${id}`).remove();
-    }
-    const update = {};
+
+    // קודם מסמנים (כדי שהטריגרים של יומן גוגל ידלגו), ואז הכל בעדכון אחד: המחיקה והארכיון יחד או כלום
+    const marks = {};
+    for (const id of plan.lessons) marks[`Lessons/${id}/RetentionCleanup`] = true;
+    for (const id of plan.recurringDelete) marks[`RecurringLessons/${id}/RetentionCleanup`] = true;
+    if (Object.keys(marks).length) await db.ref().update(marks);
+
+    const update = { ...archiveUpdate };
+    for (const id of plan.lessons) update[`Lessons/${id}`] = null;
+    for (const id of plan.recurringDelete) update[`RecurringLessons/${id}`] = null;
     for (const [id, from] of Object.entries(plan.recurringFrom)) update[`RecurringLessons/${id}/ValidFromDateString`] = from;
     for (const id of plan.recurringBlocksDelete) update[`RecurringBlocks/${id}`] = null;
     for (const id of plan.cancelled) update[`CancelledRecurringLessons/${id}`] = null;
@@ -1611,7 +1631,7 @@ async function cleanupOldLessons(today) {
     if (Object.keys(update).length) await db.ref().update(update);
 
     console.log(`lesson cleanup before ${cutoff}: ${plan.lessons.length} lessons, ${plan.recurringDelete.length} recurring deleted, ` +
-        `${Object.keys(plan.recurringFrom).length} recurring trimmed, ${plan.cancelled.length} cancellations, ${plan.payments.length} payment records`);
+        `${Object.keys(plan.recurringFrom).length} recurring trimmed, ${plan.cancelled.length} cancellations, ${plan.payments.length} payment records, ${plan.archive.length} archived`);
 }
 
 exports.cleanupOldLessonFiles = regional.pubsub.schedule("every day 03:30").timeZone(TIME_ZONE).onRun(async () => {

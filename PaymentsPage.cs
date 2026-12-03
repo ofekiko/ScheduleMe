@@ -19,13 +19,20 @@ public class PaymentsPage : ContentPage
     private readonly Button _prev = NavButton("›");
     private readonly Button _next = NavButton("‹");
     private readonly Button _monthTab = TabButton("חודש");
+    private readonly Button _yearTab = TabButton("שנה");
     private readonly Button _debtsTab = TabButton("חובות");
     private readonly VerticalStackLayout _summary = new() { Spacing = 8 };
     private readonly VerticalStackLayout _list = new() { Spacing = 8 };
 
+    private enum Mode { Month, Year, Debts }
+
     private DateTime _month = new(IsraelTime.Today.Year, IsraelTime.Today.Month, 1);
-    private bool _debtsMode;
+    private int _year = IsraelTime.Today.Year;
+    private Mode _mode = Mode.Month;
+    private bool _debtsMode => _mode == Mode.Debts;
     private List<PaymentRow> _rows = new();
+    private List<ArchiveMonth> _archive = new();
+    private YearEarnings? _yearData;
     private PaymentSettings _settings = new();
 
     public PaymentsPage()
@@ -34,15 +41,17 @@ public class PaymentsPage : ContentPage
         FlowDirection = FlowDirection.RightToLeft;
         BackgroundColor = Theme.Page;
 
-        _prev.Clicked += async (s, e) => { _month = _month.AddMonths(-1); await Reload(); };
-        _next.Clicked += async (s, e) => { _month = _month.AddMonths(1); await Reload(); };
-        _monthTab.Clicked += async (s, e) => { _debtsMode = false; await Reload(); };
-        _debtsTab.Clicked += async (s, e) => { _debtsMode = true; await Reload(); };
+        _prev.Clicked += async (s, e) => { if (_mode == Mode.Year) _year--; else _month = _month.AddMonths(-1); await Reload(); };
+        _next.Clicked += async (s, e) => { if (_mode == Mode.Year) _year++; else _month = _month.AddMonths(1); await Reload(); };
+        _monthTab.Clicked += async (s, e) => { _mode = Mode.Month; await Reload(); };
+        _yearTab.Clicked += async (s, e) => { _mode = Mode.Year; await Reload(); };
+        _debtsTab.Clicked += async (s, e) => { _mode = Mode.Debts; await Reload(); };
 
-        // מתג חודש / חובות (שני חלקים בתוך מסגרת אחת)
-        var tabsGrid = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star) }, ColumnSpacing = 4 };
+        // מתג חודש / שנה / חובות (שלושה חלקים בתוך מסגרת אחת)
+        var tabsGrid = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star), new(GridLength.Star) }, ColumnSpacing = 4 };
         tabsGrid.Add(_monthTab, 0);
-        tabsGrid.Add(_debtsTab, 1);
+        tabsGrid.Add(_yearTab, 1);
+        tabsGrid.Add(_debtsTab, 2);
         var tabs = new Border
         {
             BackgroundColor = Theme.TakenBg,
@@ -92,15 +101,25 @@ public class PaymentsPage : ContentPage
     private void UpdateHeader()
     {
         // החלק הנבחר: לבן עם טקסט כהה; השני: שקוף עם טקסט אפור
-        _monthTab.BackgroundColor = _debtsMode ? Colors.Transparent : Theme.Surface;
-        _monthTab.TextColor = _debtsMode ? Theme.TextMuted : Theme.Text;
-        _debtsTab.BackgroundColor = _debtsMode ? Theme.Surface : Colors.Transparent;
-        _debtsTab.TextColor = _debtsMode ? Theme.Text : Theme.TextMuted;
+        foreach (var (tab, mode) in new[] { (_monthTab, Mode.Month), (_yearTab, Mode.Year), (_debtsTab, Mode.Debts) })
+        {
+            tab.BackgroundColor = _mode == mode ? Theme.Surface : Colors.Transparent;
+            tab.TextColor = _mode == mode ? Theme.Text : Theme.TextMuted;
+        }
 
         _prev.IsVisible = _next.IsVisible = !_debtsMode;
-        _next.IsEnabled = _month < new DateTime(IsraelTime.Today.Year, IsraelTime.Today.Month, 1);
+        _next.IsEnabled = _mode == Mode.Year
+            ? _year < IsraelTime.Today.Year
+            : _month < new DateTime(IsraelTime.Today.Year, IsraelTime.Today.Month, 1);
         _next.Opacity = _next.IsEnabled ? 1 : 0.4;
-        _title.Text = _debtsMode ? "מי חייב כמה" : _month.ToString("MMMM yyyy", Hebrew);
+        _prev.IsEnabled = _mode != Mode.Year || _year > 2020;
+        _prev.Opacity = _prev.IsEnabled ? 1 : 0.4;
+        _title.Text = _mode switch
+        {
+            Mode.Debts => "מי חייב כמה",
+            Mode.Year => _year.ToString(),
+            _ => _month.ToString("MMMM yyyy", Hebrew)
+        };
     }
 
     private async Task Reload()
@@ -112,6 +131,13 @@ public class PaymentsPage : ContentPage
 
         try
         {
+            if (_mode == Mode.Year)
+            {
+                _yearData = await CloudFunctions.AdminEarnings(_year);
+                Render();
+                return;
+            }
+
             DateTime from, to;
             if (_debtsMode)
             {
@@ -128,6 +154,7 @@ public class PaymentsPage : ContentPage
 
             var result = await CloudFunctions.AdminPayments(from, to);
             _rows = result.Rows;
+            _archive = result.Archive ?? new();
             _settings = result.Settings;
         }
         catch (Exception ex)
@@ -146,6 +173,12 @@ public class PaymentsPage : ContentPage
         _summary.Children.Clear();
         _list.Children.Clear();
 
+        if (_mode == Mode.Year)
+        {
+            RenderYear();
+            return;
+        }
+
         if (_settings.Price60 <= 0)
         {
             _summary.Children.Add(SummaryLine("עדיין לא הוגדר מחיר לשיעור. אפשר להגדיר במסך ההגדרות.", bold: true));
@@ -153,6 +186,83 @@ public class PaymentsPage : ContentPage
 
         if (_debtsMode) RenderDebts();
         else RenderMonth();
+    }
+
+    // ---------------- תצוגת שנה ----------------
+
+    private void RenderYear()
+    {
+        var y = _yearData;
+        if (y == null) return;
+
+        _summary.Children.Add(Metrics(
+            ("התקבל השנה", Money(y.Received), Theme.Success),
+            ("שיעורים", $"{y.Lessons} · {y.Minutes / 60.0:0.#} שעות", Theme.Text),
+            ("ממוצע לחודש", Money(y.MonthlyAverage), Theme.Text),
+            ("עוד לא שולם", Money(y.Unpaid), y.Unpaid > 0 ? Theme.Warning : Theme.TextMuted)));
+
+        var months = y.Months.Where(m => m.Lessons > 0).OrderByDescending(m => m.Month).ToList();
+        if (months.Count == 0)
+        {
+            _list.Children.Add(EmptyState("event_note", "אין שיעורים בשנה הזאת."));
+            return;
+        }
+
+        // לפי חודש: פס לכל חודש (חודש שנשאר ממנו רק סיכום - בכחול בהיר). לחיצה פותחת את החודש.
+        decimal max = Math.Max(1, months.Max(m => m.Received));
+        var monthRows = new VerticalStackLayout { Spacing = 10, Children = { CardTitle("לפי חודש") } };
+        foreach (var m in months)
+        {
+            var row = new Grid { ColumnDefinitions = { new(new GridLength(72)), new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 10 };
+            row.Add(new Label { Text = new DateTime(y.Year, m.Month, 1).ToString("MMMM", Hebrew), FontSize = Theme.FontSmall, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }, 0, 0);
+            row.Add(Bar((double)(m.Received / max), m.Archived ? Color.FromArgb("#93C5FD") : Theme.Primary), 1, 0);
+            row.Add(new Label { Text = Money(m.Received), FontSize = Theme.FontSmall, TextColor = m.Archived ? Theme.TextMuted : Theme.Text, VerticalOptions = LayoutOptions.Center, MinimumWidthRequest = 64 }, 2, 0);
+            int month = m.Month;
+            var tap = new TapGestureRecognizer();
+            tap.Tapped += async (s, e) => { _month = new DateTime(y.Year, month, 1); _mode = Mode.Month; await Reload(); };
+            row.GestureRecognizers.Add(tap);
+            monthRows.Children.Add(row);
+        }
+        if (months.Any(m => m.Archived))
+            monthRows.Children.Add(new Label { Text = "בכחול בהיר: חודשים שהשיעורים שלהם נמחקו ונשאר רק הסיכום.", FontSize = Theme.FontCaption, TextColor = Theme.TextFaint });
+        _list.Children.Add(Theme.Card(monthRows, new Thickness(14, 12)));
+
+        if (y.Students.Count > 0)
+            _list.Children.Add(StudentsCard(y.Students, showLessons: false));
+    }
+
+    private static Label CardTitle(string text) =>
+        new() { Text = text, FontSize = Theme.FontBody, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text };
+
+    /// <summary>פס אופקי ברוחב יחסי (0 עד 1), מתחיל מימין.</summary>
+    private static View Bar(double fraction, Color color)
+    {
+        fraction = Math.Clamp(fraction, 0.02, 1);
+        var grid = new Grid { ColumnDefinitions = { new(new GridLength(fraction, GridUnitType.Star)), new(new GridLength(1 - fraction + 0.0001, GridUnitType.Star)) }, VerticalOptions = LayoutOptions.Center };
+        grid.Add(new Border
+        {
+            BackgroundColor = color,
+            StrokeThickness = 0,
+            HeightRequest = 10,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 5 }
+        }, 0, 0);
+        return grid;
+    }
+
+    /// <summary>כרטיס "לפי תלמיד": שם, (מספר שיעורים), כמה התקבל.</summary>
+    private static View StudentsCard(IEnumerable<EarningsStudent> students, bool showLessons)
+    {
+        var lines = new VerticalStackLayout { Spacing = 8, Children = { CardTitle("לפי תלמיד") } };
+        foreach (var st in students)
+        {
+            var row = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto), new(GridLength.Auto) }, ColumnSpacing = 12 };
+            row.Add(new Label { Text = st.Name, FontSize = Theme.FontSmall, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation }, 0, 0);
+            if (showLessons)
+                row.Add(new Label { Text = st.Lessons == 1 ? "שיעור 1" : $"{st.Lessons} שיעורים", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted }, 1, 0);
+            row.Add(new Label { Text = Money(st.Received), FontSize = Theme.FontSmall, TextColor = Theme.Text, FontAttributes = FontAttributes.Bold }, 2, 0);
+            lines.Children.Add(row);
+        }
+        return Theme.Card(lines, new Thickness(14, 12));
     }
 
     private static Label SummaryLine(string text, bool bold = false) =>
@@ -195,20 +305,50 @@ public class PaymentsPage : ContentPage
 
     private void RenderMonth()
     {
-        decimal total = _rows.Sum(r => r.Price);
-        decimal paid = _rows.Where(r => r.Paid).Sum(r => r.Price);
-        int noReceipt = _rows.Count(r => r.Paid && !r.Receipt);
-        double hours = _rows.Sum(r => r.DurationMinutes) / 60.0;
+        // חודש שחלק מהשיעורים שלו נמחקו (אחרי 3 חודשים): הסיכום שלהם נשמר בארכיון
+        var archived = _archive.FirstOrDefault(a => a.Month == _month.ToString("yyyy-MM"));
+        decimal archivedPaid = archived?.Received ?? 0;
+        int archivedLessons = archived?.Lessons ?? 0;
 
-        _summary.Children.Add(Metrics(
-            ("הכנסה", Money(total), Theme.Text),
-            ("שיעורים", $"{_rows.Count} · {hours:0.#} שעות", Theme.Text),
-            ("שולם", Money(paid), Theme.Success),
-            ("לא שולם", Money(total - paid), total - paid > 0 ? Theme.Warning : Theme.TextMuted)));
-        _summary.Children.Add(SummaryLine(noReceipt == 0 ? "על כל מה ששולם הוצאה קבלה." : $"שולם בלי קבלה: {noReceipt} שיעורים."));
+        decimal total = _rows.Sum(r => r.Price) + archivedPaid;
+        decimal paid = _rows.Where(r => r.Paid).Sum(r => r.Price) + archivedPaid;
+        int noReceipt = _rows.Count(r => r.Paid && !r.Receipt);
+        double hours = (_rows.Sum(r => r.DurationMinutes) + (archived?.Minutes ?? 0)) / 60.0;
+
+        if (archived != null && _rows.Count == 0)
+        {
+            // כל החודש בארכיון: רק מה שהתקבל וכמה שיעורים
+            _summary.Children.Add(Metrics(
+                ("התקבל", Money(paid), Theme.Success),
+                ("שיעורים", $"{archivedLessons} · {hours:0.#} שעות", Theme.Text)));
+        }
+        else
+        {
+            _summary.Children.Add(Metrics(
+                ("הכנסה", Money(total), Theme.Text),
+                ("שיעורים", $"{_rows.Count + archivedLessons} · {hours:0.#} שעות", Theme.Text),
+                ("שולם", Money(paid), Theme.Success),
+                ("לא שולם", Money(total - paid), total - paid > 0 ? Theme.Warning : Theme.TextMuted)));
+            _summary.Children.Add(SummaryLine(noReceipt == 0 ? "על כל מה ששולם הוצאה קבלה." : $"שולם בלי קבלה: {noReceipt} שיעורים."));
+        }
+
+        if (archived != null)
+        {
+            var note = Theme.Banner("inventory_2", _rows.Count == 0 ? "השיעורים של החודש הזה נמחקו אחרי 3 חודשים. נשאר רק הסיכום של מה שהתקבל." : "חלק מהשיעורים של החודש הזה נמחקו אחרי 3 חודשים. הסיכום שלהם נשמר ונכלל במספרים למעלה.", Theme.PrimarySoft, Theme.PrimaryText);
+            note.Margin = 0;
+            _summary.Children.Add(note);
+            if (archived.Students.Count > 0) _summary.Children.Add(StudentsCard(archived.Students, showLessons: true));
+            if (_rows.Any(r => !r.Paid))
+            {
+                var left = Theme.Banner("schedule", "שיעור שעוד לא שולם נשאר ברשימה עד שישולם.", Theme.WarningSoft, Theme.Warning);
+                left.Margin = 0;
+                _summary.Children.Add(left);
+            }
+        }
 
         if (_rows.Count == 0)
         {
+            if (archived != null) return;
             _list.Children.Add(EmptyState("event_note", "אין שיעורים בחודש הזה."));
             return;
         }

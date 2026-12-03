@@ -143,6 +143,50 @@ public class PaymentsResult
     public string Today { get; set; } = "";
     public PaymentSettings Settings { get; set; } = new();
     public List<PaymentRow> Rows { get; set; } = new();
+    /// <summary>חודשים בטווח שחלק מהשיעורים שלהם נמחקו (אחרי 3 חודשים) - נשאר רק הסיכום.</summary>
+    public List<ArchiveMonth> Archive { get; set; } = new();
+}
+
+/// <summary>סיכום של חודש שהשיעורים שלו נמחקו (/Earnings/{YYYY-MM}).</summary>
+public class ArchiveMonth
+{
+    public string Month { get; set; } = "";
+    public decimal Received { get; set; }
+    public int Lessons { get; set; }
+    public int Minutes { get; set; }
+    public List<EarningsStudent> Students { get; set; } = new();
+}
+
+public class EarningsStudent
+{
+    public string Name { get; set; } = "";
+    public decimal Received { get; set; }
+    public int Lessons { get; set; }
+}
+
+/// <summary>סיכום הכנסות לשנה (adminEarnings).</summary>
+public class YearEarnings
+{
+    public string Today { get; set; } = "";
+    public int Year { get; set; }
+    public decimal Received { get; set; }
+    public decimal Unpaid { get; set; }
+    public int Lessons { get; set; }
+    public int Minutes { get; set; }
+    public decimal MonthlyAverage { get; set; }
+    public List<YearMonth> Months { get; set; } = new();
+    public List<EarningsStudent> Students { get; set; } = new();
+}
+
+public class YearMonth
+{
+    public int Month { get; set; }
+    public decimal Received { get; set; }
+    public decimal Unpaid { get; set; }
+    public int Lessons { get; set; }
+    public int Minutes { get; set; }
+    /// <summary>חלק מהשיעורים של החודש כבר נמחקו (נשאר הסיכום).</summary>
+    public bool Archived { get; set; }
 }
 
 /// <summary>סיכום שיעור ושיעורי בית (/LessonNotes). StudentName/KidId רק בחשבון משפחתי.</summary>
@@ -228,6 +272,9 @@ public static class CloudFunctions
     /// <summary>המורה: כל השיעורים שהתקיימו בטווח, עם המחיר ומצב התשלום והקבלה.</summary>
     public static Task<PaymentsResult> AdminPayments(DateTime from, DateTime to) =>
         Call<PaymentsResult>("adminPayments", new { from = from.ToString("yyyy-MM-dd"), to = to.ToString("yyyy-MM-dd") });
+
+    /// <summary>סיכום הכנסות לשנה: כמה התקבל בכל חודש ומכל תלמיד (כולל חודשים שהשיעורים שלהם נמחקו).</summary>
+    public static Task<YearEarnings> AdminEarnings(int year) => Call<YearEarnings>("adminEarnings", new { year });
 
     /// <summary>מוחק את החשבון של התלמיד המחובר: הפרופיל, השיעורים העתידיים וההתחברות.</summary>
     public static Task DeleteMyAccount() => Call<JsonNode>("deleteMyAccount", new { });

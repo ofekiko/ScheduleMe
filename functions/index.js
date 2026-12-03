@@ -40,6 +40,7 @@ exports.waitlistOnRecurringCancelled = waitlist.waitlistOnRecurringCancelled;
 
 const payments = require("./payments");
 exports.adminPayments = payments.adminPayments;
+exports.adminEarnings = payments.adminEarnings;
 const accounts = require("./accounts");
 exports.deleteMyAccount = accounts.deleteMyAccount;
 
