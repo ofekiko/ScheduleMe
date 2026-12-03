@@ -18,17 +18,34 @@
                         <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnPreviousWeekClicked" /></Border.GestureRecognizers>
                         <Label Text="chevron_right" FontFamily="MaterialIcons" FontSize="26" TextColor="#1D4ED8" HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
-                    <!-- באמצע: השבוע המוצג (רק מספרים), ומתחת "השבוע" או כפתור "חזרה להיום" -->
-                    <VerticalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
-                        <Label x:Name="CurrentWeekLabel" FontSize="20" FontAttributes="Bold" TextColor="#111827" HorizontalOptions="Center" />
-                        <Border x:Name="TodayChip" StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="16,6" HorizontalOptions="Center">
-                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnTodayTapped" /></Border.GestureRecognizers>
-                            <Label x:Name="TodayChipLabel" FontSize="13" FontAttributes="Bold" HorizontalOptions="Center" />
+                    <!-- באמצע: החודש, וכפתור לוח שנה שפותח בחירת יום -->
+                    <HorizontalStackLayout Grid.Column="1" Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Label x:Name="CurrentMonthLabel" FontSize="21" FontAttributes="Bold" TextColor="#111827" VerticalOptions="Center" />
+                        <Border BackgroundColor="#EFF6FF" StrokeThickness="0" StrokeShape="RoundRectangle 12" WidthRequest="36" HeightRequest="36" VerticalOptions="Center">
+                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnPickDateTapped" /></Border.GestureRecognizers>
+                            <Label Text="calendar_month" FontFamily="MaterialIcons" FontSize="21" TextColor="#1D4ED8" HorizontalOptions="Center" VerticalOptions="Center" />
                         </Border>
-                    </VerticalStackLayout>
+                    </HorizontalStackLayout>
                     <Border Grid.Column="2" BackgroundColor="#EFF6FF" StrokeThickness="0" StrokeShape="RoundRectangle 20" WidthRequest="40" HeightRequest="40" VerticalOptions="Center">
                         <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnNextWeekClicked" /></Border.GestureRecognizers>
                         <Label Text="chevron_left" FontFamily="MaterialIcons" FontSize="26" TextColor="#1D4ED8" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                </Grid>
+                <!-- מימין "חזרה להיום", משמאל (מתחת לחץ של שבוע הבא) "רשימת המתנה" -->
+                <Grid ColumnDefinitions="Auto, *, Auto">
+                    <Border x:Name="TodayChip" Grid.Column="0" BackgroundColor="#EFF6FF" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="12,7">
+                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnTodayTapped" /></Border.GestureRecognizers>
+                        <HorizontalStackLayout Spacing="6">
+                            <Label Text="today" FontFamily="MaterialIcons" FontSize="17" TextColor="#1D4ED8" VerticalOptions="Center" />
+                            <Label Text="חזרה להיום" FontSize="13" FontAttributes="Bold" TextColor="#1D4ED8" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+                    <Border x:Name="WaitlistChip" Grid.Column="2" BackgroundColor="#FEF3C7" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="12,7">
+                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnWaitlistTapped" /></Border.GestureRecognizers>
+                        <HorizontalStackLayout Spacing="6">
+                            <Label Text="notifications" FontFamily="MaterialIcons" FontSize="17" TextColor="#92400E" VerticalOptions="Center" />
+                            <Label Text="רשימת המתנה" FontSize="13" FontAttributes="Bold" TextColor="#92400E" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
                     </Border>
                 </Grid>
                 <Grid x:Name="DaysGrid" ColumnDefinitions="*,*,*,*,*,*,*" />

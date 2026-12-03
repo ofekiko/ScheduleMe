@@ -229,6 +229,11 @@ function buildDay(dateStr, data) {
     return items.sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
 }
 
+function durationText(minutes) {
+    const m = Number(minutes) || 60;
+    return m === 60 ? "שעה" : m === 90 ? "שעה וחצי" : m === 120 ? "שעתיים" : `${m} דק'`;
+}
+
 /** מה שתלמיד מקבל: את השיעורים שלו עם כל הפרטים, ואת כל השאר רק כ"תפוס". */
 function toStudentEntry(dateStr, item, viewerEmail) {
     const mine = sameEmail(item.email, viewerEmail);
@@ -425,10 +430,17 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
     if (isAdmin) {
         result.waitlistByDate = {};
         for (const [date, entries] of Object.entries(waitlist)) {
-            result.waitlistByDate[date] = Object.values(entries || {}).map(w => w.Name || w.Email);
+            result.waitlistByDate[date] = Object.values(entries || {}).map(w =>
+                (w.Name || w.Email) + (w.Start ? ` · ${w.Start} (${durationText(w.Duration)})` : ""));
         }
     } else {
         result.waitlistDates = Object.keys(waitlist).filter(date => waitlist[date] && waitlist[date][uid]);
+        // השעה והאורך שהתלמיד ביקש (הרשמות ישנות ליום שלם - בלי)
+        result.waitlistTimes = {};
+        for (const date of result.waitlistDates) {
+            const w = waitlist[date][uid];
+            if (w.Start) result.waitlistTimes[date] = { Start: w.Start, Duration: Number(w.Duration) || 60 };
+        }
     }
 
     if (data.includeHistory && !isAdmin) {
@@ -1722,6 +1734,8 @@ exports.lessonsNeedingDayBeforeReminder = lessonsNeedingDayBeforeReminder;
 exports.reminderKey = reminderKey;
 exports.dayBeforeKey = dayBeforeKey;
 exports.sameEmail = sameEmail;
+exports.findConflict = findConflict;
+exports.durationText = durationText;
 exports.addDays = addDays;
 exports.dayOfWeek = dayOfWeek;
 

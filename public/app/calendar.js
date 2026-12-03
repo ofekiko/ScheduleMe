@@ -4,7 +4,7 @@
 import { api, saveLessonNote, emailTeacher } from "./firebase.js";
 import {
     h, icon, alertBox, confirmBox, sheet, toast, spinner, busy, withBusy,
-    israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, HEB_DAY_LETTERS, lengthText
+    israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, HEB_DAY_LETTERS, HEB_MONTHS, lengthText, formSheet
 } from "./ui.js";
 import { state, kidList, isFamily, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
@@ -15,6 +15,7 @@ const cal = {
     days: {},                // date -> entries
     loadedWeeks: new Set(),  // תחילת שבוע שנטען
     waitlist: new Set(),
+    waitTimes: {},           // date -> { Start, Duration } (השעה והאורך שביקשו; הרשמה ישנה ליום שלם - לא כאן)
     moving: null,            // שיעור שמעבירים
     cancelMinHours: 4
 };
@@ -29,8 +30,9 @@ function rangeFor(date) {
 function apply(result, from, to) {
     if (result.rules) Object.assign(state.rules, result.rules);
     cal.cancelMinHours = result.cancelMinHours ?? state.rules.cancelMinHours;
-    for (const [d, entries] of Object.entries(result.days || {})) { cal.days[d] = entries; cal.waitlist.delete(d); }
+    for (const [d, entries] of Object.entries(result.days || {})) { cal.days[d] = entries; cal.waitlist.delete(d); delete cal.waitTimes[d]; }
     for (const d of result.waitlistDates || []) cal.waitlist.add(d);
+    Object.assign(cal.waitTimes, result.waitlistTimes || {});
     for (let w = from; w <= to; w = addDays(w, 7)) cal.loadedWeeks.add(w);
 }
 
@@ -97,12 +99,13 @@ function header() {
     return headEl;
 }
 
-/** "6.12 – 12.12" - מימין לשמאל: יום ראשון בצד ימין, כמו סרגל הימים והחיצים (RLM שומר על הכיוון). */
-function weekRangeText(ws) {
-    const we = addDays(ws, 6);
-    const [, sm, sd] = ws.split("-").map(Number), [, em, ed] = we.split("-").map(Number);
-    const rlm = "‏";
-    return `${rlm}${sd}.${sm}${rlm} – ${rlm}${ed}.${em}${rlm}`;
+const monthText = d => `${HEB_MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+
+/** קפיצה ליום מסוים (מ"חזרה להיום" או מבחירת יום בלוח השנה). */
+function goTo(d) {
+    cal.selected = d;
+    drawHeader();
+    ensureWeek(d);
 }
 
 function drawHeader() {
@@ -119,18 +122,53 @@ function drawHeader() {
             h("span", { class: "dd" }, Number(d.slice(8))),
             hasMine ? h("span", { class: "dot" }) : null));
     }
-    // באמצע: השבוע במספרים בלבד, ומתחת "השבוע" או כפתור "חזרה להיום"; בצדדים חיצים (בעברית "קודם" מימין)
-    const thisWeek = ws === weekStart(today);
+    // באמצע: החודש וכפתור לוח שנה; בצדדים חיצים (בעברית "קודם" מימין).
+    // מתחת: מימין "חזרה להיום", משמאל (מתחת לחץ של שבוע הבא) "רשימת המתנה".
     headEl.replaceChildren(
         h("div", { class: "cal-top" },
             h("button", { class: "round-btn", "aria-label": "שבוע קודם", onclick: () => shiftWeek(-7) }, icon("chevron_right")),
-            h("div", { class: "cal-week" },
-                h("h1", {}, weekRangeText(ws)),
-                thisWeek
-                    ? h("span", { class: "week-chip" }, "השבוע")
-                    : h("button", { class: "week-chip back", onclick: () => { cal.selected = today; drawHeader(); ensureWeek(cal.selected); } }, "חזרה להיום")),
+            h("div", { class: "cal-month" },
+                h("h1", {}, monthText(s)),
+                h("button", { class: "cal-pick", "aria-label": "בחירת יום", onclick: pickDate }, icon("calendar_month"))),
             h("button", { class: "round-btn", "aria-label": "שבוע הבא", onclick: () => shiftWeek(7) }, icon("chevron_left"))),
+        h("div", { class: "cal-actions" },
+            h("button", { class: `cal-chip today${s === today ? " dim" : ""}`, onclick: () => { if (s !== today) goTo(today); } }, icon("today"), "חזרה להיום"),
+            h("button", { class: "cal-chip wait", onclick: openWaitlist }, icon("notifications"), "רשימת המתנה")),
         days);
+}
+
+/** לוח שנה של חודש: היום במסגרת, ימים שעברו ושבתות באפור. בחירה ביום סוגרת את החלון וקופצת אליו. */
+function pickDate() {
+    const today = israelNow().date;
+    let month = cal.selected.slice(0, 7) + "-01";
+    const title = h("div", { class: "mp-title" });
+    const grid = h("div", { class: "mp-grid" });
+    const content = h("div", { class: "month-picker" },
+        h("div", { class: "mp-head" },
+            h("button", { class: "mp-nav", "aria-label": "חודש קודם", onclick: () => move(-1) }, icon("chevron_right")),
+            title,
+            h("button", { class: "mp-nav", "aria-label": "חודש הבא", onclick: () => move(1) }, icon("chevron_left"))),
+        grid);
+    function move(n) {
+        const [y, m] = month.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1 + n, 1));
+        month = dt.toISOString().slice(0, 10);
+        drawMonth();
+    }
+    function drawMonth() {
+        title.textContent = monthText(month);
+        grid.replaceChildren(...["א", "ב", "ג", "ד", "ה", "ו", "ש"].map(x => h("span", { class: "mp-h" }, x)));
+        for (let i = 0; i < dayOfWeek(month); i++) grid.append(h("span"));
+        for (let d = month; d.slice(0, 7) === month.slice(0, 7); d = addDays(d, 1)) {
+            const off = d < today || dayOfWeek(d) === 6;
+            const cls = ["mp-day", off ? "off" : "", d === today ? "today" : "", d === cal.selected ? "sel" : ""].join(" ");
+            const day = d;
+            grid.append(off ? h("span", { class: cls }, Number(d.slice(8)))
+                : h("button", { class: cls, onclick: () => { content.closest(".sheet").querySelector(".sheet-cancel").click(); goTo(day); } }, Number(d.slice(8))));
+        }
+    }
+    drawMonth();
+    sheet("בחירת יום", [], "סגירה", content);
 }
 
 /**
@@ -212,8 +250,10 @@ function draw() {
     const tooFar = s > addDays(now.date, r.maxDaysAhead);
 
     if (cal.waitlist.has(s)) {
+        const w = cal.waitTimes[s];
         body.append(h("button", { class: "banner warn", onclick: () => leaveWaitlist(s) }, icon("notifications_active"),
-            "את/ה ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)"));
+            w ? `את/ה ברשימת ההמתנה לשעה ${w.Start} (${lengthText(w.Duration)}) - נודיע לך כשהיא תתפנה. (לחיצה להסרה)`
+              : "את/ה ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)"));
     }
 
     // ---- השיעורים שלי ----
@@ -234,29 +274,42 @@ function draw() {
     // ---- השעות ----
     const busy = todays.map(l => ({ start: toMinutes(l.StartTimeString), end: toMinutes(l.StartTimeString) + l.DurationMinutes + r.breakMinutes }));
     cal.busy = busy;
-    const groups = [["בוקר", 0, 720], ["צהריים", 720, 1020], ["ערב", 1020, 1440]];
+    // שלוש עמודות (בוקר מימין), ובכל אחת רק השעות הפנויות - כל חצי שעה
+    const groups = [["בוקר", "wb_sunny", 0, 720], ["צהריים", "light_mode", 720, 1020], ["ערב", "dark_mode", 1020, 1440]];
     const moveLen = cal.moving ? cal.moving.DurationMinutes || 60 : 60;
     let free = 0;
-    for (const [title, from, to] of groups) {
-        const grid = h("div", { class: "slots" });
-        for (let t = r.dayStart; t <= lastSlot(s); t += r.slotMinutes) {
+    const cols = h("div", { class: "slot-cols" });
+    for (const [title, ic, from, to] of groups) {
+        const col = h("div", { class: "slot-col" }, h("div", { class: "slot-col-title" }, icon(ic), title));
+        let n = 0;
+        for (const t of studentSlotTimes(s)) {
             if (t < from || t >= to) continue;
             if (s === now.date && t < now.minutes + r.minMinutesAhead) continue;
-            const time = fromMinutes(t);
-            if (time === movingFrom) { grid.append(h("div", { class: "slot here" }, time)); continue; }
-            // תפוס גם אם אפילו שיעור של שעה שמתחיל כאן היה נתקע בשיעור הבא
-            const taken = !fits(busy, t, moveLen);
-            if (!taken) free++;
-            grid.append(h("button", {
-                class: `slot${taken ? " taken" : ""}`,
-                onclick: () => taken ? onBusySlot() : cal.moving ? onMoveTarget(time) : onFreeSlot(time)
-            }, time));
+            const time = fromMinutes(t), shown = time.replace(/^0/, "");
+            if (time === movingFrom) { col.append(h("div", { class: "slot here" }, shown)); n++; continue; }
+            // שעה תפוסה לא מוצגת - גם אם אפילו שיעור של שעה שמתחיל כאן היה נתקע בשיעור הבא
+            if (!fits(busy, t, moveLen)) continue;
+            free++; n++;
+            col.append(h("button", { class: "slot", onclick: () => cal.moving ? onMoveTarget(time) : onFreeSlot(time) }, shown));
         }
-        if (!grid.children.length) continue;
-        body.append(h("div", { class: "section-label" }, title), grid);
+        if (!n) col.append(h("div", { class: "slot-none" }, "אין שעות פנויות"));
+        cols.append(col);
     }
-    if (!free) body.append(h("div", { class: "banner info", style: "margin-top:12px" }, icon("event_busy"),
-        "אין שעות פנויות ביום הזה. לחיצה על שעה תפוסה תאפשר להירשם לרשימת ההמתנה."));
+    if (!free) {
+        body.append(cal.moving
+            ? h("div", { class: "banner info", style: "margin-top:12px" }, icon("event_busy"), "אין שעות פנויות ביום הזה.")
+            : h("button", { class: "banner info", style: "margin-top:12px", onclick: openWaitlist }, icon("event_busy"),
+                "אין שעות פנויות ביום הזה. אפשר להירשם לרשימת ההמתנה (הכפתור למעלה)."));
+        return;
+    }
+    body.append(cols);
+}
+
+/** השעות שתלמיד רואה: כל חצי שעה (או לפי גודל המשבצת, אם הוא גדול מזה), משעה עגולה או חצי. */
+function studentSlotTimes(date) {
+    const r = state.rules, step = Math.max(30, r.slotMinutes), out = [];
+    for (let t = Math.ceil(r.dayStart / step) * step; t <= lastSlot(date); t += step) out.push(t);
+    return out;
 }
 
 export function lessonCard(l, onclick, past = false) {
@@ -346,16 +399,55 @@ async function onFreeSlot(time) {
 
 // ---------------- רשימת המתנה ----------------
 
-async function onBusySlot() {
-    const d = cal.selected, today = israelNow().date;
-    if (cal.moving || d < today || d > addDays(today, state.rules.maxDaysAhead)) { await alertBox("תפוס", "המשבצת הזו תפוסה או לא זמינה."); return; }
-    if (cal.waitlist.has(d)) { await alertBox("תפוס", "את/ה כבר ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום."); return; }
-    if (!await confirmBox("תפוס", `המשבצת הזו תפוסה.\nלהודיע לך אם יתפנה מקום ב-${dm(d)}?\n(ההודעה נשלחת לכל מי שברשימה - מי שקובע ראשון מקבל את המקום)`, "הודיעו לי", "לא תודה")) return;
+/** כפתור "רשימת המתנה": בוחרים שעה תפוסה ואורך שיעור, ומקבלים הודעה כשהיא מתפנה (הבדיקה בשרת). */
+async function openWaitlist() {
+    const d = cal.selected, now = israelNow(), r = state.rules;
+    const entries = entriesFor(d);
+    const kids = kidList();
+    const hasLesson = isFamily() && kids.length
+        ? kids.every(([id]) => entries.some(l => l.IsMine && l.KidId === id))
+        : entries.some(l => l.IsMine);
+    const problem = cal.moving ? "קודם צריך לסיים את העברת השיעור."
+        : dayOfWeek(d) === 6 ? "בשבת אין שיעורים."
+        : d < now.date ? "היום הזה כבר עבר."
+        : d > addDays(now.date, r.maxDaysAhead) ? `אפשר להירשם עד ${r.maxDaysAhead} ימים מראש.`
+        : !cal.loadedWeeks.has(weekStart(d)) ? "היומן עוד נטען, נסו שוב בעוד רגע."
+        : hasLesson ? (isFamily() ? "לכל הילדים כבר יש שיעור ביום הזה." : "כבר יש לך שיעור ביום הזה.") : null;
+    if (problem) return alertBox("רשימת המתנה", problem);
+
+    const busy = entries.map(l => ({ start: toMinutes(l.StartTimeString), end: toMinutes(l.StartTimeString) + l.DurationMinutes + r.breakMinutes }));
+    const taken = studentSlotTimes(d)
+        .filter(t => !(d === now.date && t < now.minutes + r.minMinutesAhead) && !fits(busy, t, 60))
+        .map(fromMinutes);
+    if (!taken.length) return alertBox("רשימת המתנה", "כל השעות ביום הזה פנויות - אפשר פשוט לקבוע שיעור.");
+
+    const cur = cal.waitTimes[d];
+    let time = cur && taken.includes(cur.Start) ? cur.Start : null;
+    let duration = cur ? cur.Duration : 60;
+    const choice = (text, on, pick) => h("button", { class: `choice${on ? " on" : ""}`, onclick: pick }, text);
+    const timesEl = h("div", { class: "choice-grid" }), lenEl = h("div", { class: "choice-row" });
+    const paint = () => {
+        timesEl.replaceChildren(...taken.map(t => choice(t.replace(/^0/, ""), t === time, () => { time = t; paint(); })));
+        lenEl.replaceChildren(...[60, 90, 120].map(m => choice(lengthText(m), m === duration, () => { duration = m; paint(); })));
+    };
+    paint();
+    const content = h("div", { class: "wait-form" },
+        h("div", { class: "wait-label" }, "מאיזו שעה?"), timesEl,
+        h("div", { class: "wait-label" }, "לכמה זמן?"), lenEl,
+        h("p", { class: "wait-note" }, "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבל/י מייל (והתראה, אם יש לך את האפליקציה)."));
+
+    const title = `רשימת המתנה · יום ${HEB_DAY_LETTERS[dayOfWeek(d)]} ${Number(d.slice(8))}.${Number(d.slice(5, 7))}`;
+    while (true) {
+        if (!await formSheet(title, content, "הוסף אותי לרשימה")) return;
+        if (time) break;
+        await alertBox("רשימת המתנה", "בחר/י שעה.");
+    }
     try {
-        await withBusy("רושם אותך לרשימת ההמתנה...", () => api.joinWaitlist(d));
+        await withBusy("רושם אותך לרשימת ההמתנה...", () => api.joinWaitlist(d, time, duration));
         cal.waitlist.add(d);
+        cal.waitTimes[d] = { Start: time, Duration: duration };
         draw();
-        await alertBox("נרשמת", "נשלח לך מייל (והתראה, אם יש לך את האפליקציה) אם יתפנה מקום ביום הזה.", "מעולה");
+        await alertBox("נרשמת", `כשהשעה ${time} (${lengthText(duration)}) תתפנה ב-${dm(d)}, נשלח לך מייל (והתראה, אם יש לך את האפליקציה).`, "מעולה");
     } catch (e) { await alertBox("לא נרשמת", e.message); }
 }
 

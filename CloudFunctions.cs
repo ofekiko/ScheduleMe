@@ -241,8 +241,18 @@ public class ScheduleResult
     /// <summary>תלמיד: הימים בטווח שהוא ברשימת ההמתנה שלהם.</summary>
     public List<string>? WaitlistDates { get; set; }
 
+    /// <summary>תלמיד: השעה והאורך שביקש לכל יום (הרשמות ישנות ליום שלם - לא כאן).</summary>
+    public Dictionary<string, WaitTime>? WaitlistTimes { get; set; }
+
     /// <summary>מורה: מי מחכה לכל יום.</summary>
     public Dictionary<string, List<string>>? WaitlistByDate { get; set; }
+}
+
+/// <summary>שעה ואורך שתלמיד מחכה להם ברשימת ההמתנה.</summary>
+public class WaitTime
+{
+    public string Start { get; set; } = "";
+    public int Duration { get; set; } = 60;
 }
 
 /// <summary>
@@ -306,9 +316,9 @@ public static class CloudFunctions
         return Call<JsonNode>("setLessonOnline", new { date = lesson.DateString, kind, id, online, link });
     }
 
-    /// <summary>רשימת המתנה: הודעה כשמתפנה מקום ביום הזה.</summary>
-    public static Task JoinWaitlist(DateTime date) =>
-        Call<JsonNode>("joinWaitlist", new { date = date.ToString("yyyy-MM-dd") });
+    /// <summary>רשימת המתנה: הודעה כשהשעה start (לאורך duration דקות) מתפנה ביום הזה.</summary>
+    public static Task JoinWaitlist(DateTime date, string start, int duration) =>
+        Call<JsonNode>("joinWaitlist", new { date = date.ToString("yyyy-MM-dd"), start, duration });
 
     public static Task LeaveWaitlist(DateTime date) =>
         Call<JsonNode>("leaveWaitlist", new { date = date.ToString("yyyy-MM-dd") });

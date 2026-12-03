@@ -36,6 +36,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     // הימים שהתלמיד ברשימת ההמתנה שלהם ("הודע לי אם יתפנה מקום")
     private readonly HashSet<string> _waitlistDates = new();
+    // השעה והאורך שביקש לכל יום ברשימה (הרשמה ישנה ליום שלם - לא כאן)
+    private readonly Dictionary<string, WaitTime> _waitlistTimes = new();
 
     public StudentCalendarPage(string studentName, string studentEmail)
     {
@@ -107,8 +109,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         {
             _days[dateStr] = entries;
             _waitlistDates.Remove(dateStr);
+            _waitlistTimes.Remove(dateStr);
         }
         foreach (var date in result.WaitlistDates ?? new List<string>()) _waitlistDates.Add(date);
+        foreach (var (date, time) in result.WaitlistTimes ?? new()) _waitlistTimes[date] = time;
         for (DateTime week = from; week <= to; week = week.AddDays(7))
         {
             _loadedWeeks.Add(week);
@@ -180,13 +184,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     /// <summary>"דצמבר 2026" בראש היומן.</summary>
     private void UpdateWeekDisplay()
     {
-        DateTime start = WeekStart(_currentSelectedDate);
-        CurrentWeekLabel.Text = IsraelTime.WeekRangeText(start);
-        // בשבוע הנוכחי: "השבוע" (סתם תווית); בשבוע אחר: כפתור "חזרה להיום"
-        bool thisWeek = start == WeekStart(IsraelTime.Today);
-        TodayChipLabel.Text = thisWeek ? "השבוע" : "חזרה להיום";
-        TodayChipLabel.TextColor = thisWeek ? Color.FromArgb("#6B7280") : Color.FromArgb("#1D4ED8");
-        TodayChip.BackgroundColor = thisWeek ? Colors.Transparent : Color.FromArgb("#EFF6FF");
+        CurrentMonthLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
+        // כשכבר נמצאים על היום - הכפתור "חזרה להיום" מעומעם
+        TodayChip.Opacity = _currentSelectedDate.Date == IsraelTime.Today ? 0.5 : 1;
     }
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה, שבת = מעומעם.</summary>
@@ -251,7 +251,83 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     private void OnTodayTapped(object? sender, TappedEventArgs e)
     {
-        if (WeekStart(_currentSelectedDate) != WeekStart(IsraelTime.Today)) OnTodayClicked(sender, e);
+        if (_currentSelectedDate.Date != IsraelTime.Today) OnTodayClicked(sender, e);
+    }
+
+    /// <summary>קפיצה ליום מסוים (מבחירת היום בלוח השנה).</summary>
+    private async Task GoToDate(DateTime date)
+    {
+        _currentSelectedDate = date.Date;
+        UpdateWeekDisplay();
+        GenerateDaysBar();
+        await EnsureWeekLoaded(_currentSelectedDate);
+    }
+
+    /// <summary>
+    /// כפתור לוח השנה שליד החודש: חודש שלם, היום במסגרת, ימים שעברו ושבתות באפור (לא לחיצים).
+    /// לחיצה על יום סוגרת את החלון וקופצת אליו.
+    /// </summary>
+    private async void OnPickDateTapped(object? sender, TappedEventArgs e)
+    {
+        DateTime today = IsraelTime.Today;
+        DateTime month = new(_currentSelectedDate.Year, _currentSelectedDate.Month, 1);
+        DateTime? picked = null;
+
+        var title = new Label { FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center };
+        var grid = new Grid { RowSpacing = 6 };
+        for (int c = 0; c < 7; c++) grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+
+        void Draw()
+        {
+            title.Text = month.ToString("MMMM yyyy", Hebrew);
+            grid.Children.Clear();
+            grid.RowDefinitions.Clear();
+            string[] heads = { "א", "ב", "ג", "ד", "ה", "ו", "ש" };
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            for (int c = 0; c < 7; c++)
+                grid.Add(new Label { Text = heads[c], FontSize = Theme.FontCaption, FontAttributes = FontAttributes.Bold, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }, c, 0);
+
+            int offset = (int)month.DayOfWeek;
+            int days = DateTime.DaysInMonth(month.Year, month.Month);
+            int rows = (offset + days + 6) / 7;
+            for (int r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            for (int d = 1; d <= days; d++)
+            {
+                DateTime date = new(month.Year, month.Month, d);
+                int cell = offset + d - 1;
+                bool off = date < today || date.DayOfWeek == DayOfWeek.Saturday;
+                bool isToday = date == today, selected = date == _currentSelectedDate.Date;
+                var dayView = new Border
+                {
+                    HeightRequest = 38, WidthRequest = 38, HorizontalOptions = LayoutOptions.Center,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+                    StrokeThickness = isToday && !selected ? 1.5 : 0,
+                    Stroke = Theme.Primary,
+                    BackgroundColor = selected ? Theme.Primary : Colors.Transparent,
+                    Content = new Label
+                    {
+                        Text = d.ToString(), FontSize = 15,
+                        FontAttributes = isToday || selected ? FontAttributes.Bold : FontAttributes.None,
+                        TextColor = selected ? Theme.OnPrimary : off ? Color.FromArgb("#CBD5E1") : isToday ? Theme.Primary : Theme.Text,
+                        HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center
+                    }
+                };
+                if (!off) dayView.OnTap(() => { picked = date; Popups.Dismiss(); });
+                grid.Add(dayView, cell % 7, cell / 7 + 1);
+            }
+        }
+
+        View Arrow(string icon, int months) =>
+            Theme.Icon(icon, Theme.Primary, 28).OnTap(() => { month = month.AddMonths(months); Draw(); });
+
+        var head = new Grid { ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }, Margin = new Thickness(4, 0, 4, 10) };
+        head.Add(Arrow("chevron_right", -1), 0, 0); // בעברית "קודם" מימין
+        head.Add(title, 1, 0);
+        head.Add(Arrow("chevron_left", 1), 2, 0);
+        Draw();
+
+        await Popups.ShowDetailsSheet("בחירת יום", new VerticalStackLayout { Children = { head, grid } }, "סגור");
+        if (picked is DateTime chosen) await GoToDate(chosen);
     }
 
     /// <summary>כפתור "היום" - חזרה ליום הנוכחי.</summary>
@@ -323,11 +399,14 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         bool pastDay = _currentSelectedDate.Date < today;
         bool tooFar = _currentSelectedDate.Date > today.AddDays(rules.MaxDaysAhead);
 
-        if (_waitlistDates.Contains(_currentSelectedDate.ToString("yyyy-MM-dd")))
+        string selectedKey = _currentSelectedDate.ToString("yyyy-MM-dd");
+        if (_waitlistDates.Contains(selectedKey))
         {
             DateTime waitDate = _currentSelectedDate.Date;
-            TimeSlotsLayout.Children.Add(Theme.Banner("notifications_active",
-                "את/ה ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)",
+            string waitText = _waitlistTimes.TryGetValue(selectedKey, out var wt)
+                ? $"את/ה ברשימת ההמתנה לשעה {wt.Start} ({DurationText(wt.Duration)}) - נודיע לך כשהיא תתפנה. (לחיצה להסרה)"
+                : "את/ה ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)";
+            TimeSlotsLayout.Children.Add(Theme.Banner("notifications_active", waitText,
                 Theme.WarningSoft, Theme.Warning, async () => await LeaveWaitlist(waitDate)));
         }
 
@@ -371,62 +450,115 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }).ToList();
         _busyToday = busy;
 
-        var groups =new (string Title, TimeSpan From, TimeSpan To)[]
+        // שלוש עמודות זו לצד זו (בוקר מימין), ובכל אחת רק השעות הפנויות - כל חצי שעה
+        var groups = new (string Title, string Icon, Color IconColor, TimeSpan From, TimeSpan To)[]
         {
-            ("בוקר", TimeSpan.Zero, new TimeSpan(12, 0, 0)),
-            ("צהריים", new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
-            ("ערב", new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
+            ("בוקר", "wb_sunny", Color.FromArgb("#F59E0B"), TimeSpan.Zero, new TimeSpan(12, 0, 0)),
+            ("צהריים", "light_mode", Color.FromArgb("#3B82F6"), new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
+            ("ערב", "dark_mode", Color.FromArgb("#1E40AF"), new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
         };
-
+        int moveMinutes = _moving?.DurationMinutes > 0 ? _moving.DurationMinutes : 60;
+        var columns = new Grid { ColumnSpacing = 8, Margin = new Thickness(0, 8, 0, 0) };
         int freeCount = 0;
-        foreach (var (title, from, to) in groups)
+        for (int g = 0; g < groups.Length; g++)
         {
-            var flex = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Direction = Microsoft.Maui.Layouts.FlexDirection.Row };
-            for (var t = firstSlot; t <= lastSlot; t = t.Add(TimeSpan.FromMinutes(rules.SlotMinutes)))
+            var (title, icon, iconColor, from, to) = groups[g];
+            columns.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            var stack = new VerticalStackLayout
+            {
+                Spacing = 7,
+                Children =
+                {
+                    new HorizontalStackLayout
+                    {
+                        Spacing = 4, HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 0, 0, 3),
+                        Children =
+                        {
+                            Theme.Icon(icon, iconColor, 18),
+                            new Label { Text = title, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }
+                        }
+                    }
+                }
+            };
+
+            int inGroup = 0;
+            foreach (var t in StudentSlotTimes(firstSlot, lastSlot, rules.SlotMinutes))
             {
                 if (t < from || t >= to) continue;
                 // היום: שעות שכבר עברו (או פחות מ-MinMinutesAhead מעכשיו) לא מוצגות בכלל
                 if (_currentSelectedDate.Date == today && t < nowTime.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead))) continue;
 
-                string timeStr = t.ToString(@"hh\:mm");
-                // תפוס גם אם אפילו שיעור של שעה שמתחיל כאן (+ ההפסקה) היה נתקע בשיעור הבא
-                // (בהעברת שיעור - לפי האורך של השיעור שמעבירים)
-                bool taken = !Fits(busy, t, _moving?.DurationMinutes > 0 ? _moving.DurationMinutes : 60, rules.BreakMinutes);
-
-                if (timeStr == movingFrom)
+                string timeStr = t.ToString(@"h\:mm");
+                string valueStr = t.ToString(@"hh\:mm");
+                if (valueStr == movingFrom)
                 {
                     // המקום הנוכחי של השיעור שמעבירים
-                    var here = Theme.TimeChip(timeStr, free: true, selected: true);
+                    var here = SlotChip(timeStr, selected: true);
                     here.Opacity = 0.5;
-                    flex.Children.Add(here);
+                    stack.Children.Add(here);
+                    inGroup++;
                     continue;
                 }
+                // שעה תפוסה לא מוצגת - גם אם אפילו שיעור של שעה שמתחיל כאן (+ ההפסקה) היה נתקע בשיעור הבא
+                // (בהעברת שיעור - לפי האורך של השיעור שמעבירים)
+                if (!Fits(busy, t, moveMinutes, rules.BreakMinutes)) continue;
 
-                var chip = Theme.TimeChip(timeStr, free: !taken);
-                if (taken)
-                {
-                    chip.OnTap(async () => await OnBusySlotTapped());
-                }
-                else
-                {
-                    freeCount++;
-                    string captured = timeStr;
-                    chip.OnTap(() => { if (_moving != null) OnMoveTargetTapped(captured); else OnFreeSlotTapped(captured); });
-                }
-                flex.Children.Add(chip);
+                freeCount++;
+                inGroup++;
+                var chip = SlotChip(timeStr);
+                chip.OnTap(() => { if (_moving != null) OnMoveTargetTapped(valueStr); else OnFreeSlotTapped(valueStr); });
+                stack.Children.Add(chip);
             }
-            if (flex.Children.Count == 0) continue;
-            TimeSlotsLayout.Children.Add(Theme.SectionLabel(title));
-            TimeSlotsLayout.Children.Add(flex);
+            if (inGroup == 0)
+                stack.Children.Add(new Label { Text = "אין שעות פנויות", FontSize = Theme.FontCaption, TextColor = Theme.TextFaint, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8) });
+
+            columns.Add(new Border
+            {
+                BackgroundColor = Theme.Surface, Stroke = Theme.Line, StrokeThickness = 1,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
+                Padding = new Thickness(7, 11), VerticalOptions = LayoutOptions.Start,
+                Content = stack
+            }, g, 0);
         }
 
         if (freeCount == 0)
         {
             TimeSlotsLayout.Children.Add(Theme.Banner("event_busy",
-                "אין שעות פנויות ביום הזה. לחיצה על שעה תפוסה תאפשר להירשם לרשימת ההמתנה.",
-                Theme.PrimarySoft, Theme.PrimaryText));
+                _moving == null ? "אין שעות פנויות ביום הזה. אפשר להירשם לרשימת ההמתנה (הכפתור למעלה)." : "אין שעות פנויות ביום הזה.",
+                Theme.PrimarySoft, Theme.PrimaryText, _moving == null ? async () => await ShowWaitlistSheet() : null));
+            return;
         }
+        TimeSlotsLayout.Children.Add(columns);
     }
+
+    /// <summary>השעות שתלמיד רואה: כל חצי שעה (או לפי גודל המשבצת, אם הוא גדול מזה).</summary>
+    private static IEnumerable<TimeSpan> StudentSlotTimes(TimeSpan first, TimeSpan last, int slotMinutes)
+    {
+        int step = Math.Max(30, slotMinutes);
+        // מתחילים בשעה עגולה או בחצי (גם אם המשבצת הראשונה היא למשל 10:15)
+        var start = TimeSpan.FromMinutes(Math.Ceiling(first.TotalMinutes / step) * step);
+        for (var t = start; t <= last; t = t.Add(TimeSpan.FromMinutes(step))) yield return t;
+    }
+
+    /// <summary>שעה בעמודה: ממלאת את רוחב העמודה.</summary>
+    private static Border SlotChip(string text, bool selected = false) => new()
+    {
+        BackgroundColor = selected ? Theme.Primary : Colors.White,
+        Stroke = selected ? Theme.Primary : Theme.ChipBorder,
+        StrokeThickness = 1.2,
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+        Padding = new Thickness(0, 9),
+        Content = new Label
+        {
+            Text = text, FontSize = 16,
+            TextColor = selected ? Theme.OnPrimary : Theme.Text,
+            FontAttributes = selected ? FontAttributes.Bold : FontAttributes.None,
+            HorizontalTextAlignment = TextAlignment.Center
+        }
+    };
+
+    internal static string DurationText(int minutes) =>
+        minutes == 90 ? "שעה וחצי" : minutes == 120 ? "שעתיים" : minutes == 60 ? "שעה" : $"{minutes} דק'";
 
     /// <summary>
     /// קביעת שיעור: כל החוקים (חפיפה, שיעור אחד ביום, עד שבועיים מראש וכו') נבדקים בשרת ע"י bookLesson.
@@ -738,40 +870,144 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     }
 
     // ==========================================
-    // רשימת המתנה: לחיצה על משבצת תפוסה -> "הודע לי אם יתפנה מקום ביום הזה"
+    // רשימת המתנה: כפתור "רשימת המתנה" למעלה -> בוחרים שעה תפוסה ואורך שיעור,
+    // ומקבלים הודעה כשהשעה הזאת מתפנה לאורך הזה (הבדיקה בשרת, ב-waitlist.js)
     // ==========================================
 
-    private async Task OnBusySlotTapped()
+    private async void OnWaitlistTapped(object? sender, TappedEventArgs e) => await ShowWaitlistSheet();
+
+    private async Task ShowWaitlistSheet()
     {
         DateTime date = _currentSelectedDate.Date;
+        string dateKey = date.ToString("yyyy-MM-dd");
         var rules = ScheduleRules.Current;
-        bool canWait = date >= IsraelTime.Today && date <= IsraelTime.Today.AddDays(rules.MaxDaysAhead) && _moving == null;
-        if (!canWait)
+        DateTime today = IsraelTime.Today;
+
+        string? problem =
+            _moving != null ? "קודם צריך לסיים את העברת השיעור." :
+            date.DayOfWeek == DayOfWeek.Saturday ? "בשבת אין שיעורים." :
+            date < today ? "היום הזה כבר עבר." :
+            date > today.AddDays(rules.MaxDaysAhead) ? $"אפשר להירשם עד {rules.MaxDaysAhead} ימים מראש." :
+            !_loadedWeeks.Contains(WeekStart(date)) ? "היומן עוד נטען, נסו שוב בעוד רגע." : null;
+        var entries = EntriesFor(date);
+        bool hasLesson = IsFamily && Kids.Count > 0
+            ? Kids.All(k => entries.Any(l => l.IsMine && l.KidId == k.Key))
+            : entries.Any(l => l.IsMine);
+        if (problem == null && hasLesson) problem = IsFamily ? "לכל הילדים כבר יש שיעור ביום הזה." : "כבר יש לך שיעור ביום הזה.";
+        if (problem != null)
         {
-            await Popups.ShowAlert("תפוס", "המשבצת הזו כבר תפוסה או לא זמינה.", "הבנתי");
-            return;
-        }
-        if (_waitlistDates.Contains(date.ToString("yyyy-MM-dd")))
-        {
-            await Popups.ShowAlert("תפוס", "המשבצת תפוסה. את/ה כבר ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום.", "הבנתי");
+            await Popups.ShowAlert("רשימת המתנה", problem, "הבנתי");
             return;
         }
 
-        if (!await Popups.ShowConfirm("תפוס",
-                $"המשבצת הזו תפוסה.\nרוצה שנודיע לך אם יתפנה מקום ב-{date:dd/MM}?\n(ההודעה נשלחת לכל מי שברשימה - מי שקובע ראשון מקבל את המקום)",
-                "🔔 הודיעו לי", "לא תודה"))
+        // השעות התפוסות (אלה שלא מוצגות ביומן)
+        var busy = entries.Select(l =>
+        {
+            var s = TimeSpan.Parse(l.StartTimeString);
+            return (Start: s, End: s.Add(TimeSpan.FromMinutes(l.TotalBlockedMinutes)));
+        }).ToList();
+        TimeSpan minTime = date == today ? IsraelTime.Now.TimeOfDay.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead)) : TimeSpan.Zero;
+        var taken = StudentSlotTimes(rules.FirstSlot, rules.LastSlot(date.DayOfWeek), rules.SlotMinutes)
+            .Where(t => t >= minTime && !Fits(busy, t, 60, rules.BreakMinutes))
+            .Select(t => t.ToString(@"hh\:mm")).ToList();
+        if (taken.Count == 0)
+        {
+            await Popups.ShowAlert("רשימת המתנה", "כל השעות ביום הזה פנויות - אפשר פשוט לקבוע שיעור.", "הבנתי");
             return;
+        }
+
+        _waitlistTimes.TryGetValue(dateKey, out var current);
+        string? chosenTime = current != null && taken.Contains(current.Start) ? current.Start : null;
+        int chosenDuration = current?.Duration ?? 60;
+
+        // בחירה: שעה (רשת של 4) ואורך (3 כפתורים). הנבחר - כחול.
+        var timeChips = new List<(Border Chip, string Value)>();
+        var durationChips = new List<(Border Chip, int Value)>();
+        void Paint()
+        {
+            foreach (var (chip, value) in timeChips) PaintChoice(chip, value == chosenTime);
+            foreach (var (chip, value) in durationChips) PaintChoice(chip, value == chosenDuration);
+        }
+
+        var timeGrid = new Grid { ColumnSpacing = 7, RowSpacing = 7 };
+        for (int c = 0; c < 4; c++) timeGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        for (int i = 0; i < taken.Count; i++)
+        {
+            if (i % 4 == 0) timeGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            string value = taken[i];
+            var chip = ChoiceChip(TimeSpan.Parse(value).ToString(@"h\:mm"));
+            chip.OnTap(() => { chosenTime = value; Paint(); });
+            timeChips.Add((chip, value));
+            timeGrid.Add(chip, i % 4, i / 4);
+        }
+
+        var durationGrid = new Grid { ColumnSpacing = 7, ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star), new(GridLength.Star) } };
+        int[] durations = { 60, 90, 120 };
+        for (int i = 0; i < durations.Length; i++)
+        {
+            int value = durations[i];
+            var chip = ChoiceChip(DurationText(value));
+            chip.OnTap(() => { chosenDuration = value; Paint(); });
+            durationChips.Add((chip, value));
+            durationGrid.Add(chip, i, 0);
+        }
+        Paint();
+
+        Label Caption(string text) => new() { Text = text, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Theme.TextMuted, Margin = new Thickness(2, 6, 2, 0) };
+        var content = new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children =
+            {
+                Caption("מאיזו שעה?"), timeGrid,
+                Caption("לכמה זמן?"), durationGrid,
+                new Label { Text = "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבל/י הודעה לטלפון ולמייל.", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(4, 6, 4, 0) }
+            }
+        };
+
+        const string join = "הוסף אותי לרשימה";
+        string dayTitle = $"רשימת המתנה · יום {"אבגדהוש"[(int)date.DayOfWeek]}׳ {date.Day}.{date.Month}";
+        while (true)
+        {
+            string? action = await Popups.ShowDetailsSheet(dayTitle, content, "ביטול",
+                new PopupAction(join, Theme.Primary, Theme.OnPrimary, "notifications"));
+            if (action != join) return;
+            if (chosenTime != null) break;
+            await Popups.ShowAlert("רשימת המתנה", "בחר/י שעה.", "הבנתי");
+        }
+
         try
         {
             using (Popups.Busy("רושם אותך לרשימת ההמתנה..."))
-                await CloudFunctions.JoinWaitlist(date);
-            _waitlistDates.Add(date.ToString("yyyy-MM-dd"));
+                await CloudFunctions.JoinWaitlist(date, chosenTime!, chosenDuration);
+            _waitlistDates.Add(dateKey);
+            _waitlistTimes[dateKey] = new WaitTime { Start = chosenTime!, Duration = chosenDuration };
             GenerateTimeSlots();
-            await Popups.ShowAlert("נרשמת", "נשלח לך התראה ומייל אם יתפנה מקום ביום הזה.", "מעולה");
+            await Popups.ShowAlert("נרשמת",
+                $"כשהשעה {TimeSpan.Parse(chosenTime!):h\\:mm} ({DurationText(chosenDuration)}) תתפנה ב-{date:dd/MM}, נשלח לך התראה ומייל.", "מעולה");
         }
         catch (CloudFunctionException ex)
         {
             await Popups.ShowAlert("לא נרשמת", ex.Message, "סגור");
+        }
+    }
+
+    private static Border ChoiceChip(string text) => new()
+    {
+        StrokeThickness = 1.5,
+        StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+        Padding = new Thickness(0, 9),
+        Content = new Label { Text = text, FontSize = 15, HorizontalTextAlignment = TextAlignment.Center }
+    };
+
+    private static void PaintChoice(Border chip, bool on)
+    {
+        chip.BackgroundColor = on ? Theme.ButtonBg : Colors.White;
+        chip.Stroke = on ? Theme.Primary : Theme.Line;
+        if (chip.Content is Label label)
+        {
+            label.TextColor = on ? Theme.PrimaryDark : Theme.Text;
+            label.FontAttributes = on ? FontAttributes.Bold : FontAttributes.None;
         }
     }
 
