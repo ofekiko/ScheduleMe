@@ -4,7 +4,7 @@
 import { api, saveLessonNote, emailTeacher } from "./firebase.js";
 import {
     h, icon, alertBox, confirmBox, sheet, toast, spinner, busy, withBusy,
-    israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, HEB_DAY_LETTERS, HEB_MONTHS, lengthText
+    israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, HEB_DAY_LETTERS, lengthText
 } from "./ui.js";
 import { state, kidList, isFamily, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
@@ -97,9 +97,16 @@ function header() {
     return headEl;
 }
 
+/** "6.12 – 12.12" - מימין לשמאל: יום ראשון בצד ימין, כמו סרגל הימים והחיצים (RLM שומר על הכיוון). */
+function weekRangeText(ws) {
+    const we = addDays(ws, 6);
+    const [, sm, sd] = ws.split("-").map(Number), [, em, ed] = we.split("-").map(Number);
+    const rlm = "‏";
+    return `${rlm}${sd}.${sm}${rlm} – ${rlm}${ed}.${em}${rlm}`;
+}
+
 function drawHeader() {
     const s = cal.selected;
-    const [y, m] = s.split("-").map(Number);
     const today = israelNow().date;
     const ws = weekStart(s);
     const days = h("div", { class: "days" });
@@ -112,13 +119,17 @@ function drawHeader() {
             h("span", { class: "dd" }, Number(d.slice(8))),
             hasMine ? h("span", { class: "dot" }) : null));
     }
+    // באמצע: השבוע במספרים בלבד, ומתחת "השבוע" או כפתור "חזרה להיום"; בצדדים חיצים (בעברית "קודם" מימין)
+    const thisWeek = ws === weekStart(today);
     headEl.replaceChildren(
         h("div", { class: "cal-top" },
-            h("h1", {}, `${HEB_MONTHS[m - 1]} ${y}`),
-            h("div", { class: "cal-nav" },
-                h("button", { class: "round-btn", onclick: () => { cal.selected = israelNow().date; drawHeader(); ensureWeek(cal.selected); } }, "היום"),
-                h("button", { class: "round-btn", "aria-label": "שבוע קודם", onclick: () => shiftWeek(-7) }, icon("chevron_right")),
-                h("button", { class: "round-btn", "aria-label": "שבוע הבא", onclick: () => shiftWeek(7) }, icon("chevron_left")))),
+            h("button", { class: "round-btn", "aria-label": "שבוע קודם", onclick: () => shiftWeek(-7) }, icon("chevron_right")),
+            h("div", { class: "cal-week" },
+                h("h1", {}, weekRangeText(ws)),
+                thisWeek
+                    ? h("span", { class: "week-chip" }, "השבוע")
+                    : h("button", { class: "week-chip back", onclick: () => { cal.selected = today; drawHeader(); ensureWeek(cal.selected); } }, "חזרה להיום")),
+            h("button", { class: "round-btn", "aria-label": "שבוע הבא", onclick: () => shiftWeek(7) }, icon("chevron_left"))),
         days);
 }
 

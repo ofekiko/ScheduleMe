@@ -180,7 +180,13 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     /// <summary>"דצמבר 2026" בראש היומן.</summary>
     private void UpdateWeekDisplay()
     {
-        CurrentWeekLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
+        DateTime start = WeekStart(_currentSelectedDate);
+        CurrentWeekLabel.Text = IsraelTime.WeekRangeText(start);
+        // בשבוע הנוכחי: "השבוע" (סתם תווית); בשבוע אחר: כפתור "חזרה להיום"
+        bool thisWeek = start == WeekStart(IsraelTime.Today);
+        TodayChipLabel.Text = thisWeek ? "השבוע" : "חזרה להיום";
+        TodayChipLabel.TextColor = thisWeek ? Color.FromArgb("#6B7280") : Color.FromArgb("#1D4ED8");
+        TodayChip.BackgroundColor = thisWeek ? Colors.Transparent : Color.FromArgb("#EFF6FF");
     }
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה, שבת = מעומעם.</summary>
@@ -241,6 +247,11 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         UpdateWeekDisplay();
         GenerateDaysBar();
         GenerateTimeSlots(); // אותו שבוע - כבר טעון
+    }
+
+    private void OnTodayTapped(object? sender, TappedEventArgs e)
+    {
+        if (WeekStart(_currentSelectedDate) != WeekStart(IsraelTime.Today)) OnTodayClicked(sender, e);
     }
 
     /// <summary>כפתור "היום" - חזרה ליום הנוכחי.</summary>

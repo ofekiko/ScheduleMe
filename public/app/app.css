@@ -56,9 +56,11 @@ main { flex: 1; padding: 14px 16px calc(96px + env(safe-area-inset-bottom)); }
 
 /* ---------------- יומן ---------------- */
 .cal-head { background: var(--surface); border-bottom: 1px solid var(--line); padding: calc(env(safe-area-inset-top) + 14px) 16px 10px; position: sticky; top: 0; z-index: 5; }
-.cal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.cal-top h1 { margin: 0; font-size: 24px; font-weight: 600; }
-.cal-nav { display: flex; gap: 8px; }
+.cal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.cal-week { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cal-week h1 { margin: 0; font-size: 22px; font-weight: 700; }
+.week-chip { font-size: 13px; font-weight: 700; color: var(--muted, #6B7280); padding: 5px 16px; border-radius: 14px; }
+.week-chip.back { background: var(--primary-soft); color: var(--primary-dark); }
 .round-btn { min-width: 44px; height: 44px; padding: 0 14px; border-radius: 16px; background: var(--primary-soft); color: var(--primary-dark); display: flex; align-items: center; justify-content: center; }
 .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .day { border-radius: 14px; padding: 6px 0 8px; text-align: center; background: var(--primary-soft); color: var(--primary-text); position: relative; }

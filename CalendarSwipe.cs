@@ -33,9 +33,9 @@ public static class CalendarSwipe
                 // תחושה של מעבר: התוכן נכנס מהצד שאליו החליקו
                 if (days is 1 or -1)
                 {
-                    body.TranslationX = next ? -40 : 40;
-                    body.Opacity = 0.4;
-                    await Task.WhenAll(body.TranslateTo(0, 0, 160, Easing.CubicOut), body.FadeTo(1, 160));
+                    body.TranslationX = next ? -28 : 28;
+                    body.Opacity = 0.35;
+                    await Task.WhenAll(body.TranslateTo(0, 0, 240, Easing.CubicOut), body.FadeTo(1, 200, Easing.CubicOut));
                 }
                 await moving;
             }

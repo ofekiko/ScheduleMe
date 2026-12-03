@@ -12,21 +12,24 @@
         <Grid RowDefinitions="Auto, Auto, *">
             <!-- ראש היומן: חודש, "היום", שבוע קודם/הבא, וסרגל הימים -->
             <VerticalStackLayout x:Name="CalendarHeader" Grid.Row="0" BackgroundColor="#FBFAF7" Padding="16,14,16,10" Spacing="10">
-                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
-                    <Label x:Name="CurrentWeekLabel" Grid.Column="0" FontSize="20" FontAttributes="Bold" TextColor="#111827" VerticalOptions="Center" />
-                    <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
-                        <Button Text="היום" Clicked="OnTodayClicked" BackgroundColor="#EFF6FF" TextColor="#1D4ED8" FontSize="14"
-                                CornerRadius="18" HeightRequest="36" Padding="14,0" />
-                        <!-- בעברית "קודם" מימין: chevron_right = שבוע קודם -->
-                        <Border BackgroundColor="#EFF6FF" StrokeThickness="0" StrokeShape="RoundRectangle 18" WidthRequest="36" HeightRequest="36">
-                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnPreviousWeekClicked" /></Border.GestureRecognizers>
-                            <Label Text="chevron_right" FontFamily="MaterialIcons" FontSize="24" TextColor="#1D4ED8" HorizontalOptions="Center" VerticalOptions="Center" />
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
+                    <!-- בעברית "קודם" מימין: chevron_right = שבוע קודם -->
+                    <Border Grid.Column="0" BackgroundColor="#EFF6FF" StrokeThickness="0" StrokeShape="RoundRectangle 20" WidthRequest="40" HeightRequest="40" VerticalOptions="Center">
+                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnPreviousWeekClicked" /></Border.GestureRecognizers>
+                        <Label Text="chevron_right" FontFamily="MaterialIcons" FontSize="26" TextColor="#1D4ED8" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <!-- באמצע: השבוע המוצג (רק מספרים), ומתחת "השבוע" או כפתור "חזרה להיום" -->
+                    <VerticalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                        <Label x:Name="CurrentWeekLabel" FontSize="20" FontAttributes="Bold" TextColor="#111827" HorizontalOptions="Center" />
+                        <Border x:Name="TodayChip" StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="16,6" HorizontalOptions="Center">
+                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnTodayTapped" /></Border.GestureRecognizers>
+                            <Label x:Name="TodayChipLabel" FontSize="13" FontAttributes="Bold" HorizontalOptions="Center" />
                         </Border>
-                        <Border BackgroundColor="#EFF6FF" StrokeThickness="0" StrokeShape="RoundRectangle 18" WidthRequest="36" HeightRequest="36">
-                            <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnNextWeekClicked" /></Border.GestureRecognizers>
-                            <Label Text="chevron_left" FontFamily="MaterialIcons" FontSize="24" TextColor="#1D4ED8" HorizontalOptions="Center" VerticalOptions="Center" />
-                        </Border>
-                    </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                    <Border Grid.Column="2" BackgroundColor="#EFF6FF" StrokeThickness="0" StrokeShape="RoundRectangle 20" WidthRequest="40" HeightRequest="40" VerticalOptions="Center">
+                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnNextWeekClicked" /></Border.GestureRecognizers>
+                        <Label Text="chevron_left" FontFamily="MaterialIcons" FontSize="26" TextColor="#1D4ED8" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
                 </Grid>
                 <Grid x:Name="DaysGrid" ColumnDefinitions="*,*,*,*,*,*,*" />
             </VerticalStackLayout>

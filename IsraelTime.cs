@@ -21,4 +21,15 @@ public static class IsraelTime
     public static DateTime Now => Zone == null ? DateTime.Now : TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Zone);
 
     public static DateTime Today => Now.Date;
+
+    /// <summary>
+    /// השבוע (ראשון עד שבת) במספרים: "6.12 – 12.12". מוצג מימין לשמאל - יום ראשון בצד ימין, כמו סרגל הימים והחיצים
+    /// (סימן RLM סביב המקף שומר על הכיוון).
+    /// </summary>
+    public static string WeekRangeText(DateTime weekStart)
+    {
+        DateTime end = weekStart.AddDays(6);
+        const string rlm = "‏";
+        return $"{rlm}{weekStart.Day}.{weekStart.Month}{rlm} – {rlm}{end.Day}.{end.Month}{rlm}";
+    }
 }
