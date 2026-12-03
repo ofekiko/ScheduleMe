@@ -234,6 +234,7 @@ exports.updateLessonInCalendar = regional.database.ref('/Lessons/{lessonId}')
 exports.removeLessonFromCalendar = regional.database.ref('/Lessons/{lessonId}')
     .onDelete(async (snapshot, context) => {
         const lesson = snapshot.val();
+        if (lesson.RetentionCleanup) return; // ניקוי של שיעור ישן - האירוע נשאר ביומן גוגל
         if (lesson.googleEventId) {
             try { await calendar.events.delete({ calendarId: CALENDAR_ID, eventId: lesson.googleEventId }); } catch (e) {}
         }
@@ -315,6 +316,7 @@ exports.updateRecurringLessonInCalendar = regional.database.ref('/RecurringLesso
 exports.removeRecurringLessonFromCalendar = regional.database.ref('/RecurringLessons/{lessonId}')
     .onDelete(async (snapshot, context) => {
         const rLesson = snapshot.val();
+        if (rLesson.RetentionCleanup) return; // ניקוי של שיעור ישן - האירועים נשארים ביומן גוגל
         if (rLesson.googleEventId) {
             try { await calendar.events.delete({ calendarId: CALENDAR_ID, eventId: rLesson.googleEventId }); } catch (e) {}
         }

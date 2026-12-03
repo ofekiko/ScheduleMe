@@ -31,7 +31,8 @@ const RULES = {
     dayBeforeFrom: 19 * 60,     // תזכורת "מחר יש שיעור" נשלחת בערב שלפני, בין 19:00
     dayBeforeUntil: 22 * 60,    // ל-22:00
     noteRetentionMonths: 3,     // סיכומי שיעור (וקבצים שלהם) נמחקים 3 חודשים אחרי השיעור
-    attachmentRetentionMonths: 1 // קבצים שתלמיד צירף לשיעור נמחקים חודש אחרי השיעור
+    attachmentRetentionMonths: 1, // קבצים שתלמיד צירף לשיעור נמחקים חודש אחרי השיעור
+    lessonRetentionMonths: 3    // שיעורים נמחקים 3 חודשים אחרי שהתקיימו (שיעור שלא שולם נשאר עד שישולם)
 };
 
 // ---------------- חוקים שהמורה משנה מהאפליקציה ----------------
@@ -50,7 +51,8 @@ const EDITABLE_RULES = {
     maxDaysAhead: [1, 60],
     minMinutesAhead: [0, 24 * 60],
     noteRetentionMonths: [1, 24],
-    attachmentRetentionMonths: [1, 12]
+    attachmentRetentionMonths: [1, 12],
+    lessonRetentionMonths: [3, 24]
 };
 
 /** מיזוג ההגדרות השמורות עם ברירות המחדל (ערך לא תקין = ברירת המחדל). */
@@ -1496,6 +1498,122 @@ async function keysBefore(path, cutoff, limit = 500) {
     return Object.entries(snap.val() || {}).filter(([key]) => key.slice(0, 10) < cutoff);
 }
 
+/**
+ * מה למחוק בניקוי השיעורים הישנים (מלפני cutoff). שיעור שעדיין נספר כחוב (לא שולם) נשאר עד שישולם,
+ * כדי שהחובות בדף התשלומים לא ייעלמו.
+ * data = { lessons: שיעורים רגילים מלפני cutoff, recurring: כל השיעורים הקבועים, recurringBlocks: כל החסימות הקבועות,
+ *          cancelled: ביטולים של שיעורים קבועים מלפני cutoff }
+ * payments = /Payments (לפחות מה שלפני cutoff); settings = /Settings/Payments.
+ */
+function planLessonCleanup(cutoff, data, payments, settings) {
+    settings = settings || {};
+    const hasPrices = [settings.price60, settings.price90, settings.price120].some(p => Number(p) > 0) ||
+        Object.values(settings.StudentPrices || {}).some(p => Number(p) > 0);
+    // חוב = יש מחירים, השיעור אחרי תחילת המעקב, לא סומן כשולם, ולא קיבל מחיר 0
+    const isDebt = (date, key) => {
+        if (!hasPrices || (settings.startDate && date < settings.startDate)) return false;
+        const p = payments[key] || {};
+        if (p.Paid === true) return false;
+        if (p.Price !== undefined && p.Price !== null && Number(p.Price) === 0) return false;
+        return true;
+    };
+
+    const plan = { lessons: [], payments: [], recurringFrom: {}, recurringDelete: [], recurringBlocksDelete: [], cancelled: [] };
+
+    for (const [id, l] of Object.entries(data.lessons || {})) {
+        if (!l || !l.DateString || l.DateString >= cutoff) continue;
+        if (l.StudentEmail === "Blocked") { plan.lessons.push(id); continue; }
+        const key = `${l.DateString}_lesson_${id}`;
+        if (isDebt(l.DateString, key)) continue;
+        plan.lessons.push(id);
+        if (payments[key]) plan.payments.push(key);
+    }
+
+    const cancelled = Object.values(data.cancelled || {});
+    const isCancelled = (r, date) => cancelled.some(c =>
+        c && c.DateString === date && c.StartTime === r.StartTime && sameEmail(c.StudentEmail, r.StudentEmail));
+
+    // שיעור קבוע: מזיזים את תחילת התוקף שלו קדימה, עד המופע הראשון שלא שולם (או עד cutoff).
+    // אם הוא כבר הסתיים לפני כן - מוחקים אותו.
+    const newFrom = {};
+    for (const [id, r] of Object.entries(data.recurring || {})) {
+        const from = r && r.ValidFromDateString;
+        if (!from || from >= cutoff || typeof r.DayOfWeek !== "number") continue;
+        let firstUnpaid = null;
+        const paidKeys = [];
+        let d = addDays(from, (r.DayOfWeek - dayOfWeek(from) + 7) % 7);
+        for (; d < cutoff && (!r.ValidUntilDateString || d <= r.ValidUntilDateString); d = addDays(d, 7)) {
+            const key = `${d}_recurring_${id}`;
+            if (isCancelled(r, d)) { if (payments[key]) paidKeys.push(key); continue; }
+            if (isDebt(d, key)) { firstUnpaid = d; break; }
+            if (payments[key]) paidKeys.push(key);
+        }
+        const target = firstUnpaid || cutoff;
+        if (target <= from) continue;
+        plan.payments.push(...paidKeys);
+        if (r.ValidUntilDateString && target > r.ValidUntilDateString) plan.recurringDelete.push(id);
+        else plan.recurringFrom[id] = target;
+        newFrom[id] = target;
+    }
+
+    // ביטול ישן נמחק רק אם אין יותר שיעור קבוע שהוא חל עליו (אחרת השיעור "יחזור" לאותו יום)
+    const stillCovers = (c) => Object.entries(data.recurring || {}).some(([id, r]) => {
+        if (!r || plan.recurringDelete.includes(id)) return false;
+        if (r.StartTime !== c.StartTime || !sameEmail(r.StudentEmail, c.StudentEmail)) return false;
+        return isActiveOn({ ...r, ValidFromDateString: newFrom[id] || r.ValidFromDateString }, c.DateString);
+    });
+    for (const [id, c] of Object.entries(data.cancelled || {})) {
+        if (c && c.DateString && c.DateString < cutoff && !stillCovers(c)) plan.cancelled.push(id);
+    }
+
+    for (const [id, b] of Object.entries(data.recurringBlocks || {})) {
+        if (b && b.ValidUntilDateString && b.ValidUntilDateString < cutoff) plan.recurringBlocksDelete.push(id);
+    }
+    return plan;
+}
+
+/**
+ * מוחק שיעורים מלפני יותר מ-RULES.lessonRetentionMonths (ראו planLessonCleanup).
+ * לא נוגע ביומן גוגל: הרשומה מסומנת RetentionCleanup לפני המחיקה, והטריגרים של היומן מדלגים עליה.
+ */
+async function cleanupOldLessons(today) {
+    const db = admin.database();
+    const cutoff = retentionCutoff(today, RULES.lessonRetentionMonths);
+    const before = addDays(cutoff, -1);
+    const [lessonsSnap, recurringSnap, blocksSnap, cancelledSnap, paymentsSnap, settingsSnap] = await Promise.all([
+        db.ref("Lessons").orderByChild("DateString").endAt(before).limitToFirst(500).once("value"),
+        db.ref("RecurringLessons").once("value"),
+        db.ref("RecurringBlocks").once("value"),
+        db.ref("CancelledRecurringLessons").orderByChild("DateString").endAt(before).limitToFirst(500).once("value"),
+        db.ref("Payments").orderByKey().endAt(cutoff).once("value"),
+        db.ref("Settings/Payments").once("value")
+    ]);
+    const plan = planLessonCleanup(cutoff, {
+        lessons: lessonsSnap.val() || {},
+        recurring: recurringSnap.val() || {},
+        recurringBlocks: blocksSnap.val() || {},
+        cancelled: cancelledSnap.val() || {}
+    }, paymentsSnap.val() || {}, settingsSnap.val() || {});
+
+    for (const id of plan.lessons) {
+        await db.ref(`Lessons/${id}/RetentionCleanup`).set(true);
+        await db.ref(`Lessons/${id}`).remove();
+    }
+    for (const id of plan.recurringDelete) {
+        await db.ref(`RecurringLessons/${id}/RetentionCleanup`).set(true);
+        await db.ref(`RecurringLessons/${id}`).remove();
+    }
+    const update = {};
+    for (const [id, from] of Object.entries(plan.recurringFrom)) update[`RecurringLessons/${id}/ValidFromDateString`] = from;
+    for (const id of plan.recurringBlocksDelete) update[`RecurringBlocks/${id}`] = null;
+    for (const id of plan.cancelled) update[`CancelledRecurringLessons/${id}`] = null;
+    for (const key of plan.payments) update[`Payments/${key}`] = null;
+    if (Object.keys(update).length) await db.ref().update(update);
+
+    console.log(`lesson cleanup before ${cutoff}: ${plan.lessons.length} lessons, ${plan.recurringDelete.length} recurring deleted, ` +
+        `${Object.keys(plan.recurringFrom).length} recurring trimmed, ${plan.cancelled.length} cancellations, ${plan.payments.length} payment records`);
+}
+
 exports.cleanupOldLessonFiles = regional.pubsub.schedule("every day 03:30").timeZone(TIME_ZONE).onRun(async () => {
     await loadRules(true);
     const today = israelNow().date;
@@ -1520,6 +1638,9 @@ exports.cleanupOldLessonFiles = regional.pubsub.schedule("every day 03:30").time
     const waitlistCleanup = {};
     Object.keys(oldWaitlist.val() || {}).forEach(date => { waitlistCleanup[date] = null; });
     if (Object.keys(waitlistCleanup).length) await db.ref("Waitlist").update(waitlistCleanup);
+
+    // שיעורים ישנים (חוץ ממה שעוד לא שולם)
+    try { await cleanupOldLessons(today); } catch (e) { console.error("cleanupOldLessons", e); }
 
     console.log(`cleanup: ${oldNotes.length} notes before ${notesCutoff}, ${oldAttachments.length} attachments before ${attachCutoff}`);
     return null;
@@ -1589,7 +1710,7 @@ exports._internal = {
     buildDay, validateBooking, validateAdminCreate, validateCancel, minutesUntilLesson, toAdminEntry, toStudentEntry, resolveLearner,
     lessonsNeedingReminder, lessonsNeedingDayBeforeReminder, reminderKey, dayBeforeKey,
     toMinutes, fromMinutes, addDays, dayOfWeek, daysBetween, RULES, mergeRules, DEFAULT_RULES,
-    validateMove, planMove, buildLessonNote, toStudentNotes, lessonNoteKey, validateNoteFiles, lessonFilesPrefix, validateStudentFiles, attachmentsForEntry, filesOf, retentionCutoff, planOnline, isValidLink, normalizeLink, publicRules
+    validateMove, planMove, buildLessonNote, toStudentNotes, lessonNoteKey, validateNoteFiles, lessonFilesPrefix, validateStudentFiles, attachmentsForEntry, filesOf, retentionCutoff, planLessonCleanup, planOnline, isValidLink, normalizeLink, publicRules
 };
 exports.studentFilesPrefix = studentFilesPrefix;
 exports.deleteStoragePaths = deleteStoragePaths;
