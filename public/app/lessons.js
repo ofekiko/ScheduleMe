@@ -29,7 +29,7 @@ export async function renderLessons() {
 
     notesCache = null;
     list.replaceChildren(h("div", { class: "section-label" }, "השיעורים הקרובים"));
-    if (!upcoming.length) list.append(h("p", { style: "color:var(--muted);font-size:14px" }, "אין שיעורים מתוכננים. אפשר לקבוע בטאב \"יומן\"."));
+    if (!upcoming.length) list.append(h("p", { style: "color:var(--muted);font-size:14px" }, "אין שיעורים מתוכננים. אפשר לקבוע במסך היומן."));
     for (const l of upcoming) list.append(withDate(l, lessonCard(l, () => openInCalendar(l))));
 
     if (history.length) {

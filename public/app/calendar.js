@@ -76,7 +76,8 @@ export function renderCalendar() {
     pendingOpen = null;
     if (!cal.selected) cal.selected = israelNow().date;
     if (openLesson) cal.selected = openLesson.DateString;
-    body = h("div");
+    body = h("div", { class: "cal-body" });
+    onSwipe(body, next => { shiftWeek(next ? 1 : -1); slideIn(next); });
     screen("יומן", body, { tab: "calendar", header: header() });
     const ready = cal.loadedWeeks.has(weekStart(cal.selected));
     draw();
@@ -91,6 +92,7 @@ export function renderCalendar() {
 let headEl;
 function header() {
     headEl = h("header", { class: "cal-head" });
+    onSwipe(headEl, next => shiftWeek(next ? 7 : -7));
     drawHeader();
     return headEl;
 }
@@ -120,6 +122,33 @@ function drawHeader() {
         days);
 }
 
+/**
+ * החלקה הצידה (מגע): על השעות - יום, על סרגל הימים - שבוע.
+ * בעברית הבא משמאל: האצבע זזה ימינה = הבא (כמו החצים, וכמו באפליקציה).
+ */
+function onSwipe(el, fn) {
+    let sx = null, sy = 0, st = 0, multi = false;
+    el.addEventListener("touchstart", e => {
+        multi = e.touches.length > 1;
+        const t = e.touches[0];
+        sx = t.clientX; sy = t.clientY; st = Date.now();
+    }, { passive: true });
+    el.addEventListener("touchend", e => {
+        if (multi || sx === null || e.touches.length) return;
+        const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+        sx = null;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > 1.7 * Math.abs(dy) && Date.now() - st < 800) fn(dx > 0);
+    }, { passive: true });
+}
+
+/** תחושה של מעבר יום: התוכן נכנס מהצד שאליו החליקו. */
+function slideIn(next) {
+    body.classList.remove("slide-next", "slide-prev");
+    void body.offsetWidth; // מאפס את האנימציה
+    body.classList.add(next ? "slide-next" : "slide-prev");
+}
+
+/** מעביר את היומן ב-n ימים (7 = שבוע). */
 function shiftWeek(n) {
     cal.selected = addDays(cal.selected, n);
     drawHeader();
@@ -267,7 +296,7 @@ async function onFreeSlot(time) {
     if (r.onlineEnabled) {
         const where = await sheet("איפה השיעור?", [
             { text: "פרונטלי (אופק מגיע אליך)", icon: "home", value: "home" },
-            { text: "אונליין (בזום / מיט)", icon: "videocam", value: "online" }]);
+            { text: "אונליין (בגוגל מיט)", icon: "videocam", value: "online" }]);
         if (!where) return;
         online = where === "online";
     }

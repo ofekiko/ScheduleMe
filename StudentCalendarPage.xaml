@@ -11,7 +11,7 @@
     <Grid>
         <Grid RowDefinitions="Auto, Auto, *">
             <!-- ראש היומן: חודש, "היום", שבוע קודם/הבא, וסרגל הימים -->
-            <VerticalStackLayout Grid.Row="0" BackgroundColor="#FBFAF7" Padding="16,14,16,10" Spacing="10">
+            <VerticalStackLayout x:Name="CalendarHeader" Grid.Row="0" BackgroundColor="#FBFAF7" Padding="16,14,16,10" Spacing="10">
                 <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
                     <Label x:Name="CurrentWeekLabel" Grid.Column="0" FontSize="20" FontAttributes="Bold" TextColor="#111827" VerticalOptions="Center" />
                     <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
@@ -43,7 +43,7 @@
                 </Grid>
             </Border>
 
-            <ScrollView Grid.Row="2">
+            <ScrollView x:Name="SlotsScroll" Grid.Row="2">
                 <VerticalStackLayout x:Name="TimeSlotsLayout" Padding="16,8,16,24" Spacing="0" />
             </ScrollView>
         </Grid>

@@ -98,6 +98,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
 
         UpdateWeekDisplay();
         GenerateDaysBar();
+        CalendarSwipe.Attach(this, CalendarHeader, SlotsScroll, Popups, MoveDays);
     }
 
     protected override async void OnAppearing()
@@ -826,7 +827,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         {
             string hint = ScheduleRules.Current.OnlineEnabled
                 ? "השאר ריק כדי להשתמש בקישור הקבוע מההגדרות, או הדבק קישור מיוחד לשיעור הזה."
-                : "עדיין אין קישור קבוע בהגדרות - הדבק קישור לשיעור (זום / מיט).";
+                : "עדיין אין קישור קבוע בהגדרות - הדבק קישור גוגל מיט לשיעור.";
             link = await Popups.ShowPrompt("שיעור אונליין", hint + scope, "שמור", "ביטול", "", Keyboard.Url);
             if (link == null) return;
         }
@@ -962,6 +963,15 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     private async void OnNextWeekClicked(object? sender, EventArgs e)
     {
         _currentSelectedDate = _currentSelectedDate.AddDays(7);
+        UpdateWeekDisplay();
+        GenerateDaysBar();
+        await EnsureWeekLoaded(_currentSelectedDate);
+    }
+
+    /// <summary>מעביר את היומן במספר ימים (החלקה: יום על השעות, שבוע על סרגל הימים).</summary>
+    private async Task MoveDays(int days)
+    {
+        _currentSelectedDate = _currentSelectedDate.AddDays(days);
         UpdateWeekDisplay();
         GenerateDaysBar();
         await EnsureWeekLoaded(_currentSelectedDate);

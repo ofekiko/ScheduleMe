@@ -32,6 +32,36 @@ public class MainActivity : MauiAppCompatActivity
         }
     }
 
+    // זיהוי החלקה הצידה בכל המסך (לפני שכפתור או גלילה תופסים את המגע) - בשביל מעבר ימים ביומן
+    private float _swipeX, _swipeY;
+    private long _swipeTime;
+    private bool _swipeTracking;
+
+    public override bool DispatchTouchEvent(Android.Views.MotionEvent? e)
+    {
+        if (e != null)
+        {
+            switch (e.ActionMasked)
+            {
+                case Android.Views.MotionEventActions.Down:
+                    _swipeX = e.RawX; _swipeY = e.RawY; _swipeTime = e.EventTime; _swipeTracking = true;
+                    break;
+                case Android.Views.MotionEventActions.PointerDown: // שתי אצבעות - לא החלקה
+                case Android.Views.MotionEventActions.Cancel:
+                    _swipeTracking = false;
+                    break;
+                case Android.Views.MotionEventActions.Up when _swipeTracking:
+                    _swipeTracking = false;
+                    float dx = e.RawX - _swipeX, dy = e.RawY - _swipeY;
+                    float density = Resources?.DisplayMetrics?.Density ?? 1;
+                    if (Math.Abs(dx) > 60 * density && Math.Abs(dx) > 1.7f * Math.Abs(dy) && e.EventTime - _swipeTime < 800)
+                        CalendarSwipe.Raise(_swipeX, _swipeY, next: dx > 0);
+                    break;
+            }
+        }
+        return base.DispatchTouchEvent(e);
+    }
+
     protected override void OnNewIntent(Intent intent)
     {
         base.OnNewIntent(intent);

@@ -16,6 +16,8 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         SelectedTabColor = Theme.Primary;
         UnselectedTabColor = Theme.Slate;
         On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetToolbarPlacement(ToolbarPlacement.Bottom);
+        // אין מעבר בין טאבים בהחלקה - ההחלקה שמורה למעבר ימים ביומן (CalendarSwipe)
+        On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetIsSwipePagingEnabled(false);
 
         // האייקון של הטאב הנבחר בכחול, השאר באפור (הצבע של אייקון מגופן לא משתנה לבד)
         CurrentPageChanged += async (s, e) =>
@@ -31,8 +33,8 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         };
 
 #if ANDROID
-        // באנדרואיד הסרגל והדפדוף בהחלקה לא מקבלים את כיוון ה-RTL של הדף:
-        // מכריחים RTL כדי שהטאב הראשון יהיה מימין, והחלקה ימינה תעבור לטאב שמשמאל (כמו בעברית).
+        // באנדרואיד הסרגל לא מקבל את כיוון ה-RTL של הדף:
+        // מכריחים RTL כדי שהטאב הראשון יהיה מימין (כמו בעברית).
         Loaded += (s, e) =>
         {
             ForceRtl();

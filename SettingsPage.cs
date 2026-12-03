@@ -67,7 +67,7 @@ public class SettingsPage : ContentPage
                           "שיעורים לפני התאריך הזה לא ייחשבו כחוב.")),
 
                 Section("videocam", "שיעורים אונליין",
-                    Field("הקישור הקבוע (גוגל מיט / זום)", "link", _onlineLink,
+                    Field("הקישור הקבוע לגוגל מיט", "link", _onlineLink,
                           "כשיש קישור, תלמידים יכולים לבחור שיעור אונליין. ריק = רק שיעורים פרונטליים.")),
 
                 Section("folder", "שמירת סיכומים וקבצים",

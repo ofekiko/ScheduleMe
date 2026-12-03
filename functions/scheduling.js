@@ -83,7 +83,7 @@ async function loadRules(fresh = false) {
         admin.database().ref("Settings/Online/Link").once("value").then(snap => snap.val())
     ]);
     Object.assign(RULES, mergeRules(saved));
-    // הקישור הקבוע לשיעורים אונליין (זום / מיט). בלי קישור - אין אפשרות לקבוע שיעור אונליין.
+    // הקישור הקבוע לשיעורים אונליין (גוגל מיט). בלי קישור - אין אפשרות לקבוע שיעור אונליין.
     RULES.onlineLink = isValidLink(normalizeLink(link)) ? normalizeLink(link) : "";
     rulesLoadedAt = Date.now();
     return RULES;

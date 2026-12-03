@@ -166,3 +166,10 @@ textarea.field-input { resize: vertical; }
 .pw-wrap .field-input { padding-inline-end: 46px; }
 .pw-eye { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 8px; color: var(--muted); cursor: pointer; line-height: 0; }
 .pw-eye .icon { font-size: 22px; }
+
+/* יומן: החלקה הצידה מעבירה יום (על השעות) או שבוע (על סרגל הימים) */
+.cal-body { min-height: 60vh; }
+.cal-body.slide-next { animation: slide-next .16s ease-out; }
+.cal-body.slide-prev { animation: slide-prev .16s ease-out; }
+@keyframes slide-next { from { transform: translateX(-40px); opacity: .4; } }
+@keyframes slide-prev { from { transform: translateX(40px); opacity: .4; } }

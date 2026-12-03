@@ -55,7 +55,7 @@ public class MyLessonsPage : ContentPage
         _list.Children.Clear();
         _list.Children.Add(Theme.SectionLabel("השיעורים הקרובים"));
         if (upcoming.Count == 0)
-            _list.Children.Add(new Label { Text = "אין שיעורים מתוכננים. אפשר לקבוע בטאב \"יומן\".", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 4, 2, 8) });
+            _list.Children.Add(new Label { Text = "אין שיעורים מתוכננים. אפשר לקבוע במסך היומן.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 4, 2, 8) });
         foreach (var lesson in upcoming)
         {
             var card = Card(lesson);

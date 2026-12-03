@@ -1,0 +1,62 @@
+namespace OfekTutor;
+
+/// <summary>
+/// החלקה ביומן: החלקה על השעות מעבירה יום, החלקה על סרגל הימים למעלה מעבירה שבוע.
+/// באנדרואיד ההחלקה נקלטת ב-MainActivity (לפני שהכפתורים/הגלילה "בולעים" אותה) ומגיעה לכאן.
+/// בעברית הבא משמאל: החלקה ימינה (האצבע זזה ימינה) = הבא, כמו החצים בראש היומן.
+/// </summary>
+public static class CalendarSwipe
+{
+    /// <summary>startX/startY בפיקסלים של המסך; next = true כשהאצבע זזה ימינה.</summary>
+    public static event Action<float, float, bool>? Swiped;
+
+    public static void Raise(float startX, float startY, bool next) => Swiped?.Invoke(startX, startY, next);
+
+    /// <param name="moveDays">מעביר את היומן במספר ימים (שלילי = אחורה).</param>
+    public static void Attach(ContentPage page, View header, View body, Controls.PopupHost popups, Func<int, Task> moveDays)
+    {
+        bool busy = false;
+
+        async void OnSwiped(float x, float y, bool next)
+        {
+            if (busy || popups.IsVisible) return; // חלון פתוח - ההחלקה שייכת לו
+            int days;
+            if (Contains(header, x, y)) days = next ? 7 : -7;
+            else if (Contains(body, x, y)) days = next ? 1 : -1;
+            else return;
+
+            busy = true;
+            try
+            {
+                // התאריך מתחלף מיד; אם צריך לטעון שבוע חדש, הטעינה ממשיכה ברקע
+                var moving = moveDays(days);
+                // תחושה של מעבר: התוכן נכנס מהצד שאליו החליקו
+                if (days is 1 or -1)
+                {
+                    body.TranslationX = next ? -40 : 40;
+                    body.Opacity = 0.4;
+                    await Task.WhenAll(body.TranslateTo(0, 0, 160, Easing.CubicOut), body.FadeTo(1, 160));
+                }
+                await moving;
+            }
+            catch (Exception ex) { AppLog.Error("CalendarSwipe", ex); }
+            finally { busy = false; body.TranslationX = 0; body.Opacity = 1; }
+        }
+
+        page.Appearing += (s, e) => { Swiped -= OnSwiped; Swiped += OnSwiped; };
+        page.Disappearing += (s, e) => Swiped -= OnSwiped;
+    }
+
+    /// <summary>האם נקודה על המסך (בפיקסלים) נמצאת בתוך התחום של הרכיב.</summary>
+    private static bool Contains(View view, float screenX, float screenY)
+    {
+#if ANDROID
+        if (view.Handler?.PlatformView is not Android.Views.View v || !v.IsShown) return false;
+        var loc = new int[2];
+        v.GetLocationOnScreen(loc);
+        return screenX >= loc[0] && screenX <= loc[0] + v.Width && screenY >= loc[1] && screenY <= loc[1] + v.Height;
+#else
+        return false;
+#endif
+    }
+}

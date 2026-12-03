@@ -46,6 +46,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         _currentSelectedDate = IsraelTime.Today;
         UpdateWeekDisplay();
         GenerateDaysBar();
+        CalendarSwipe.Attach(this, CalendarHeader, SlotsScroll, Popups, MoveDays);
     }
 
     protected override async void OnAppearing()
@@ -500,7 +501,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         if (ScheduleRules.Current.OnlineEnabled)
         {
             const string atHome = "🏠 פרונטלי (אופק מגיע אליך)";
-            const string remote = "💻 אונליין (בזום / מיט)";
+            const string remote = "💻 אונליין (בגוגל מיט)";
             string? where = await Popups.ShowActionSheet("איפה השיעור?", "ביטול", null, atHome, remote);
             if (string.IsNullOrEmpty(where)) return;
             online = where == remote;
@@ -949,6 +950,15 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private async void OnNextWeekClicked(object? sender, EventArgs e)
     {
         _currentSelectedDate = _currentSelectedDate.AddDays(7);
+        UpdateWeekDisplay();
+        GenerateDaysBar();
+        await EnsureWeekLoaded(_currentSelectedDate);
+    }
+
+    /// <summary>מעביר את היומן במספר ימים (החלקה: יום על השעות, שבוע על סרגל הימים).</summary>
+    private async Task MoveDays(int days)
+    {
+        _currentSelectedDate = _currentSelectedDate.AddDays(days);
         UpdateWeekDisplay();
         GenerateDaysBar();
         await EnsureWeekLoaded(_currentSelectedDate);

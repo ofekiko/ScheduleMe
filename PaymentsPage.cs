@@ -148,7 +148,7 @@ public class PaymentsPage : ContentPage
 
         if (_settings.Price60 <= 0)
         {
-            _summary.Children.Add(SummaryLine("עדיין לא הוגדר מחיר לשיעור. אפשר להגדיר בטאב הגדרות.", bold: true));
+            _summary.Children.Add(SummaryLine("עדיין לא הוגדר מחיר לשיעור. אפשר להגדיר במסך ההגדרות.", bold: true));
         }
 
         if (_debtsMode) RenderDebts();
