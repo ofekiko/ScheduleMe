@@ -282,4 +282,12 @@ public static class Theme
         view.GestureRecognizers.Add(tap);
         return view;
     }
+
+    /// <summary>עין ליד שדה סיסמה: לחיצה מציגה / מסתירה את מה שהוקלד.</summary>
+    public static void PasswordEye(Label eye, Entry entry)
+    {
+        void Sync() => eye.Text = entry.IsPassword ? "visibility" : "visibility_off";
+        Sync();
+        eye.OnTap(() => { entry.IsPassword = !entry.IsPassword; Sync(); });
+    }
 }

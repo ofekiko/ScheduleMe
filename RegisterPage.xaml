@@ -180,15 +180,17 @@
                     <VerticalStackLayout Spacing="6">
                         <Label Text="סיסמה" Style="{StaticResource CardTitle}" />
                         <Border Style="{StaticResource Field}">
-                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
                                 <Label Text="lock" Style="{StaticResource Icon}" />
                                 <Entry x:Name="PasswordEntry" Grid.Column="1" Placeholder="לפחות 6 תווים" IsPassword="True" ClearButtonVisibility="WhileEditing" />
+                                <Label x:Name="PasswordEntryEye" Grid.Column="2" Style="{StaticResource Icon}" FontSize="22" Padding="4,8" />
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource Field}" Margin="0,4,0,0">
-                            <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
                                 <Label Text="lock" Style="{StaticResource Icon}" />
                                 <Entry x:Name="ConfirmPasswordEntry" Grid.Column="1" Placeholder="הקלד/י שוב את הסיסמה" IsPassword="True" ClearButtonVisibility="WhileEditing" />
+                                <Label x:Name="ConfirmPasswordEntryEye" Grid.Column="2" Style="{StaticResource Icon}" FontSize="22" Padding="4,8" />
                             </Grid>
                         </Border>
                     </VerticalStackLayout>

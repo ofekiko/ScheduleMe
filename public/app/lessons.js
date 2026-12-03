@@ -2,7 +2,7 @@
 // "השיעורים שלי" (קרובים + 3 חודשים אחורה), "סיכומים", וקבצים שמצרפים לשיעור
 // ==========================================
 import { api, uploadStudentFile, MAX_FILE_BYTES } from "./firebase.js";
-import { h, icon, alertBox, confirmBox, sheet, spinner, toast, busy, withBusy, israelNow, addDays, toMinutes, fromMinutes, dayName, lengthText, fileSize } from "./ui.js";
+import { h, icon, alertBox, confirmBox, sheet, formSheet, spinner, toast, busy, withBusy, israelNow, addDays, toMinutes, fromMinutes, dayName, lengthText, fileSize } from "./ui.js";
 import { state, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
 import { lessonCard, openInCalendar } from "./calendar.js";
@@ -106,67 +106,57 @@ export async function renderNotes() {
         files(n.Files && n.Files.length === 1 ? "קובץ מצורף" : "קבצים מצורפים", n.Files))));
 }
 
-// ---------------- קבצים לשיעור ----------------
+// ---------------- הערות וקבצים לשיעור (חלון אחד) ----------------
 
 const MAX_FILES = 5;
 
-/** הקבצים שהתלמיד צירף לשיעור: צפייה, הוספה (עד 5, עד 15MB) והסרה. */
-export async function openAttachments(lesson, onChanged) {
-    let current = (lesson.Files || []).slice();
-
+/**
+ * חלון אחד: תיבת טקסט להערה + צירוף קבצים (עד 5, עד 15MB).
+ * קבצים חדשים לא עולים כאן - הם חוזרים ב-added והקורא מעלה אותם (למשל אחרי שהשיעור נקבע).
+ * מחזיר { note, kept, added } או null בביטול.
+ */
+export async function noteAndFilesSheet({ title, sub = "", note = "", files = [], accept }) {
+    const kept = files.slice(), added = [];
+    const text = h("textarea", { class: "field-input", rows: "4", maxlength: "2000", placeholder: "למשל: נתמקד במשוואות" });
+    text.value = note || "";
     const listEl = h("div");
+    const err = h("div", { class: "error center" });
     const picker = h("input", { type: "file", style: "display:none", multiple: true });
-    const addBtn = h("button", { class: "btn secondary", style: "margin-top:12px", onclick: () => picker.click() }, "הוספת קובץ");
-    const status = h("div", { class: "center", style: "color:var(--muted);font-size:14px;margin-top:8px" });
+    const addBtn = h("button", { class: "btn secondary", onclick: () => picker.click() }, icon("attach_file"), " צירוף קובץ");
 
-    const drawList = () => {
-        listEl.replaceChildren(...(current.length ? current.map(f => h("div", { class: "file-row" },
-            icon(fileIcon(f.Name)),
-            f.Url ? h("a", { class: "fname", href: f.Url, target: "_blank", rel: "noopener" }, f.Name) : h("span", { class: "fname" }, f.Name),
-            h("button", { class: "remove", "aria-label": "הסרה", onclick: () => remove(f) }, icon("delete")))) :
-            [h("p", { class: "center", style: "color:var(--muted)" }, "עוד לא צורפו קבצים. אפשר לצרף דף עבודה, מבחן או שאלה.")]));
-        addBtn.style.display = current.length >= MAX_FILES ? "none" : "";
+    const row = (name, size, href, onRemove) => h("div", { class: "file-row" },
+        icon(fileIcon(name)),
+        href ? h("a", { class: "fname", href, target: "_blank", rel: "noopener" }, name) : h("span", { class: "fname" }, name),
+        size ? h("span", { class: "fsize" }, fileSize(size)) : null,
+        h("button", { class: "remove", "aria-label": "הסרה", onclick: onRemove }, icon("close")));
+    const draw = () => {
+        listEl.replaceChildren(
+            ...kept.map(f => row(f.Name, f.Size, f.Url, () => { kept.splice(kept.indexOf(f), 1); draw(); })),
+            ...added.map(f => row(f.name, f.size, null, () => { added.splice(added.indexOf(f), 1); draw(); })));
+        const full = kept.length + added.length >= MAX_FILES;
+        addBtn.disabled = full;
+        addBtn.lastChild.textContent = full ? ` אפשר לצרף עד ${MAX_FILES} קבצים` : " צירוף קובץ";
     };
-
-    const save = async next => {
-        const res = await withBusy("שומר...", () => api.setLessonAttachments(lesson, next));
-        current = res.files || next;
-        lesson.Files = current;
-        drawList();
-        if (onChanged) onChanged();
-    };
-
-    const remove = async f => {
-        if (!await confirmBox("הסרת קובץ", `להסיר את "${f.Name}" מהשיעור?`, "כן, הסר", "לא", true)) return reopen();
-        try { await save(current.filter(x => x !== f)); toast("הקובץ הוסר"); }
-        catch (e) { await alertBox("שגיאה", e.message); }
-        reopen();
-    };
-
-    picker.addEventListener("change", async () => {
-        const chosen = [...picker.files];
+    picker.addEventListener("change", () => {
+        const tooBig = [];
+        for (const f of picker.files) {
+            if (kept.length + added.length >= MAX_FILES) break;
+            if (f.size > MAX_FILE_BYTES) tooBig.push(f.name); else added.push(f);
+        }
         picker.value = "";
-        if (!chosen.length) return;
-        if (current.length + chosen.length > MAX_FILES) return alertBox("יותר מדי קבצים", `אפשר לצרף עד ${MAX_FILES} קבצים לשיעור.`).then(reopen);
-        const big = chosen.find(f => f.size > MAX_FILE_BYTES);
-        if (big) return alertBox("הקובץ גדול מדי", `"${big.name}" גדול מ-15MB.`).then(reopen);
-        addBtn.disabled = true;
-        try {
-            const uploaded = [];
-            for (const f of chosen) uploaded.push(await withBusy(`מעלה את ${f.name}...`, () => uploadStudentFile(f)));
-            await save([...current, ...uploaded]);
-            toast("הקבצים צורפו");
-        } catch (e) {
-            await alertBox("ההעלאה נכשלה", e.message || "נסו שוב.");
-            reopen();
-        } finally { addBtn.disabled = false; status.textContent = ""; }
+        err.textContent = tooBig.length ? `אפשר לצרף קבצים עד 15MB. לא צורף: ${tooBig.join(", ")}` : "";
+        draw();
     });
+    draw();
 
-    const content = h("div", {},
-        h("div", { class: "center", style: "font-weight:600;font-size:18px" }, `קבצים · ${lessonTitle(lesson)}`),
-        h("div", { class: "center", style: "color:var(--muted);font-size:14px" }, `${dayName(lesson.DateString)} · ${lesson.StartTimeString} · ${lengthText(lesson.DurationMinutes)}`),
-        listEl, addBtn, status, picker);
-    const reopen = () => { drawList(); return sheet("", [], "סגירה", content); };
-    drawList();
-    await sheet("", [], "סגירה", content);
+    const ok = await formSheet(sub ? `${title}\n${sub}` : title, h("div", { style: "display:flex;flex-direction:column;gap:8px" }, text, listEl, err, addBtn, picker), accept);
+    return ok ? { note: text.value.trim(), kept, added } : null;
+}
+
+/** מעלה את הקבצים החדשים ושומר את רשימת הקבצים המלאה של השיעור. זורק שגיאה אם משהו נכשל. */
+export async function saveLessonFiles(lesson, kept, added) {
+    const all = kept.slice();
+    for (const f of added) all.push(await uploadStudentFile(f));
+    const res = await api.setLessonAttachments(lesson, all);
+    lesson.Files = res.files || all;
 }

@@ -3,12 +3,12 @@
 // ==========================================
 import { api, saveLessonNote, emailTeacher } from "./firebase.js";
 import {
-    h, icon, alertBox, confirmBox, promptBox, sheet, toast, spinner, busy, withBusy,
+    h, icon, alertBox, confirmBox, sheet, toast, spinner, busy, withBusy,
     israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, HEB_DAY_LETTERS, HEB_MONTHS, lengthText
 } from "./ui.js";
 import { state, kidList, isFamily, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
-import { openAttachments } from "./lessons.js";
+import { noteAndFilesSheet, saveLessonFiles } from "./lessons.js";
 
 const cal = {
     selected: null,          // "YYYY-MM-DD"
@@ -275,23 +275,33 @@ async function onFreeSlot(time) {
     const problem = await withBusy("בודק שהשעה פנויה...", () => check);
     if (problem) { await alertBox("לא ניתן לקבוע", problem); return; }
 
-    const notes = await promptBox("הערות לשיעור (לא חובה)", "יש חומר מסוים שתרצו שנעבור עליו?", "", "קביעה", "דלג");
-    let id;
-    // מסך טעינה עד שהשיעור נקבע והיומן מתעדכן (אי אפשר ללחוץ על משהו אחר בינתיים)
-    const done = busy("קובע את השיעור...");
+    // הערה וקבצים בחלון אחד, לפני הקביעה (הקבצים עולים אחרי שהשיעור נקבע)
+    const extras = await noteAndFilesSheet({ title: "הערות וקבצים (לא חובה)", sub: "יש חומר שתרצו שנעבור עליו? אפשר לכתוב או לצרף דף עבודה", accept: "קביעת השיעור" });
+    if (!extras) return;
+
+    let filesFailed = false;
+    // מסך טעינה עד שהשיעור נקבע, הקבצים עלו והיומן מתעדכן (אי אפשר ללחוץ על משהו אחר בינתיים)
+    const done = busy(extras.added.length ? "קובע את השיעור ומעלה קבצים..." : "קובע את השיעור...");
     try {
-        const res = await api.bookLesson({ date, start: time, duration, subject, notes: notes || "", kidId: kid.kidId, online });
-        id = res && res.id;
+        const res = await api.bookLesson({ date, start: time, duration, subject, notes: extras.note, kidId: kid.kidId, online });
+        const id = res && res.id;
+        if (extras.added.length && id) {
+            try { await saveLessonFiles({ DateString: date, StartTimeString: time, Id: id, KidId: kid.kidId }, [], extras.added); }
+            catch { filesFailed = true; }
+        }
     } catch (e) {
         await reload(); done();
         return alertBox("השיעור לא נקבע", e.message);
     }
     await reload(); done();
+
     const whose = kid.kidName ? `של ${kid.kidName} ` : "";
-    const attach = await confirmBox("נקבע!", `השיעור ${whose}נקבע ל-${dm(date)} בשעה ${time}.\n\nיש דף עבודה או שאלה? אפשר לצרף קובץ לשיעור.`, "צירוף קובץ", "לא עכשיו");
-    if (attach && id) {
-        openAttachments({ DateString: date, StartTimeString: time, DurationMinutes: duration, IsMine: true, Id: id, Subject: subject, KidId: kid.kidId, StudentName: kid.kidName, Files: [] }, reload);
-    }
+    const n = extras.added.length, hasNote = !!extras.note;
+    let sent = "";
+    if (filesFailed) sent = (hasNote ? "\nההערה נשלחה לאופק." : "") + "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ביומן ← \"הערות וקבצים\".";
+    else if (hasNote || n) sent = "\n" + (hasNote ? "ההערה" : "") + (hasNote && n ? " ו" : "") +
+        (n === 1 ? "הקובץ" : n ? `${n} הקבצים` : "") + (hasNote && !n ? " נשלחה" : " נשלחו") + " לאופק.";
+    await alertBox("השיעור נקבע", `השיעור ${whose}נקבע ל-${dm(date)} בשעה ${time}.${sent}`, "מעולה");
 }
 
 // ---------------- רשימת המתנה ----------------
@@ -336,8 +346,8 @@ export async function onLessonTapped(l) {
     const opts = [];
     if (l.IsOnline && l.OnlineLink) opts.push({ text: "הצטרפות לשיעור אונליין", icon: "videocam", value: "join" });
     opts.push({ text: "העברה לזמן אחר", icon: "swap_horiz", value: "move" });
-    opts.push({ text: "הערה למורה", icon: "edit_note", value: "note" });
-    opts.push({ text: l.Files && l.Files.length ? `קבצים לשיעור (${l.Files.length})` : "צירוף קובץ לשיעור", icon: "attach_file", value: "files" });
+    const nf = (l.Files || []).length;
+    opts.push({ text: nf === 0 ? "הערות וקבצים" : nf === 1 ? "הערות וקבצים (קובץ אחד)" : `הערות וקבצים (${nf} קבצים)`, icon: "edit_note", value: "note" });
     if (!l.IsRecurring && l.IsOnline) opts.push({ text: "העברה לשיעור פרונטלי", icon: "home", value: "home" });
     else if (!l.IsRecurring && state.rules.onlineEnabled) opts.push({ text: "העברה לשיעור אונליין", icon: "videocam", value: "online" });
     opts.push({ text: "פרטי השיעור", icon: "info", value: "details" });
@@ -351,7 +361,6 @@ export async function onLessonTapped(l) {
             cal.moving = l; cal.selected = l.DateString; draw(); window.scrollTo(0, 0);
             break;
         case "note": return editNote(l);
-        case "files": return openAttachments(l, reload);
         case "online": case "home": return switchOnline(l, action === "online");
         case "details": return showDetails(l);
         case "cancel":
@@ -375,20 +384,33 @@ function showDetails(l) {
     return sheet("", [], "סגירה", content);
 }
 
+/** הערה למורה וקבצים לשיעור - בחלון אחד. שומר רק את מה שהשתנה. */
 async function editNote(l) {
-    const text = await promptBox("הערה למורה", "מה תרצו לכתוב לאופק? (למשל: נתמקד במשוואות)", l.StudentNotes || "");
-    if (text === null) return;
-    try {
-        await withBusy("שומר את ההערה...", async () => {
-            await saveLessonNote(l, text);
-            const who = l.KidId ? `${l.StudentName} (${state.profile.FullName})` : state.profile.FullName;
-            await Promise.all([reload(),
-                emailTeacher(`עדכון הערה: ${who}`, `התלמיד/ה ${who} עדכן/ה את ההערה לשיעור ב-${l.DateString} (${l.StartTimeString}):\n\n"${text}"`)]);
-        });
-        toast("ההערה נשמרה");
-    } catch { await alertBox("שגיאה", "לא הצלחנו לשמור את ההערה. נסו שוב."); }
-}
+    const orig = l.Files || [];
+    const r = await noteAndFilesSheet({ title: "הערות וקבצים", sub: `${lessonTitle(l)} · ${l.StartTimeString}`, note: l.StudentNotes || "", files: orig, accept: "שמירה" });
+    if (!r) return;
+    const noteChanged = r.note !== (l.StudentNotes || "").trim();
+    const filesChanged = r.added.length > 0 || r.kept.length !== orig.length;
+    if (!noteChanged && !filesChanged) return;
 
+    let noteFailed = false, filesFailed = false;
+    await withBusy(r.added.length ? "שומר ומעלה קבצים..." : "שומר...", async () => {
+        if (noteChanged) {
+            try {
+                await saveLessonNote(l, r.note);
+                const who = l.KidId ? `${l.StudentName} (${state.profile.FullName})` : state.profile.FullName;
+                await emailTeacher(`עדכון הערה: ${who}`, `התלמיד/ה ${who} עדכן/ה את ההערה לשיעור ב-${l.DateString} (${l.StartTimeString}):\n\n"${r.note}"`);
+            } catch { noteFailed = true; }
+        }
+        if (filesChanged) { try { await saveLessonFiles(l, r.kept, r.added); } catch { filesFailed = true; } }
+        await reload();
+    });
+    if (noteFailed || filesFailed) {
+        const what = noteFailed && filesFailed ? "ההערה והקבצים לא נשמרו" : noteFailed ? "ההערה לא נשמרה" : "הקבצים לא נשמרו";
+        return alertBox("שגיאה", `${what}. נסו שוב.`);
+    }
+    toast("נשמר. אופק יקבל הודעה על השינוי");
+}
 async function switchOnline(l, online) {
     const q = online ? "להעביר את השיעור לאונליין? אופק יקבל הודעה, והקישור יופיע כאן בשיעור."
         : "להחזיר את השיעור לפרונטלי (אופק מגיע אליך)? אופק יקבל הודעה.";

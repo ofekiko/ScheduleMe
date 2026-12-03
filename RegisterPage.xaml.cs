@@ -15,6 +15,8 @@ public partial class RegisterPage : ContentPage
     public RegisterPage()
     {
         InitializeComponent();
+        Theme.PasswordEye(PasswordEntryEye, PasswordEntry);
+        Theme.PasswordEye(ConfirmPasswordEntryEye, ConfirmPasswordEntry);
         AppNavigationPage.CenterTitle(this);
     }
 

@@ -16,6 +16,7 @@ public partial class LoginPage : ContentPage
     public LoginPage()
     {
         InitializeComponent();
+        Theme.PasswordEye(PasswordEye, PasswordEntry);
     }
 
     protected override async void OnAppearing()

@@ -514,15 +514,19 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             return;
         }
 
-        string? notes = await Popups.ShowPrompt("הערות לשיעור (אופציונלי)", "יש חומר ספציפי שתרצה שנעבור עליו?", "אישור", "דלג");
+        // הערה וקבצים בחלון אחד, לפני הקביעה (הקבצים עולים אחרי שהשיעור נקבע)
+        var extras = await Popups.ShowNoteAndFiles("הערות וקבצים (לא חובה)", "יש חומר שתרצה שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
+                                                   null, null, "קבע את השיעור");
+        if (extras == null) return;
 
         string? newLessonId;
-        // מסך טעינה עד שהשיעור נקבע והיומן מתעדכן (אי אפשר ללחוץ על משהו אחר בינתיים)
-        using (Popups.Busy("קובע את השיעור..."))
+        bool filesFailed = false;
+        // מסך טעינה עד שהשיעור נקבע, הקבצים עלו והיומן מתעדכן (אי אפשר ללחוץ על משהו אחר בינתיים)
+        using (Popups.Busy(extras.Added.Count > 0 ? "קובע את השיעור ומעלה קבצים..." : "קובע את השיעור..."))
         {
             try
             {
-                newLessonId = await CloudFunctions.BookLesson(targetDate, slotTimeStr, duration, subjectAction, notes ?? "", kidId, online: online);
+                newLessonId = await CloudFunctions.BookLesson(targetDate, slotTimeStr, duration, subjectAction, extras.Note, kidId, online: online);
                 AppLog.Info($"Lesson booked: {targetDateStr} {slotTimeStr} for {_studentEmail}");
             }
             catch (CloudFunctionException ex)
@@ -532,21 +536,54 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 await Popups.ShowAlert("השיעור לא נקבע", ex.Message, "סגור");
                 return;
             }
+
+            if (extras.Added.Count > 0 && newLessonId != null)
+            {
+                var booked = new ScheduleEntry
+                {
+                    DateString = targetDateStr, StartTimeString = slotTimeStr, DurationMinutes = duration,
+                    IsMine = true, Id = newLessonId, Subject = subjectAction, KidId = kidId, StudentName = kidName
+                };
+                filesFailed = !await SaveLessonFiles(booked, new List<LessonFile>(), extras.Added);
+            }
             await ReloadSchedule();
         }
 
         string whose = kidName != null ? $"של {kidName} " : "";
-        bool attach = await Popups.ShowConfirm("נקבע!",
-            $"השיעור {whose}נקבע ל-{targetDate:dd/MM} בשעה {slotTimeStr}.\n\nיש דף עבודה שתרצה שנעבור עליו, או שאלה? אפשר לצרף קובץ לשיעור.",
-            "📎 צרף קובץ", "לא עכשיו");
-        if (attach && newLessonId != null)
+        string sent = (extras.Note.Length > 0, extras.Added.Count) switch
         {
-            var booked = new ScheduleEntry
+            (true, 0) => "\nההערה נשלחה לאופק.",
+            (false, 1) => "\nהקובץ נשלח לאופק.",
+            (false, > 1) => $"\n{extras.Added.Count} הקבצים נשלחו לאופק.",
+            (true, 1) => "\nההערה והקובץ נשלחו לאופק.",
+            (true, > 1) => $"\nההערה ו-{extras.Added.Count} הקבצים נשלחו לאופק.",
+            _ => ""
+        };
+        if (filesFailed)
+            sent = (extras.Note.Length > 0 ? "\nההערה נשלחה לאופק." : "") +
+                   "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ביומן ← \"הערות וקבצים\".";
+        await Popups.ShowAlert("✅ השיעור נקבע",
+            $"השיעור {whose}נקבע ל-{targetDate:dd/MM} בשעה {slotTimeStr}.{sent}", "מעולה");
+    }
+
+    /// <summary>מעלה את הקבצים החדשים ושומר את רשימת הקבצים המלאה של השיעור. false אם משהו נכשל.</summary>
+    private static async Task<bool> SaveLessonFiles(ScheduleEntry lesson, List<LessonFile> kept, List<FileResult> added)
+    {
+        try
+        {
+            var all = new List<LessonFile>(kept);
+            foreach (var f in added)
             {
-                DateString = targetDateStr, StartTimeString = slotTimeStr, DurationMinutes = duration,
-                IsMine = true, Id = newLessonId, Subject = subjectAction, KidId = kidId, StudentName = kidName
-            };
-            await Navigation.PushAsync(new LessonAttachmentsPage(booked, editable: true, $"{LessonTitle(booked, withIcon: false)} · {subjectAction}"));
+                await using var stream = await f.OpenReadAsync();
+                all.Add(await CloudFunctions.UploadStudentFile(f.FileName, stream, f.ContentType));
+            }
+            lesson.Files = await CloudFunctions.SetLessonAttachments(lesson, all);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("SaveLessonFiles", ex);
+            return false;
         }
     }
 
@@ -594,10 +631,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         string actionTitle = $"{LessonTitle(lesson, withIcon: false)} ({lesson.StartTimeString})";
         string cancelActionText = lesson.IsRecurring ? "❌ בטל שיעור רק לשבוע זה" : "❌ בטל שיעור";
 
-        string filesAction = lesson.FileCount > 0 ? $"📎 קבצים לשיעור ({lesson.FileCount})" : "📎 צרף קובץ לשיעור";
+        string notesAction = lesson.FileCount switch { 0 => "📝 הערות וקבצים", 1 => "📝 הערות וקבצים (קובץ אחד)", var n => $"📝 הערות וקבצים ({n} קבצים)" };
         var actions = new List<string>();
         if (lesson.IsOnline && !string.IsNullOrEmpty(lesson.OnlineLink)) actions.Add(JoinAction);
-        actions.AddRange(new[] { MoveAction, cancelActionText, "📝 הוסף/ערוך הערה למורה", filesAction });
+        actions.AddRange(new[] { MoveAction, cancelActionText, notesAction });
         // שיעור רגיל אפשר להעביר לאונליין ובחזרה (שיעור קבוע - רק דרך אופק)
         if (!lesson.IsRecurring && lesson.IsOnline) actions.Add(ToHomeAction);
         else if (!lesson.IsRecurring && ScheduleRules.Current.OnlineEnabled) actions.Add(ToOnlineAction);
@@ -622,9 +659,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             }
             await HandleStudentCancellation(lesson);
         }
-        else if (action == "📝 הוסף/ערוך הערה למורה")
+        else if (action == notesAction)
         {
-            await HandleAddEditNote(lesson);
+            await HandleNotesAndFiles(lesson);
         }
         else if (action == JoinAction)
         {
@@ -633,10 +670,6 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         else if (action == ToOnlineAction || action == ToHomeAction)
         {
             await SwitchOnline(lesson, action == ToOnlineAction);
-        }
-        else if (action == filesAction)
-        {
-            await Navigation.PushAsync(new LessonAttachmentsPage(lesson, editable: true, $"{LessonTitle(lesson, withIcon: false)} · {lesson.Subject}"));
         }
         else if (action == MoveAction)
         {
@@ -835,38 +868,52 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         await Popups.ShowAlert("בוטל", "השיעור בוטל בהצלחה.", "אישור");
     }
 
-    private async Task HandleAddEditNote(ScheduleEntry lesson)
+    /// <summary>הערה למורה וקבצים לשיעור - בחלון אחד. שומר רק את מה שהשתנה.</summary>
+    private async Task HandleNotesAndFiles(ScheduleEntry lesson)
     {
-        string? newNote = await Popups.ShowPrompt("הערה למורה", "מה תרצה לכתוב לאופק? (למשל: נתמקד במשוואות)", "שמור", "ביטול", lesson.StudentNotes);
+        var result = await Popups.ShowNoteAndFiles("הערות וקבצים",
+            $"{LessonTitle(lesson, withIcon: false)} · {lesson.StartTimeString}", lesson.StudentNotes, lesson.Files, "שמירה");
+        if (result == null) return;
 
-        if (newNote == null) return;
+        var original = lesson.Files ?? new List<LessonFile>();
+        bool noteChanged = result.Note != (lesson.StudentNotes ?? "").Trim();
+        bool filesChanged = result.Added.Count > 0 || result.Kept.Count != original.Count;
+        if (!noteChanged && !filesChanged) return;
 
-        try
+        bool noteFailed = false, filesFailed = false;
+        using (Popups.Busy(result.Added.Count > 0 ? "שומר ומעלה קבצים..." : "שומר..."))
         {
-            using (Popups.Busy("שומר את ההערה..."))
+            if (noteChanged)
             {
-                var updateData = new Dictionary<string, object> { { "StudentNotes", newNote } };
-
-                if (lesson.IsRecurring && !string.IsNullOrEmpty(lesson.RecurringId))
+                try
                 {
-                    await FirebaseService.Db.Child("RecurringLessons").Child(lesson.RecurringId).PatchAsync(updateData);
-                }
-                else if (!string.IsNullOrEmpty(lesson.Id))
-                {
-                    await FirebaseService.Db.Child("Lessons").Child(lesson.Id).PatchAsync(updateData);
-                }
+                    var updateData = new Dictionary<string, object> { { "StudentNotes", result.Note } };
+                    if (lesson.IsRecurring && !string.IsNullOrEmpty(lesson.RecurringId))
+                        await FirebaseService.Db.Child("RecurringLessons").Child(lesson.RecurringId).PatchAsync(updateData);
+                    else if (!string.IsNullOrEmpty(lesson.Id))
+                        await FirebaseService.Db.Child("Lessons").Child(lesson.Id).PatchAsync(updateData);
 
-                string who = lesson.KidId != null ? $"{lesson.StudentName} ({_studentName})" : _studentName;
-                await Task.WhenAll(ReloadSchedule(),
-                    SendNotificationEmail($"עדכון הערה: {who}", $"התלמיד/ה {who} עדכן/ה את ההערה לשיעור ב-{lesson.DateString} ({lesson.StartTimeString}):\n\n\"{newNote}\""));
+                    string who = lesson.KidId != null ? $"{lesson.StudentName} ({_studentName})" : _studentName;
+                    await SendNotificationEmail($"עדכון הערה: {who}",
+                        $"התלמיד/ה {who} עדכן/ה את ההערה לשיעור ב-{lesson.DateString} ({lesson.StartTimeString}):\n\n\"{result.Note}\"");
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Error("HandleNotesAndFiles/note", ex);
+                    noteFailed = true;
+                }
             }
-            await Popups.ShowAlert("הצלחה", "ההערה נשמרה בהצלחה.", "אישור");
+            if (filesChanged) filesFailed = !await SaveLessonFiles(lesson, result.Kept, result.Added);
+            await ReloadSchedule();
         }
-        catch (Exception ex)
+
+        if (noteFailed || filesFailed)
         {
-            AppLog.Error("HandleAddEditNote", ex);
-            await Popups.ShowAlert("שגיאה", "לא הצלחנו לשמור את ההערה. אנא נסה שוב.", "סגור");
+            string what = noteFailed && filesFailed ? "ההערה והקבצים לא נשמרו" : noteFailed ? "ההערה לא נשמרה" : "הקבצים לא נשמרו";
+            await Popups.ShowAlert("שגיאה", $"{what}. אנא נסה שוב.", "סגור");
+            return;
         }
+        await Popups.ShowAlert("נשמר", "אופק יקבל הודעה על השינוי.", "אישור");
     }
 
     /// <summary>

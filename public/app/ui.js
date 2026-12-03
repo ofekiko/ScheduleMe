@@ -133,6 +133,26 @@ export function sheet(title, options, cancel = "ביטול", content = null) {
     });
 }
 
+/**
+ * גיליון עם תוכן חופשי (טופס) וכפתור אישור ראשי מתחתיו. מחזיר true באישור, false בביטול.
+ */
+export function formSheet(title, content, accept, cancel = "ביטול") {
+    return new Promise(resolve => {
+        let close;
+        const [main, sub] = String(title || "").split("\n");
+        const handle = h("div", { class: "sheet-grab" },
+            h("div", { class: "handle" }),
+            main ? h("div", { class: "sheet-title" }, main) : null,
+            sub ? h("div", { class: "sheet-sub" }, sub) : null);
+        const panel = h("div", { class: "sheet" }, handle,
+            h("div", { class: "sheet-body" }, content,
+                h("button", { class: "btn primary", style: "margin-top:6px", onclick: () => { close(); resolve(true); } }, accept)),
+            h("button", { class: "btn quiet sheet-cancel", onclick: () => { close(); resolve(false); } }, cancel));
+        close = open(panel, () => resolve(false), true);
+        enableDragToClose(panel, handle, () => { close(); resolve(false); });
+    });
+}
+
 /** גרירה של החלק העליון של הגיליון למטה סוגרת אותו (כמו באפליקציה). */
 function enableDragToClose(panel, handle, onClose) {
     let startY = null, dy = 0;
@@ -218,3 +238,15 @@ export const dayName = s => `יום ${HEB_DAYS[dayOfWeek(s)]} ${dm(s)}`;
 export const lengthText = m => m === 60 ? "שעה" : m === 90 ? "שעה וחצי" : m === 120 ? "שעתיים" : `${m} דקות`;
 
 export const fileSize = n => n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+
+/** שדה סיסמה עם עין: לחיצה מציגה / מסתירה את מה שהוקלד. */
+export function withEye(input) {
+    const eye = h("button", { type: "button", class: "pw-eye", "aria-label": "הצגת הסיסמה" }, icon("visibility"));
+    eye.addEventListener("click", () => {
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        eye.firstChild.textContent = show ? "visibility_off" : "visibility";
+        eye.setAttribute("aria-label", show ? "הסתרת הסיסמה" : "הצגת הסיסמה");
+    });
+    return h("div", { class: "pw-wrap" }, input, eye);
+}

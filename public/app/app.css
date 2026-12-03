@@ -160,3 +160,9 @@ textarea.field-input { resize: vertical; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes up { from { transform: translateY(100%); } }
 @keyframes pop { from { transform: scale(.96); opacity: 0; } }
+
+/* שדה סיסמה עם עין */
+.pw-wrap { position: relative; }
+.pw-wrap .field-input { padding-inline-end: 46px; }
+.pw-eye { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 8px; color: var(--muted); cursor: pointer; line-height: 0; }
+.pw-eye .icon { font-size: 22px; }

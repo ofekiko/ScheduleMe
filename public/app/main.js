@@ -3,7 +3,7 @@
 // ניווט לפי ה-hash: #/calendar, #/lessons, #/notes, #/profile, #/details, #/login, #/register
 // ==========================================
 import { auth, onAuthStateChanged, signOut, login, register, resetPassword, loadProfile, TEACHER_EMAIL } from "./firebase.js";
-import { h, icon, alertBox, dismissAll, spinner } from "./ui.js";
+import { h, icon, alertBox, dismissAll, spinner, withEye } from "./ui.js";
 import { state, GRADES, UNITS } from "./state.js";
 import { renderCalendar } from "./calendar.js";
 import { renderLessons, renderNotes } from "./lessons.js";
@@ -76,7 +76,7 @@ function renderLogin() {
         }
     },
         h("div", { class: "field" }, h("label", {}, "אימייל"), email),
-        h("div", { class: "field" }, h("label", {}, "סיסמה"), pass),
+        h("div", { class: "field" }, h("label", {}, "סיסמה"), withEye(pass)),
         err, btn);
 
     root.replaceChildren(h("div", { class: "auth" },
@@ -174,8 +174,8 @@ function renderRegister() {
         field("אימייל", email),
         study,
         kids.el,
-        field("סיסמה", pass),
-        field("אימות סיסמה", pass2),
+        field("סיסמה", withEye(pass)),
+        field("אימות סיסמה", withEye(pass2)),
         h("div", { class: "card", style: "margin:4px 0 12px" },
             h("label", { class: "switch-row" }, h("span", {}, "תזכורות והתראות"), wantsNotif),
             h("label", { class: "switch-row" }, h("span", {}, "עדכונים במייל"), wantsEmails)),

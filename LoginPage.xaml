@@ -27,8 +27,12 @@
 
                 <Label Text="סיסמה" FontSize="14" TextColor="#6B7280" Margin="4,4,4,-8" />
                 <Border Stroke="#E5E7EB" StrokeThickness="1" StrokeShape="RoundRectangle 12" BackgroundColor="#FBFAF7" Padding="12,2">
-                    <Entry x:Name="PasswordEntry" Placeholder="הסיסמה שלך" IsPassword="True" ClearButtonVisibility="WhileEditing"
+                    <Grid ColumnDefinitions="*, Auto" ColumnSpacing="6">
+                        <Entry x:Name="PasswordEntry" Placeholder="הסיסמה שלך" IsPassword="True" ClearButtonVisibility="WhileEditing"
                            FontSize="16" TextColor="#111827" PlaceholderColor="#9CA3AF" BackgroundColor="Transparent" />
+                        <!-- עין: הצגה / הסתרה של הסיסמה -->
+                        <Label x:Name="PasswordEye" Grid.Column="1" FontFamily="MaterialIcons" FontSize="22" TextColor="#9CA3AF" VerticalOptions="Center" Padding="4,8" />
+                    </Grid>
                 </Border>
 
                 <Grid ColumnDefinitions="Auto, *, Auto" Margin="0,2,0,6">

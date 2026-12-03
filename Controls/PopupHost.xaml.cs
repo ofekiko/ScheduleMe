@@ -5,6 +5,9 @@ namespace OfekTutor.Controls;
 /// Icon = שם אייקון מ-Material Icons (אם אין - נבחר לפי האימוג'י שבתחילת הטקסט).
 /// </summary>
 /// Tile = כפתור במסגרת (אייקון מעל טקסט), כמה כאלה עומדים זה לצד זה בשורה אחת (למשל ניווט / התקשר / WhatsApp).
+/// <summary>תוצאת חלון "הערות וקבצים": ההערה, הקבצים הקיימים שנשארו, וקבצים חדשים שעוד לא הועלו.</summary>
+public record NoteFilesResult(string Note, List<LessonFile> Kept, List<FileResult> Added);
+
 public record PopupAction(string Text, Color? Background = null, Color? TextColor = null, string? Icon = null, bool Tile = false);
 
 /// <summary>
@@ -366,6 +369,94 @@ public partial class PopupHost : ContentView
             Margin = new Thickness(4, 0, 4, 10)
         });
         return task;
+    }
+
+    // ---------------- הערות וקבצים (חלון אחד) ----------------
+
+    private const string NoteFilesAccept = "\u0001accept";
+
+    /// <summary>
+    /// גיליון אחד עם תיבת טקסט להערה וכפתור לצירוף קבצים (עד 5, עד 15MB לקובץ).
+    /// קבצים חדשים לא עולים כאן - הם חוזרים ב-Added והקורא מעלה אותם (למשל אחרי שהשיעור נקבע).
+    /// </summary>
+    /// <returns>מה שנבחר, או null אם המשתמש ביטל.</returns>
+    public async Task<NoteFilesResult?> ShowNoteAndFiles(string title, string? subtitle, string? note,
+                                                         IEnumerable<LessonFile>? files, string accept, string cancel = "ביטול")
+    {
+        const int maxFiles = 5;
+        var kept = files?.ToList() ?? new List<LessonFile>();
+        var added = new List<(FileResult File, long Size)>();
+
+        var editor = new Editor
+        {
+            Text = note ?? "",
+            Placeholder = "למשל: נתמקד במשוואות",
+            PlaceholderColor = Color.FromArgb("#9CA3AF"),
+            TextColor = Color.FromArgb("#111827"),
+            FontSize = 16,
+            MaxLength = 2000,
+            AutoSize = EditorAutoSizeOption.TextChanges,
+            MinimumHeightRequest = 90,
+            BackgroundColor = Colors.Transparent
+        };
+        var editorFrame = new Border
+        {
+            Stroke = Color.FromArgb("#D1D5DB"), StrokeThickness = 1, BackgroundColor = Colors.White,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(10, 2), Content = editor
+        };
+        editor.Focused += (s, e) => editorFrame.Stroke = Theme.Primary;
+        editor.Unfocused += (s, e) => editorFrame.Stroke = Color.FromArgb("#D1D5DB");
+
+        var list = new VerticalStackLayout { Spacing = 8 };
+        var error = new Label { FontSize = 14, TextColor = DestructiveText, HorizontalTextAlignment = TextAlignment.Center, IsVisible = false };
+        var attach = new Button { Text = "📎 צירוף קובץ", Style = (Style)Resources["SecondaryButton"] };
+        var ok = new Button { Text = accept, Style = (Style)Resources["PrimaryButton"], Margin = new Thickness(0, 6, 0, 0) };
+
+        void Render()
+        {
+            list.Children.Clear();
+            foreach (var f in kept.ToList())
+                list.Children.Add(Theme.FileRow(f, null, () => { kept.Remove(f); Render(); }));
+            foreach (var a in added.ToList())
+                list.Children.Add(Theme.FileRow(new LessonFile { Name = a.File.FileName, Size = a.Size }, null, () => { added.Remove(a); Render(); }));
+            list.IsVisible = list.Children.Count > 0;
+            int count = kept.Count + added.Count;
+            attach.IsEnabled = count < maxFiles;
+            attach.Text = count < maxFiles ? "📎 צירוף קובץ" : $"אפשר לצרף עד {maxFiles} קבצים";
+        }
+
+        attach.Clicked += async (s, e) =>
+        {
+            editor.Unfocus();
+            IEnumerable<FileResult?>? picked;
+            try { picked = await FilePicker.Default.PickMultipleAsync(new PickOptions { PickerTitle = "בחר קבצים לצירוף" }); }
+            catch (Exception ex) { AppLog.Error("NoteAndFiles.Pick", ex); return; }
+            if (picked == null) return;
+            var tooBig = new List<string>();
+            foreach (var p in picked)
+            {
+                if (p == null || kept.Count + added.Count >= maxFiles) continue;
+                long size = 0;
+                try { await using var st = await p.OpenReadAsync(); if (st.CanSeek) size = st.Length; }
+                catch (Exception ex) { AppLog.Error("NoteAndFiles.Size", ex); }
+                if (size > CloudFunctions.MaxFileBytes) { tooBig.Add(p.FileName); continue; }
+                added.Add((p, size));
+            }
+            Render();
+            error.Text = tooBig.Count > 0 ? $"אפשר לצרף קבצים עד 15MB. לא צורף: {string.Join(", ", tooBig)}" : "";
+            error.IsVisible = tooBig.Count > 0;
+        };
+
+        var sheetTask = ShowActionSheet(subtitle == null ? title : $"{title}\n{subtitle}", cancel);
+        var content = new VerticalStackLayout { Spacing = 10, Children = { editorFrame, list, error, attach, ok } };
+        ActionSheetButtonsContainer.Children.Add(content);
+        ok.Clicked += (s, e) => Close(() => _actionSheetTcs?.TrySetResult(NoteFilesAccept));
+        Render();
+
+        string? r = await sheetTask;
+        if (r != NoteFilesAccept) return null;
+        return new NoteFilesResult((editor.Text ?? "").Trim(), kept, added.Select(a => a.File).ToList());
     }
 
     private TaskCompletionSource<string?>? _actionSheetTcs;
