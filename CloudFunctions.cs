@@ -343,13 +343,14 @@ public static class CloudFunctions
     /// העברת שיעור לזמן אחר. שיעור קבוע זז רק לתאריך הזה. עם dryRun=true רק בודק שאפשר.
     /// תלמיד: לפי חוקי הביטול והקביעה. מורה: רק בלי חפיפה. הצד השני מקבל הודעה.
     /// </summary>
-    public static Task MoveLesson(ScheduleEntry lesson, DateTime newDate, string newStart, bool dryRun = false)
+    /// <param name="duration">אורך חדש לשיעור (null = נשאר כמו שהיה).</param>
+    public static Task MoveLesson(ScheduleEntry lesson, DateTime newDate, string newStart, bool dryRun = false, int? duration = null)
     {
         var (kind, id) = KeyOf(lesson);
         return Call<JsonNode>("moveLesson", new
         {
             date = lesson.DateString, kind, id,
-            newDate = newDate.ToString("yyyy-MM-dd"), newStart, dryRun
+            newDate = newDate.ToString("yyyy-MM-dd"), newStart, dryRun, duration
         });
     }
 

@@ -457,7 +457,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             ("צהריים", "light_mode", Color.FromArgb("#3B82F6"), new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
             ("ערב", "dark_mode", Color.FromArgb("#1E40AF"), new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
         };
-        int moveMinutes = _moving?.DurationMinutes > 0 ? _moving.DurationMinutes : 60;
+        int moveMinutes = 60; // גם בהעברה: כל זמן שנכנס בו שיעור של שעה (את האורך בוחרים מחדש אחרי הלחיצה)
         var columns = new Grid { ColumnSpacing = 8, Margin = new Thickness(0, 8, 0, 0) };
         int freeCount = 0;
         for (int g = 0; g < groups.Length; g++)
@@ -500,7 +500,6 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                     continue;
                 }
                 // שעה תפוסה לא מוצגת - גם אם אפילו שיעור של שעה שמתחיל כאן (+ ההפסקה) היה נתקע בשיעור הבא
-                // (בהעברת שיעור - לפי האורך של השיעור שמעבירים)
                 if (!Fits(busy, t, moveMinutes, rules.BreakMinutes)) continue;
 
                 freeCount++;
@@ -639,6 +638,23 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     internal static int DurationFromText(string text) =>
         text.Contains("שעתיים") ? 120 : text.Contains("וחצי") ? 90 : 60;
 
+    /// <summary>
+    /// בחירת אורך שיעור שמתחיל ב-slotTimeStr: רק אורכים שנכנסים לפני השיעור הבא (ובשישי - עד הסוף).
+    /// מחזיר דקות, או null אם ביטלו.
+    /// </summary>
+    private async Task<int?> AskDuration(DateTime date, string slotTimeStr, string title)
+    {
+        var rules = ScheduleRules.Current;
+        var slotStart = TimeSpan.Parse(slotTimeStr);
+        var lengths = new (string Text, int Minutes)[] { ("שעה", 60), ("שעה וחצי", 90), ("שעתיים", 120) }
+            .Where(o => Fits(_busyToday, slotStart, o.Minutes, rules.BreakMinutes))
+            .Where(o => date.DayOfWeek != DayOfWeek.Friday || slotStart.TotalMinutes + o.Minutes + rules.BreakMinutes <= rules.FridayEnd)
+            .Select(o => o.Text).ToArray();
+        if (lengths.Length == 0) lengths = new[] { "שעה" }; // השרת יסביר למה לא
+        string? action = await Popups.ShowActionSheet(title, "ביטול", null, lengths);
+        return string.IsNullOrEmpty(action) ? null : DurationFromText(action);
+    }
+
     private async void OnFreeSlotTapped(string slotTimeStr)
     {
         DateTime targetDate = _currentSelectedDate.Date;
@@ -647,17 +663,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         var (kidOk, kidId, kidName) = await PickKid(targetDate);
         if (!kidOk) return;
 
-        // רק אורכים שנכנסים לפני השיעור הבא
-        var slotStart = TimeSpan.Parse(slotTimeStr);
-        var lengths = new (string Text, int Minutes)[] { ("שעה", 60), ("שעה וחצי", 90), ("שעתיים", 120) }
-            .Where(o => Fits(_busyToday, slotStart, o.Minutes, ScheduleRules.Current.BreakMinutes))
-            .Where(o => targetDate.DayOfWeek != DayOfWeek.Friday ||
-                        slotStart.TotalMinutes + o.Minutes + ScheduleRules.Current.BreakMinutes <= ScheduleRules.Current.FridayEnd)
-            .Select(o => o.Text).ToArray();
-        if (lengths.Length == 0) lengths = new[] { "שעה" }; // השרת יסביר למה לא
-        string? durationAction = await Popups.ShowActionSheet($"קביעת שיעור לשעה {slotTimeStr}\nבחר משך שיעור:", "ביטול", null, lengths);
-        if (string.IsNullOrEmpty(durationAction)) return;
-        int duration = DurationFromText(durationAction);
+        int? chosen = await AskDuration(targetDate, slotTimeStr, $"קביעת שיעור לשעה {slotTimeStr}\nבחר משך שיעור:");
+        if (chosen == null) return;
+        int duration = chosen.Value;
 
         Task<string?> availabilityCheck = CheckSlotAvailable(targetDate, slotTimeStr, duration, kidId);
 
@@ -1088,8 +1096,12 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         if (lesson == null) return;
         DateTime targetDate = _currentSelectedDate.Date;
 
+        // בזמן החדש שואלים מחדש כמה זמן השיעור יהיה (רק אורכים שנכנסים לפני השיעור הבא)
+        int? duration = await AskDuration(targetDate, slotTimeStr, $"העברת השיעור ל-{targetDate:dd/MM} בשעה {slotTimeStr}\nכמה זמן השיעור יהיה?");
+        if (duration == null) return;
+
         if (!await Popups.ShowConfirm("העברת שיעור",
-                $"להעביר את {LessonTitle(lesson, withIcon: false)}\nמ-{DateTime.Parse(lesson.DateString):dd/MM} בשעה {lesson.StartTimeString}\nל-{targetDate:dd/MM} בשעה {slotTimeStr}?",
+                $"להעביר את {LessonTitle(lesson, withIcon: false)}\nמ-{DateTime.Parse(lesson.DateString):dd/MM} בשעה {lesson.StartTimeString} ({DurationText(lesson.DurationMinutes)})\nל-{targetDate:dd/MM} בשעה {slotTimeStr} ({DurationText(duration.Value)})?",
                 "כן, העבר", "לא"))
             return;
 
@@ -1097,7 +1109,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         {
             try
             {
-                await CloudFunctions.MoveLesson(lesson, targetDate, slotTimeStr);
+                await CloudFunctions.MoveLesson(lesson, targetDate, slotTimeStr, duration: duration.Value);
             }
             catch (CloudFunctionException ex)
             {

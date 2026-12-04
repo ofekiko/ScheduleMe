@@ -956,8 +956,11 @@ function withoutItem(dayItems, item) {
 }
 
 /** בודק שאפשר להעביר את item לזמן החדש. newDayItems = כל הפריטים ביום החדש. זורק HttpsError אם לא. */
+/** אורך השיעור אחרי ההעברה: מה שנבחר מחדש, או האורך הקודם. */
+const moveDuration = (item, req) => req.duration || item.durationMinutes;
+
 function validateMove(item, req, now, newDayItems, byTeacher) {
-    if (req.date === req.newDate && item.start === req.newStart) {
+    if (req.date === req.newDate && item.start === req.newStart && moveDuration(item, req) === item.durationMinutes) {
         throw new HttpsError("invalid-argument", "השיעור כבר נמצא בשעה הזו.");
     }
     const others = withoutItem(newDayItems, item);
@@ -969,10 +972,10 @@ function validateMove(item, req, now, newDayItems, byTeacher) {
         if (minutesUntilLesson(req.newDate, req.newStart, now) <= 0) {
             throw new HttpsError("failed-precondition", "אי אפשר להעביר שיעור לזמן שכבר עבר.");
         }
-        validateAdminCreate({ type: "lesson", date: req.newDate, start: req.newStart, duration: item.durationMinutes }, others);
+        validateAdminCreate({ type: "lesson", date: req.newDate, start: req.newStart, duration: moveDuration(item, req) }, others);
     } else {
         validateCancel(req.date, item, now, "להעביר");
-        validateBooking({ date: req.newDate, start: req.newStart, duration: item.durationMinutes }, now, others, item.email, item.kidId);
+        validateBooking({ date: req.newDate, start: req.newStart, duration: moveDuration(item, req) }, now, others, item.email, item.kidId);
     }
 }
 
@@ -981,7 +984,8 @@ function planMove(item, req, newLessonKey, cancelKey) {
     if (item.kind === "lesson") {
         return {
             [`Lessons/${item.id}/DateString`]: req.newDate,
-            [`Lessons/${item.id}/StartTimeString`]: req.newStart
+            [`Lessons/${item.id}/StartTimeString`]: req.newStart,
+            [`Lessons/${item.id}/DurationMinutes`]: moveDuration(item, req)
         };
     }
     return {
@@ -989,7 +993,7 @@ function planMove(item, req, newLessonKey, cancelKey) {
         [`Lessons/${newLessonKey}`]: {
             DateString: req.newDate,
             StartTimeString: req.newStart,
-            DurationMinutes: item.durationMinutes,
+            DurationMinutes: moveDuration(item, req),
             StudentEmail: item.email,
             StudentName: item.name || item.email,
             ...(item.kidId ? { KidId: item.kidId } : {}),
@@ -1011,8 +1015,13 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
         id: data && data.id,
         newDate: data && data.newDate,
         newStart: data && data.newStart,
+        // אורך חדש (לא חובה): התלמיד בוחר שוב כמה זמן השיעור יהיה בזמן החדש
+        duration: data && data.duration ? Number(data.duration) : null,
         dryRun: !!(data && data.dryRun)
     };
+    if (req.duration !== null && !RULES.durations.includes(req.duration)) {
+        throw new HttpsError("invalid-argument", "אורך שיעור לא תקין.");
+    }
     if (!DATE_RE.test(req.date || "") || !DATE_RE.test(req.newDate || "") || !TIME_RE.test(req.newStart || "") ||
         (req.kind !== "lesson" && req.kind !== "recurring") || typeof req.id !== "string" || !req.id) {
         throw new HttpsError("invalid-argument", "בקשת העברה לא תקינה.");
@@ -1055,7 +1064,9 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
     });
 
     const oldWhen = `${notify.formatDateHe(req.date)} בשעה ${item.start}`;
-    const newWhen = `${notify.formatDateHe(req.newDate, true)} בשעה ${req.newStart}`;
+    const newDur = moveDuration(item, req);
+    const newWhen = `${notify.formatDateHe(req.newDate, true)} בשעה ${req.newStart}` +
+        (newDur !== item.durationMinutes ? ` (${durationText(newDur)})` : "");
     const subject = item.subject || "שיעור";
     const kidName = item.kidId ? item.name : null;
     const recurringNote = item.kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות הבאים.`] : [];
@@ -1079,7 +1090,7 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
             notify.queueEmail({
                 subject: `שיעור הועבר: ${studentName}`,
                 body: `התלמיד/ה ${studentName} העביר/ה את השיעור${item.kind === "recurring" ? " הקבוע (רק לשבוע הזה)" : ""} ב${subject}\n` +
-                    `מ: ${req.date} בשעה ${item.start}\nל: ${req.newDate} בשעה ${req.newStart}`
+                    `מ: ${req.date} בשעה ${item.start} (${durationText(item.durationMinutes)})\nל: ${req.newDate} בשעה ${req.newStart} (${durationText(newDur)})`
             }),
             notify.notifyStudent(email, {
                 emailSubject: `השיעור הועבר ל${newWhen}`,

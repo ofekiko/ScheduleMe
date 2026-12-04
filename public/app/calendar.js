@@ -275,7 +275,7 @@ function draw() {
     cal.busy = busy;
     // שלוש עמודות (בוקר מימין), ובכל אחת רק השעות הפנויות - כל חצי שעה
     const groups = [["בוקר", "wb_sunny", 0, 720], ["צהריים", "light_mode", 720, 1020], ["ערב", "dark_mode", 1020, 1440]];
-    const moveLen = cal.moving ? cal.moving.DurationMinutes || 60 : 60;
+    const moveLen = 60; // גם בהעברה: כל זמן שנכנס בו שיעור של שעה (את האורך בוחרים מחדש אחרי הלחיצה)
     let free = 0;
     const cols = h("div", { class: "slot-cols" });
     for (const [title, ic, from, to] of groups) {
@@ -334,17 +334,23 @@ async function pickKid(date) {
     return { ok: true, kidId: choice, kidName: Object.fromEntries(kids)[choice].FullName };
 }
 
+/** בחירת אורך שיעור שמתחיל ב-time: רק אורכים שנכנסים לפני השיעור הבא (ובשישי - עד הסוף). */
+function askDuration(date, time, title) {
+    const start = toMinutes(time), r = state.rules;
+    let lengths = [60, 90, 120]
+        .filter(m => fits(cal.busy || [], start, m))
+        .filter(m => dayOfWeek(date) !== 5 || start + m + r.breakMinutes <= r.fridayEnd);
+    if (!lengths.length) lengths = [60]; // השרת יסביר למה לא
+    return sheet(title, lengths.map(m => ({ text: lengthText(m), value: m })));
+}
+
 async function onFreeSlot(time) {
     const date = cal.selected;
     const kid = await pickKid(date);
     if (!kid.ok) return;
 
-    const start = toMinutes(time), r = state.rules;
-    let lengths = [[60, "שעה"], [90, "שעה וחצי"], [120, "שעתיים"]]
-        .filter(([m]) => fits(cal.busy || [], start, m))
-        .filter(([m]) => dayOfWeek(date) !== 5 || start + m + r.breakMinutes <= r.fridayEnd);
-    if (!lengths.length) lengths = [[60, "שעה"]];
-    const duration = await sheet(`קביעת שיעור לשעה ${time}\nבחרו משך שיעור`, lengths.map(([m, t]) => ({ text: t, value: m })));
+    const r = state.rules;
+    const duration = await askDuration(date, time, `קביעת שיעור לשעה ${time}\nבחרו משך שיעור`);
     if (!duration) return;
 
     // בדיקה מוקדמת מול השרת במקביל לשאלות
@@ -561,9 +567,12 @@ async function cancelLesson(l) {
 async function onMoveTarget(time) {
     const l = cal.moving, d = cal.selected;
     if (!l) return;
-    if (!await confirmBox("העברת שיעור", `להעביר את ${lessonTitle(l)}\nמ-${dm(l.DateString)} בשעה ${l.StartTimeString}\nל-${dm(d)} בשעה ${time}?`, "כן, העבר", "לא")) return;
+    // בזמן החדש שואלים מחדש כמה זמן השיעור יהיה
+    const duration = await askDuration(d, time, `העברת השיעור ל-${dm(d)} בשעה ${time}\nכמה זמן השיעור יהיה?`);
+    if (!duration) return;
+    if (!await confirmBox("העברת שיעור", `להעביר את ${lessonTitle(l)}\nמ-${dm(l.DateString)} בשעה ${l.StartTimeString} (${lengthText(l.DurationMinutes)})\nל-${dm(d)} בשעה ${time} (${lengthText(duration)})?`, "כן, העבר", "לא")) return;
     const done = busy("מעביר את השיעור...");
-    try { await api.moveLesson(l, d, time); }
+    try { await api.moveLesson(l, d, time, duration); }
     catch (e) { await reload(); done(); return alertBox("השיעור לא הועבר", e.message); }
     cal.moving = null;
     await reload(); done();

@@ -87,7 +87,7 @@ export const api = {
     getSchedule: (from, to, includeHistory = false) => call("getSchedule", { from, to, includeHistory }),
     bookLesson: (b) => call("bookLesson", { notes: "", online: false, dryRun: false, ...b }),
     cancelLesson: l => call("cancelLesson", { date: l.DateString, ...keyOf(l) }),
-    moveLesson: (l, newDate, newStart) => call("moveLesson", { date: l.DateString, ...keyOf(l), newDate, newStart }),
+    moveLesson: (l, newDate, newStart, duration) => call("moveLesson", { date: l.DateString, ...keyOf(l), newDate, newStart, duration }),
     joinWaitlist: (date, start, duration) => call("joinWaitlist", { date, start, duration }),
     leaveWaitlist: date => call("leaveWaitlist", { date }),
     setLessonOnline: (l, online) => call("setLessonOnline", { date: l.DateString, ...keyOf(l), online }),
