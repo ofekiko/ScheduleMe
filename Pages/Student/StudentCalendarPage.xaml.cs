@@ -458,9 +458,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 if (lesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
                 if (lesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
                 if (lesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", lesson.FileCount.ToString(), Theme.CardMeta));
-                // נקבע עכשיו: אפשר לבטל/לשנות בלי מגבלה עוד כמה דקות (נרשם בטעות)
+                // נקבע עכשיו בתוך חלון "אי אפשר לבטל": אפשר בכל זאת לבטל/לשנות עוד כמה דקות (נרשם בטעות).
+                // שיעור רחוק יותר - אפשר לבטל ממילא, אז לא מציגים את זה.
                 int graceLeft = GraceMinutesLeft(lesson);
-                if (graceLeft > 0) meta.Add(Theme.Meta("undo", $"אפשר לבטל עוד {graceLeft} דק'", Theme.CardMeta));
+                if (graceLeft > 0 && InsideNoCancelWindow(lesson)) meta.Add(Theme.Meta("undo", $"אפשר לבטל עוד {graceLeft} דק'", Theme.CardMeta));
                 string title = (lesson.KidId != null ? $"{lesson.StudentName} · " : "") + (lesson.Subject ?? "שיעור");
                 var card = Theme.LessonCard(title, lesson.StartTimeString, meta);
                 card.Margin = new Thickness(0, 0, 0, 8);
@@ -584,7 +585,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                     Children =
                     {
                         Theme.Icon("notifications", Theme.Warning, 19),
-                        new Label { Text = "היכנס לרשימת המתנה", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Theme.Warning, VerticalOptions = LayoutOptions.Center }
+                        new Label { Text = "כניסה לרשימת המתנה", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Theme.Warning, VerticalOptions = LayoutOptions.Center }
                     }
                 }
             };
@@ -832,6 +833,13 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     {
         DateTime lessonStart = DateTime.Parse(lesson.DateString).Add(TimeSpan.Parse(lesson.StartTimeString));
         if (GraceMinutesLeft(lesson) > 0 && lessonStart > IsraelTime.Now) return false;
+        return InsideNoCancelWindow(lesson);
+    }
+
+    /// <summary>נשארו פחות מ-_cancelMinHours שעות (לפי ההגדרות) עד השיעור - בלי להתחשב ברבע השעה לטעויות.</summary>
+    private bool InsideNoCancelWindow(ScheduleEntry lesson)
+    {
+        DateTime lessonStart = DateTime.Parse(lesson.DateString).Add(TimeSpan.Parse(lesson.StartTimeString));
         return lessonStart - IsraelTime.Now < TimeSpan.FromHours(_cancelMinHours);
     }
 
@@ -961,7 +969,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     }
 
     // ==========================================
-    // רשימת המתנה: כפתור "היכנס לרשימת המתנה" מתחת לשעות -> בוחרים שעה תפוסה ואורך שיעור,
+    // רשימת המתנה: כפתור "כניסה לרשימת המתנה" מתחת לשעות -> בוחרים שעה תפוסה ואורך שיעור,
     // ומקבלים הודעה כשהשעה הזאת מתפנה לאורך הזה (הבדיקה בשרת, ב-waitlist.js)
     // ==========================================
 

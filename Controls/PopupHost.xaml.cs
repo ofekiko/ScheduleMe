@@ -547,11 +547,12 @@ public partial class PopupHost : ContentView
     /// <summary>
     /// מסך טעינה שחוסם את המסך עד שהפעולה מסתיימת:
     /// using (Popups.Busy("קובע את השיעור...")) { await ...; }
+    /// תמיד כתוב רק "טוען..." - הטקסט שמועבר הוא רק תיעוד בקוד של מה שקורה.
     /// </summary>
-    public IDisposable Busy(string text = "רגע...")
+    public IDisposable Busy(string? what = null)
     {
         _busyCount++;
-        BusyLabel.Text = text;
+        BusyLabel.Text = "טוען...";
         if (_cancelCurrent == null) ShowBusyLayer();
         return new BusyToken(this);
     }

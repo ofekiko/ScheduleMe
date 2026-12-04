@@ -321,7 +321,7 @@ function draw() {
     // מתחת לשעות: "אין שעה מתאימה?" + כניסה לרשימת ההמתנה (לא בזמן העברת שיעור)
     if (!cal.moving) body.append(h("div", { class: "wait-cta" },
         h("div", { class: "wait-cta-q" }, free ? "אין שעה מתאימה?" : "רוצה שנודיע לך כשמשהו מתפנה?"),
-        h("button", { class: "wait-cta-btn", onclick: openWaitlist }, icon("notifications"), "היכנס לרשימת המתנה")));
+        h("button", { class: "wait-cta-btn", onclick: openWaitlist }, icon("notifications"), "כניסה לרשימת המתנה")));
 }
 
 /** השעות שתלמיד רואה: כל חצי שעה (או לפי גודל המשבצת, אם הוא גדול מזה), משעה עגולה או חצי. */
@@ -337,7 +337,7 @@ export function lessonCard(l, onclick, past = false) {
     if (l.IsOnline) meta.push(h("span", { class: "meta" }, icon("videocam"), "אונליין"));
     if (l.Files && l.Files.length) meta.push(h("span", { class: "meta" }, icon("attach_file"), l.Files.length));
     // נקבע עכשיו: אפשר לבטל/לשנות בלי מגבלה עוד כמה דקות (נרשם בטעות)
-    if (!past && graceLeft(l) > 0) meta.push(h("span", { class: "meta" }, icon("undo"), `אפשר לבטל עוד ${graceLeft(l)} דק'`));
+    if (!past && graceLeft(l) > 0 && insideNoCancel(l)) meta.push(h("span", { class: "meta" }, icon("undo"), `אפשר לבטל עוד ${graceLeft(l)} דק'`));
     return h("button", { class: `lesson-card${past ? " past" : ""}`, onclick },
         h("div", { class: "lc-main" }, h("div", { class: "lc-title" }, lessonTitle(l)), h("div", { class: "meta-row" }, meta)),
         h("div", { class: "lc-time" }, l.StartTimeString));
@@ -490,12 +490,16 @@ async function leaveWaitlist(d) {
 export const graceLeft = l => l.GraceUntil ? Math.max(0, Math.ceil((l.GraceUntil - Date.now()) / 60000)) : 0;
 
 /** פחות מ-cancelMinHours שעות לפני השיעור - חוץ מרבע השעה הראשונה אחרי הקביעה (השרת בודק שוב). */
-const tooLate = l => {
+const minutesUntil = l => {
     const now = israelNow();
     const diffDays = (Date.parse(l.DateString) - Date.parse(now.date)) / 86400000;
-    const minutesLeft = diffDays * 1440 + toMinutes(l.StartTimeString) - now.minutes;
-    if (graceLeft(l) > 0 && minutesLeft > 0) return false;
-    return minutesLeft < cal.cancelMinHours * 60;
+    return diffDays * 1440 + toMinutes(l.StartTimeString) - now.minutes;
+};
+/** נשארו פחות מ-cancelMinHours שעות (לפי ההגדרות) - בלי להתחשב ברבע השעה לטעויות. */
+const insideNoCancel = l => minutesUntil(l) < cal.cancelMinHours * 60;
+const tooLate = l => {
+    if (graceLeft(l) > 0 && minutesUntil(l) > 0) return false;
+    return insideNoCancel(l);
 };
 
 export async function onLessonTapped(l) {

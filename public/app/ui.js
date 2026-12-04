@@ -179,10 +179,12 @@ let busyEl = null, busyCount = 0;
 
 /**
  * מסך טעינה שחוסם את המסך עד שהפעולה מסתיימת (אי אפשר ללחוץ על שום דבר בינתיים).
- * const done = busy("קובע את השיעור..."); try { await ... } finally { done(); }
+ * const done = busy(); try { await ... } finally { done(); }
  * או: await withBusy("מבטל...", () => api.cancelLesson(l))
+ * תמיד כתוב רק "טוען..." - הטקסט שמועבר הוא רק תיעוד בקוד של מה שקורה.
  */
-export function busy(text = "רגע...") {
+export function busy(_what) {
+    const text = "טוען...";
     busyCount++;
     if (!busyEl) {
         busyEl = h("div", { class: "busy" }, h("div", { class: "busy-card" }, h("div", { class: "spinner small" }), h("div", { class: "busy-text" })));
