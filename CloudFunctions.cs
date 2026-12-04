@@ -24,6 +24,9 @@ public class ScheduleEntry
     public string StartTimeString { get; set; } = "";
     public int DurationMinutes { get; set; }
     public bool IsMine { get; set; }
+
+    /// <summary>עד מתי (מילישניות UTC) אפשר לבטל/להעביר בלי מגבלת השעות - רבע שעה אחרי הקביעה.</summary>
+    public long? GraceUntil { get; set; }
     public bool IsRecurring { get; set; }
     public string? Subject { get; set; }
     public string? StudentNotes { get; set; }

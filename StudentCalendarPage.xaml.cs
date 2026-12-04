@@ -421,6 +421,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 if (lesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
                 if (lesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
                 if (lesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", lesson.FileCount.ToString(), Theme.CardMeta));
+                // נקבע עכשיו: אפשר לבטל/לשנות בלי מגבלה עוד כמה דקות (נרשם בטעות)
+                int graceLeft = GraceMinutesLeft(lesson);
+                if (graceLeft > 0) meta.Add(Theme.Meta("undo", $"אפשר לבטל עוד {graceLeft} דק'", Theme.CardMeta));
                 string title = (lesson.KidId != null ? $"{lesson.StudentName} · " : "") + (lesson.Subject ?? "שיעור");
                 var card = Theme.LessonCard(title, lesson.StartTimeString, meta);
                 card.Margin = new Thickness(0, 0, 0, 8);
@@ -777,11 +780,23 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }
     }
 
-    /// <summary>האם נשארו פחות מ-_cancelMinHours שעות עד השיעור (השרת בודק את זה שוב).</summary>
+    /// <summary>
+    /// האם נשארו פחות מ-_cancelMinHours שעות עד השיעור (השרת בודק את זה שוב).
+    /// ברבע השעה הראשונה אחרי שהתלמיד קבע/העביר - אף פעם לא מאוחר מדי (כל עוד השיעור לא התחיל).
+    /// </summary>
     private bool TooLateToCancel(ScheduleEntry lesson)
     {
         DateTime lessonStart = DateTime.Parse(lesson.DateString).Add(TimeSpan.Parse(lesson.StartTimeString));
+        if (GraceMinutesLeft(lesson) > 0 && lessonStart > IsraelTime.Now) return false;
         return lessonStart - IsraelTime.Now < TimeSpan.FromHours(_cancelMinHours);
+    }
+
+    /// <summary>כמה דקות נשארו מרבע השעה לטעויות (0 = נגמר / אין).</summary>
+    internal static int GraceMinutesLeft(ScheduleEntry lesson)
+    {
+        if (lesson.GraceUntil is not long until) return 0;
+        double left = (until - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) / 60000.0;
+        return left > 0 ? (int)Math.Ceiling(left) : 0;
     }
 
     private async void OnLessonTapped(ScheduleEntry lesson)

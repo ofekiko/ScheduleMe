@@ -28,6 +28,7 @@ const RULES = {
     maxNotesLength: 2000,
     maxRangeDays: 21,           // טווח מקסימלי לבקשת יומן אחת
     cancelMinHours: 4,          // תלמיד יכול לבטל שיעור רק עד 4 שעות לפניו (האפליקציה מקבלת את המספר מכאן)
+    graceMinutes: 15,           // ...אבל ברבע השעה הראשונה אחרי שקבע (או העביר) - אפשר תמיד לבטל או להעביר (נרשם בטעות)
     dayBeforeFrom: 19 * 60,     // תזכורת "מחר יש שיעור" נשלחת בערב שלפני, בין 19:00
     dayBeforeUntil: 22 * 60,    // ל-22:00
     noteRetentionMonths: 3,     // סיכומי שיעור (וקבצים שלהם) נמחקים 3 חודשים אחרי השיעור
@@ -108,9 +109,9 @@ function isValidLink(link) {
 
 /** החוקים שהאפליקציה צריכה כדי לצייר את היומן (מגיעים עם getSchedule). */
 function publicRules() {
-    const { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes,
+    const { breakMinutes, cancelMinHours, graceMinutes, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes,
         noteRetentionMonths, attachmentRetentionMonths } = RULES;
-    return { breakMinutes, cancelMinHours, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes,
+    return { breakMinutes, cancelMinHours, graceMinutes, dayStart, lastStart, fridayEnd, maxDaysAhead, minMinutesAhead, slotMinutes,
         noteRetentionMonths, attachmentRetentionMonths, onlineEnabled: !!RULES.onlineLink };
 }
 
@@ -200,7 +201,8 @@ function buildDay(dateStr, data) {
             start: l.StartTimeString, durationMinutes: Number(l.DurationMinutes) || 0,
             email: blocked ? null : l.StudentEmail, name: l.StudentName, kidId: blocked ? null : (l.KidId || null),
             subject: l.Subject, notes: l.StudentNotes || "",
-            online: !!l.IsOnline, link: l.OnlineLink || ""
+            online: !!l.IsOnline, link: l.OnlineLink || "",
+            bookedAt: Number(l.BookedAt) || null
         });
     }
 
@@ -258,6 +260,9 @@ function toStudentEntry(dateStr, item, viewerEmail) {
         }
         if (item.kind === "recurring") entry.RecurringId = item.id;
         else entry.Id = item.id;
+        // עד מתי אפשר לבטל/להעביר בלי מגבלת השעות (רבע שעה אחרי הקביעה), במילישניות
+        const graceUntil = graceEnd(item);
+        if (graceUntil && graceUntil > Date.now()) entry.GraceUntil = graceUntil;
     }
     return entry;
 }
@@ -580,7 +585,8 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
             Subject: req.subject,
             StudentNotes: req.notes,
             ...(req.online ? { IsOnline: true } : {}), // הקישור תמיד מההגדרות (Settings/Online/Link)
-            IsRecurring: false
+            IsRecurring: false,
+            BookedAt: Date.now() // לרבע השעה שבה אפשר לבטל/להעביר בלי מגבלה
         });
 
         // מייל התראה למורה (נשלח ע"י sendQueuedEmail)
@@ -623,12 +629,19 @@ function minutesUntilLesson(date, start, now) {
 }
 
 /** זורק HttpsError אם כבר מאוחר מדי לבטל (או להעביר: verb = "להעביר") את השיעור. */
+/** סוף "רבע השעה לטעויות" של שיעור שתלמיד קבע/העביר (מילישניות), או null לשיעור בלי זמן קביעה. */
+function graceEnd(item) {
+    return item.bookedAt ? item.bookedAt + RULES.graceMinutes * 60000 : null;
+}
+
 function validateCancel(date, item, now, verb = "לבטל") {
     const minutesLeft = minutesUntilLesson(date, item.start, now);
     if (minutesLeft <= 0) {
         throw new HttpsError("failed-precondition", `השיעור הזה כבר התחיל או הסתיים, ולכן אי אפשר ${verb} אותו.`);
     }
-    if (minutesLeft < RULES.cancelMinHours * 60) {
+    // ברבע השעה הראשונה אחרי הקביעה - מותר גם פחות מ-cancelMinHours לפני השיעור
+    const inGrace = graceEnd(item) !== null && (now.ms ?? Date.now()) < graceEnd(item);
+    if (!inGrace && minutesLeft < RULES.cancelMinHours * 60) {
         throw new HttpsError("failed-precondition",
             `אי אפשר ${verb} שיעור פחות מ-${RULES.cancelMinHours} שעות לפני שהוא מתחיל. אם קרה משהו, צור קשר עם אופק.`);
     }
@@ -980,12 +993,14 @@ function validateMove(item, req, now, newDayItems, byTeacher) {
 }
 
 /** השינויים במסד להעברה (עדכון רב-נתיבי). newLessonKey = מפתח לשיעור החדש כשמעבירים מופע של שיעור קבוע. */
-function planMove(item, req, newLessonKey, cancelKey) {
+// bookedAt = כשתלמיד מעביר: השיעור בזמן החדש מקבל רבע שעה משלו לטעויות (null = המורה העביר, בלי שינוי)
+function planMove(item, req, newLessonKey, cancelKey, bookedAt = null) {
     if (item.kind === "lesson") {
         return {
             [`Lessons/${item.id}/DateString`]: req.newDate,
             [`Lessons/${item.id}/StartTimeString`]: req.newStart,
-            [`Lessons/${item.id}/DurationMinutes`]: moveDuration(item, req)
+            [`Lessons/${item.id}/DurationMinutes`]: moveDuration(item, req),
+            ...(bookedAt ? { [`Lessons/${item.id}/BookedAt`]: bookedAt } : {})
         };
     }
     return {
@@ -1000,7 +1015,8 @@ function planMove(item, req, newLessonKey, cancelKey) {
             Subject: item.subject || "",
             StudentNotes: item.notes || "",
             ...(item.online ? { IsOnline: true, ...(item.link ? { OnlineLink: item.link } : {}) } : {}),
-            IsRecurring: false
+            IsRecurring: false,
+            ...(bookedAt ? { BookedAt: bookedAt } : {})
         }
     };
 }
@@ -1051,7 +1067,7 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
         const found = await check();
         const lessonKey = found.kind === "recurring" ? db.ref("Lessons").push().key : null;
         const cancelKey = found.kind === "recurring" ? db.ref("CancelledRecurringLessons").push().key : null;
-        const update = planMove(found, req, lessonKey, cancelKey);
+        const update = planMove(found, req, lessonKey, cancelKey, byTeacher ? null : Date.now());
         // הקבצים שהתלמיד צירף עוברים עם השיעור (המפתח שלהם כולל את התאריך)
         const oldKey = lessonNoteKey(req.date, found.kind, found.id);
         const attached = (await db.ref(`LessonAttachments/${oldKey}`).once("value")).val();
