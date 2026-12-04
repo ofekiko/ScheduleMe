@@ -521,14 +521,38 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             }, g, 0);
         }
 
-        if (freeCount == 0)
+        if (freeCount > 0) TimeSlotsLayout.Children.Add(columns);
+        else TimeSlotsLayout.Children.Add(Theme.Banner("event_busy", "אין שעות פנויות ביום הזה.", Theme.PrimarySoft, Theme.PrimaryText));
+
+        // מתחת לשעות: "אין שעה מתאימה?" + כניסה לרשימת ההמתנה (לא בזמן העברת שיעור)
+        if (_moving == null)
         {
-            TimeSlotsLayout.Children.Add(Theme.Banner("event_busy",
-                _moving == null ? "אין שעות פנויות ביום הזה. אפשר להירשם לרשימת ההמתנה (הכפתור למעלה)." : "אין שעות פנויות ביום הזה.",
-                Theme.PrimarySoft, Theme.PrimaryText, _moving == null ? async () => await ShowWaitlistSheet() : null));
-            return;
+            var button = new Border
+            {
+                BackgroundColor = Theme.WarningSoft, StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
+                Padding = new Thickness(18, 10), HorizontalOptions = LayoutOptions.Center,
+                Content = new HorizontalStackLayout
+                {
+                    Spacing = 6,
+                    Children =
+                    {
+                        Theme.Icon("notifications", Theme.Warning, 19),
+                        new Label { Text = "היכנס לרשימת המתנה", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Theme.Warning, VerticalOptions = LayoutOptions.Center }
+                    }
+                }
+            };
+            button.OnTap(async () => await ShowWaitlistSheet());
+            TimeSlotsLayout.Children.Add(new VerticalStackLayout
+            {
+                Spacing = 8, Margin = new Thickness(0, 18, 0, 8),
+                Children =
+                {
+                    new Label { Text = freeCount > 0 ? "אין שעה מתאימה?" : "רוצה שנודיע לך כשמשהו מתפנה?", FontSize = 14, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center },
+                    button
+                }
+            });
         }
-        TimeSlotsLayout.Children.Add(columns);
     }
 
     /// <summary>השעות שתלמיד רואה: כל חצי שעה (או לפי גודל המשבצת, אם הוא גדול מזה).</summary>
@@ -870,11 +894,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     }
 
     // ==========================================
-    // רשימת המתנה: כפתור "רשימת המתנה" למעלה -> בוחרים שעה תפוסה ואורך שיעור,
+    // רשימת המתנה: כפתור "היכנס לרשימת המתנה" מתחת לשעות -> בוחרים שעה תפוסה ואורך שיעור,
     // ומקבלים הודעה כשהשעה הזאת מתפנה לאורך הזה (הבדיקה בשרת, ב-waitlist.js)
     // ==========================================
 
-    private async void OnWaitlistTapped(object? sender, TappedEventArgs e) => await ShowWaitlistSheet();
 
     private async Task ShowWaitlistSheet()
     {

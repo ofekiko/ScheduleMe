@@ -123,7 +123,7 @@ function drawHeader() {
             hasMine ? h("span", { class: "dot" }) : null));
     }
     // באמצע: החודש וכפתור לוח שנה; בצדדים חיצים (בעברית "קודם" מימין).
-    // מתחת: מימין "חזרה להיום", משמאל (מתחת לחץ של שבוע הבא) "רשימת המתנה".
+    // מתחת: מימין "חזרה להיום". (רשימת ההמתנה - מתחת לשעות)
     headEl.replaceChildren(
         h("div", { class: "cal-top" },
             h("button", { class: "round-btn", "aria-label": "שבוע קודם", onclick: () => shiftWeek(-7) }, icon("chevron_right")),
@@ -132,8 +132,7 @@ function drawHeader() {
                 h("button", { class: "cal-pick", "aria-label": "בחירת יום", onclick: pickDate }, icon("calendar_month"))),
             h("button", { class: "round-btn", "aria-label": "שבוע הבא", onclick: () => shiftWeek(7) }, icon("chevron_left"))),
         h("div", { class: "cal-actions" },
-            h("button", { class: `cal-chip today${s === today ? " dim" : ""}`, onclick: () => { if (s !== today) goTo(today); } }, icon("today"), "חזרה להיום"),
-            h("button", { class: "cal-chip wait", onclick: openWaitlist }, icon("notifications"), "רשימת המתנה")),
+            h("button", { class: `cal-chip today${s === today ? " dim" : ""}`, onclick: () => { if (s !== today) goTo(today); } }, icon("today"), "חזרה להיום")),
         days);
 }
 
@@ -295,14 +294,12 @@ function draw() {
         if (!n) col.append(h("div", { class: "slot-none" }, "אין שעות פנויות"));
         cols.append(col);
     }
-    if (!free) {
-        body.append(cal.moving
-            ? h("div", { class: "banner info", style: "margin-top:12px" }, icon("event_busy"), "אין שעות פנויות ביום הזה.")
-            : h("button", { class: "banner info", style: "margin-top:12px", onclick: openWaitlist }, icon("event_busy"),
-                "אין שעות פנויות ביום הזה. אפשר להירשם לרשימת ההמתנה (הכפתור למעלה)."));
-        return;
-    }
-    body.append(cols);
+    if (free) body.append(cols);
+    else body.append(h("div", { class: "banner info", style: "margin-top:12px" }, icon("event_busy"), "אין שעות פנויות ביום הזה."));
+    // מתחת לשעות: "אין שעה מתאימה?" + כניסה לרשימת ההמתנה (לא בזמן העברת שיעור)
+    if (!cal.moving) body.append(h("div", { class: "wait-cta" },
+        h("div", { class: "wait-cta-q" }, free ? "אין שעה מתאימה?" : "רוצה שנודיע לך כשמשהו מתפנה?"),
+        h("button", { class: "wait-cta-btn", onclick: openWaitlist }, icon("notifications"), "היכנס לרשימת המתנה")));
 }
 
 /** השעות שתלמיד רואה: כל חצי שעה (או לפי גודל המשבצת, אם הוא גדול מזה), משעה עגולה או חצי. */
