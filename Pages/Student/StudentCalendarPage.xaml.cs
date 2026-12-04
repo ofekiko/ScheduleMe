@@ -38,6 +38,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private readonly HashSet<string> _waitlistDates = new();
     // השעה והאורך שביקש לכל יום ברשימה (הרשמה ישנה ליום שלם - לא כאן)
     private readonly Dictionary<string, WaitTime> _waitlistTimes = new();
+    // חופשות של המורה (בימים האלה היומן סגור)
+    private readonly Dictionary<string, Vacation> _vacations = new();
+
+    private Vacation? VacationOn(DateTime date) => _vacations.Values.FirstOrDefault(v => v.Covers(date));
 
     public StudentCalendarPage(string studentName, string studentEmail)
     {
@@ -113,6 +117,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }
         foreach (var date in result.WaitlistDates ?? new List<string>()) _waitlistDates.Add(date);
         foreach (var (date, time) in result.WaitlistTimes ?? new()) _waitlistTimes[date] = time;
+        foreach (var v in result.Vacations ?? new()) _vacations[v.Id ?? v.From] = v;
         for (DateTime week = from; week <= to; week = week.AddDays(7))
         {
             _loadedWeeks.Add(week);
@@ -136,6 +141,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             var result = await CloudFunctions.GetSchedule(from, to);
             _days.Clear();
             _loadedWeeks.Clear();
+            _vacations.Clear(); // חופשה שנמחקה בינתיים נעלמת
             ApplySchedule(result, from, to);
         }
         catch (Exception ex)
@@ -202,7 +208,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             DateTime date = weekStart.AddDays(i);
             bool selected = date == _currentSelectedDate.Date;
             bool saturday = i == 6;
-            Color fg = selected ? Theme.OnPrimary : saturday ? Theme.TextFaint : Theme.ButtonText;
+            bool vacation = !saturday && VacationOn(date) != null;
+            Color fg = selected ? Theme.OnPrimary : saturday ? Theme.TextFaint : vacation ? VacationText : Theme.ButtonText;
 
             var stack = new VerticalStackLayout
             {
@@ -226,7 +233,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             };
             var pill = new Border
             {
-                BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : Theme.ButtonBg,
+                BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : vacation ? VacationBg : Theme.ButtonBg,
                 StrokeThickness = 0,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
                 Margin = new Thickness(2, 0),
@@ -339,6 +346,36 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         await EnsureWeekLoaded(_currentSelectedDate);
     }
 
+    private static readonly Color VacationBg = Color.FromArgb("#FEF3C7");
+    private static readonly Color VacationText = Color.FromArgb("#92400E");
+
+    /// <summary>"אופק בחופשה": התאריכים, ההערה, וממתי אפשר לקבוע שוב.</summary>
+    private static View VacationDay(Vacation v)
+    {
+        DateTime reopen = v.ToDate.AddDays(1);
+        if (reopen.DayOfWeek == DayOfWeek.Saturday) reopen = reopen.AddDays(1);
+        string range = v.From == v.To ? $"ב-{v.RangeText}" : $"מ-{v.RangeText}";
+        var stack = new VerticalStackLayout
+        {
+            Spacing = 6,
+            Children =
+            {
+                new Label { Text = "🏖️", FontSize = 40, HorizontalTextAlignment = TextAlignment.Center },
+                new Label { Text = "אופק בחופשה", FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = VacationText, HorizontalTextAlignment = TextAlignment.Center },
+                new Label { Text = $"אין שיעורים {range}.\nאפשר לקבוע שוב מ-{reopen.Day}.{reopen.Month}.", FontSize = Theme.FontSmall, TextColor = VacationText, HorizontalTextAlignment = TextAlignment.Center }
+            }
+        };
+        if (!string.IsNullOrWhiteSpace(v.Note))
+            stack.Children.Add(new Label { Text = v.Note, FontSize = Theme.FontCaption, TextColor = VacationText, Opacity = 0.8, HorizontalTextAlignment = TextAlignment.Center });
+        return new Border
+        {
+            BackgroundColor = VacationBg, StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
+            Padding = new Thickness(16, 22), Margin = new Thickness(0, 16, 0, 0),
+            Content = stack
+        };
+    }
+
     /// <summary>הודעה במרכז היומן (שבת, יום שעבר וכו').</summary>
     private static View EmptyDay(string icon, string text) => new VerticalStackLayout
     {
@@ -431,6 +468,13 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 card.OnTap(() => OnLessonTapped(lessonForTap));
                 TimeSlotsLayout.Children.Add(card);
             }
+        }
+
+        // ---- חופשה של המורה ----
+        if (!pastDay && VacationOn(_currentSelectedDate) is Vacation vac)
+        {
+            TimeSlotsLayout.Children.Add(VacationDay(vac));
+            return;
         }
 
         // ---- יום שאי אפשר לקבוע בו ----

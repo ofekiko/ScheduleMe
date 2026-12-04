@@ -17,6 +17,7 @@ const cal = {
     waitlist: new Set(),
     waitTimes: {},           // date -> { Start, Duration } (השעה והאורך שביקשו; הרשמה ישנה ליום שלם - לא כאן)
     moving: null,            // שיעור שמעבירים
+    vacations: {},           // id -> { From, To, Note } (חופשות של המורה - היומן סגור בהן)
     cancelMinHours: 4
 };
 
@@ -33,6 +34,7 @@ function apply(result, from, to) {
     for (const [d, entries] of Object.entries(result.days || {})) { cal.days[d] = entries; cal.waitlist.delete(d); delete cal.waitTimes[d]; }
     for (const d of result.waitlistDates || []) cal.waitlist.add(d);
     Object.assign(cal.waitTimes, result.waitlistTimes || {});
+    for (const v of result.vacations || []) cal.vacations[v.id || v.From] = v;
     for (let w = from; w <= to; w = addDays(w, 7)) cal.loadedWeeks.add(w);
 }
 
@@ -40,7 +42,7 @@ async function reload() {
     const [from, to] = rangeFor(cal.selected);
     try {
         const result = await api.getSchedule(from, to);
-        cal.days = {}; cal.loadedWeeks.clear();
+        cal.days = {}; cal.loadedWeeks.clear(); cal.vacations = {};
         apply(result, from, to);
     } catch (e) {
         await alertBox("שגיאה", e.message || "לא הצלחנו לטעון את היומן.");
@@ -108,6 +110,23 @@ function goTo(d) {
     ensureWeek(d);
 }
 
+const vacationOn = d => Object.values(cal.vacations).find(v => v.From <= d && d <= v.To) || null;
+
+/** "20.12 – 27.12" (מימין לשמאל), או "14.1" ליום אחד. */
+const vacRange = v => v.From === v.To ? dm(v.From) : `‏${dm(v.From)}‏ – ‏${dm(v.To)}‏`;
+
+/** "אופק בחופשה": התאריכים, ההערה, וממתי אפשר לקבוע שוב. */
+function vacationCard(v) {
+    let reopen = addDays(v.To, 1);
+    if (dayOfWeek(reopen) === 6) reopen = addDays(reopen, 1);
+    return h("div", { class: "vac-card" },
+        h("div", { class: "vac-emoji" }, "🏖️"),
+        h("div", { class: "vac-title" }, "אופק בחופשה"),
+        h("div", { class: "vac-text" }, `אין שיעורים ${v.From === v.To ? "ב-" : "מ-"}${vacRange(v)}.`),
+        h("div", { class: "vac-text" }, `אפשר לקבוע שוב מ-${dm(reopen)}.`),
+        v.Note ? h("div", { class: "vac-note" }, v.Note) : null);
+}
+
 function drawHeader() {
     const s = cal.selected;
     const today = israelNow().date;
@@ -116,7 +135,7 @@ function drawHeader() {
     for (let i = 0; i < 7; i++) {
         const d = addDays(ws, i);
         const hasMine = entriesFor(d).some(l => l.IsMine);
-        const cls = ["day", d === s ? "sel" : "", d < today ? "past" : "", i === 6 ? "sat" : ""].join(" ");
+        const cls = ["day", d === s ? "sel" : "", d < today ? "past" : "", i === 6 ? "sat" : "", i !== 6 && vacationOn(d) ? "vac" : ""].join(" ");
         days.append(h("button", { class: cls, onclick: () => { cal.selected = d; drawHeader(); draw(); } },
             h("span", { class: "dn" }, HEB_DAY_LETTERS[i]),
             h("span", { class: "dd" }, Number(d.slice(8))),
@@ -261,6 +280,9 @@ function draw() {
         body.append(h("div", { class: "section-label" }, mine.length === 1 && !mine[0].KidId ? "השיעור שלי" : "השיעורים שלי"));
         for (const l of mine) body.append(lessonCard(l, () => onLessonTapped(l)));
     }
+
+    const vac = !pastDay && vacationOn(s);
+    if (vac) { body.append(vacationCard(vac)); return; }
 
     if (pastDay || tooFar || (hasLessonToday && !cal.moving)) {
         const text = pastDay ? "היום הזה כבר עבר." : tooFar ? `אפשר לקבוע עד ${r.maxDaysAhead} ימים מראש.`

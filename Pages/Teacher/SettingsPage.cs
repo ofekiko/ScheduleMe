@@ -7,7 +7,7 @@ namespace OfekTutor;
 /// הגדרות של המורה: חוקי היומן (/Settings/Rules) ומחירים (/Settings/Payments).
 /// השרת קורא את החוקים מכאן ובודק כל ערך; שינוי נכנס לתוקף תוך דקה לכל היותר.
 /// </summary>
-public class SettingsPage : ContentPage
+public partial class SettingsPage : ContentPage
 {
     private static readonly string[] BreakOptions = { "0", "5", "10", "15", "20", "30" };
     private static readonly string[] NoteMonthsOptions = { "1", "2", "3", "6", "12", "24" };
@@ -49,6 +49,9 @@ public class SettingsPage : ContentPage
             MaximumWidthRequest = 560,
             Children =
             {
+                // חופשות (SettingsPage.Vacations.cs) - נשמרות מיד, בלי "שמור הגדרות"
+                VacationsSection(),
+
                 Section("calendar_month", "היומן",
                     Field("הפסקה אחרי כל שיעור (דקות)", "timer", _breakPicker,
                           "0 = שיעורים צמודים: אחרי שיעור ב-16:00 אפשר לקבוע ב-17:00."),
@@ -115,7 +118,7 @@ public class SettingsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await Load();
+        await Task.WhenAll(Load(), LoadVacations());
     }
 
     private static Entry Number(string placeholder) => new()

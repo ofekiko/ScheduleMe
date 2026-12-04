@@ -22,6 +22,9 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     // מי מחכה לכל יום (רשימת המתנה של תלמידים)
     private readonly Dictionary<string, List<string>> _waitlist = new();
 
+    // החופשות שלי (מגיעות עם היומן) - באנר צהוב בימים האלה
+    private readonly Dictionary<string, Vacation> _vacations = new();
+
     public AdminDashboardPage()
     {
         InitializeComponent();
@@ -46,6 +49,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     {
         _days.Clear();
         _loadedWeeks.Clear();
+        _vacations.Clear();
         await EnsureWeekLoaded(_currentSelectedDate);
     }
 
@@ -69,6 +73,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                 _waitlist.Remove(dateStr);
             }
             foreach (var (dateStr, names) in result.WaitlistByDate ?? new()) _waitlist[dateStr] = names;
+            foreach (var v in result.Vacations ?? new()) _vacations[v.Id ?? v.From] = v;
             _loadedWeeks.Add(weekStart);
         }
         catch (Exception ex)
@@ -210,6 +215,14 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             // השיעור שמעבירים לא תופס מקום, כך שאפשר להזיז אותו גם ברבע שעה
             movingFrom = todaysLessons.FirstOrDefault(l => SameLesson(l, _moving))?.StartTimeString;
             todaysLessons = todaysLessons.Where(l => !SameLesson(l, _moving)).ToList();
+        }
+
+        if (_vacations.Values.FirstOrDefault(v => v.Covers(_currentSelectedDate)) is Vacation vac)
+        {
+            string note = string.IsNullOrWhiteSpace(vac.Note) ? "" : $" ({vac.Note})";
+            TimeSlotsLayout.Children.Add(Theme.Banner("beach_access",
+                $"חופשה {vac.RangeText}{note} - תלמידים לא יכולים לקבוע ביום הזה. (עריכה בהגדרות)",
+                Theme.WarningSoft, Theme.Warning));
         }
 
         if (_waitlist.TryGetValue(_currentSelectedDate.ToString("yyyy-MM-dd"), out var waiting) && waiting.Count > 0)

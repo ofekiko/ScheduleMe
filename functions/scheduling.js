@@ -81,15 +81,31 @@ let rulesLoadedAt = 0;
  */
 async function loadRules(fresh = false) {
     if (!fresh && Date.now() - rulesLoadedAt < RULES_CACHE_MS) return RULES;
-    const [saved, link] = await Promise.all([
+    const [saved, link, vacations] = await Promise.all([
         admin.database().ref("Settings/Rules").once("value").then(snap => snap.val()),
-        admin.database().ref("Settings/Online/Link").once("value").then(snap => snap.val())
+        admin.database().ref("Settings/Online/Link").once("value").then(snap => snap.val()),
+        admin.database().ref("Vacations").once("value").then(snap => snap.val())
     ]);
     Object.assign(RULES, mergeRules(saved));
+    // חופשות של המורה: בימים האלה אי אפשר לקבוע או להעביר שיעור (vacations.js)
+    RULES.vacations = toVacationList(vacations);
     // הקישור הקבוע לשיעורים אונליין (גוגל מיט). בלי קישור - אין אפשרות לקבוע שיעור אונליין.
     RULES.onlineLink = isValidLink(normalizeLink(link)) ? normalizeLink(link) : "";
     rulesLoadedAt = Date.now();
     return RULES;
+}
+
+/** /Vacations -> [{ id, From, To, Note }] ממוין לפי תאריך התחלה (רק רשומות תקינות). */
+function toVacationList(raw) {
+    return Object.entries(raw || {})
+        .map(([id, v]) => ({ id, From: v && v.From, To: v && v.To, Note: (v && v.Note) || "" }))
+        .filter(v => DATE_RE.test(v.From || "") && DATE_RE.test(v.To || "") && v.From <= v.To)
+        .sort((a, b) => a.From.localeCompare(b.From));
+}
+
+/** החופשה שהתאריך נופל בה, או null. */
+function vacationOn(date, vacations = RULES.vacations) {
+    return (vacations || []).find(v => v.From <= date && date <= v.To) || null;
 }
 
 /** גוגל מיט נותן קישור בלי https:// (meet.google.com/abc-defg-hij) - מוסיפים אותו; http הופך ל-https. */
@@ -430,6 +446,9 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
     }
 
     const result = { today: now.date, nowMinutes: now.minutes, cancelMinHours: RULES.cancelMinHours, rules: publicRules(), days };
+    // חופשות שנוגעות בטווח (גם למורה וגם לתלמיד)
+    result.vacations = (RULES.vacations || []).filter(v => v.From <= to && v.To >= from)
+        .map(v => ({ From: v.From, To: v.To, Note: v.Note }));
 
     // רשימת ההמתנה: המורה רואה מי מחכה לכל יום; תלמיד - לאילו ימים הוא נרשם
     if (isAdmin) {
@@ -469,6 +488,7 @@ function validateBooking(req, now, dayItems, email, kidId = null) {
     const dow = dayOfWeek(date);
 
     if (dow === 6) throw new HttpsError("failed-precondition", "בשבת אין שיעורים.");
+    if (vacationOn(date)) throw new HttpsError("failed-precondition", "אופק בחופשה בתאריך הזה - אי אפשר לקבוע בו שיעור.");
     if (startMin % RULES.slotMinutes !== 0 || startMin < RULES.dayStart || startMin > RULES.lastStart) {
         throw new HttpsError("failed-precondition", "השעה שנבחרה מחוץ לשעות הפעילות.");
     }
@@ -1698,6 +1718,11 @@ exports.cleanupOldLessonFiles = regional.pubsub.schedule("every day 03:30").time
     Object.keys(oldWaitlist.val() || {}).forEach(date => { waitlistCleanup[date] = null; });
     if (Object.keys(waitlistCleanup).length) await db.ref("Waitlist").update(waitlistCleanup);
 
+    // חופשות שנגמרו
+    const endedVacations = {};
+    for (const v of RULES.vacations || []) if (v.To < today) endedVacations[v.id] = null;
+    if (Object.keys(endedVacations).length) await db.ref("Vacations").update(endedVacations);
+
     // שיעורים ישנים (חוץ ממה שעוד לא שולם)
     try { await cleanupOldLessons(today); } catch (e) { console.error("cleanupOldLessons", e); }
 
@@ -1762,6 +1787,14 @@ exports.reminderKey = reminderKey;
 exports.dayBeforeKey = dayBeforeKey;
 exports.sameEmail = sameEmail;
 exports.findConflict = findConflict;
+exports.vacationOn = vacationOn;
+exports.toVacationList = toVacationList;
+exports.removeAttachments = removeAttachments;
+exports.deleteNoteFiles = deleteNoteFiles;
+exports.lessonNoteKey = lessonNoteKey;
+exports.minutesUntilLesson = minutesUntilLesson;
+exports.addDays = addDays;
+exports.invalidateRules = () => { rulesLoadedAt = 0; };
 exports.durationText = durationText;
 exports.addDays = addDays;
 exports.dayOfWeek = dayOfWeek;

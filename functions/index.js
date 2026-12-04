@@ -41,6 +41,13 @@ exports.waitlistOnRecurringCancelled = waitlist.waitlistOnRecurringCancelled;
 const payments = require("./payments");
 exports.adminPayments = payments.adminPayments;
 exports.adminEarnings = payments.adminEarnings;
+
+// חופשות של המורה
+const vacations = require("./vacations");
+exports.adminVacations = vacations.adminVacations;
+exports.adminVacationPreview = vacations.adminVacationPreview;
+exports.adminAddVacation = vacations.adminAddVacation;
+exports.adminDeleteVacation = vacations.adminDeleteVacation;
 const accounts = require("./accounts");
 exports.deleteMyAccount = accounts.deleteMyAccount;
 

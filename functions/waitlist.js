@@ -25,6 +25,7 @@ function validateWaitlistDate(date, now, rules) {
     if (daysAhead < 0) throw new HttpsError("failed-precondition", "התאריך הזה כבר עבר.");
     if (daysAhead > rules.maxDaysAhead) throw new HttpsError("failed-precondition", "אי אפשר להירשם לתאריך רחוק כל כך.");
     if (scheduling.dayOfWeek(date) === 6) throw new HttpsError("failed-precondition", "בשבת אין שיעורים.");
+    if (scheduling.vacationOn(date, rules.vacations)) throw new HttpsError("failed-precondition", "אופק בחופשה בתאריך הזה.");
 }
 
 /** בודק שעה ואורך שתלמיד מבקש לחכות להם. זורק HttpsError אם לא תקינים. */
@@ -85,6 +86,7 @@ async function notifyWaitlist(date, start, exceptEmail) {
     const rules = scheduling._internal.RULES;
     const now = scheduling.israelNow();
     if (!date || date < now.date) return 0;
+    if (scheduling.vacationOn(date, rules.vacations)) return 0; // שיעור שבוטל בגלל חופשה - לא "התפנה מקום"
 
     const ref = admin.database().ref(`Waitlist/${date}`);
     const entries = (await ref.once("value")).val() || {};

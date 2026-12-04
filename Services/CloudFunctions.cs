@@ -45,6 +45,20 @@ public static class CloudFunctions
     /// <summary>סיכום הכנסות לשנה: כמה התקבל בכל חודש ומכל תלמיד (כולל חודשים שהשיעורים שלהם נמחקו).</summary>
     public static Task<YearEarnings> AdminEarnings(int year) => Call<YearEarnings>("adminEarnings", new { year });
 
+    // ---- חופשות (מורה) ----
+    public static async Task<List<Vacation>> AdminVacations() =>
+        (await Call<VacationsResult>("adminVacations", new { })).Vacations;
+
+    /// <summary>השיעורים שכבר קבועים בתקופה (לפני ששומרים חופשה).</summary>
+    public static async Task<List<VacationLesson>> AdminVacationPreview(DateTime from, DateTime to) =>
+        (await Call<VacationPreviewResult>("adminVacationPreview", new { from = from.ToString("yyyy-MM-dd"), to = to.ToString("yyyy-MM-dd") })).Lessons;
+
+    /// <returns>כמה שיעורים בוטלו.</returns>
+    public static async Task<int> AdminAddVacation(DateTime from, DateTime to, string note, bool cancelLessons) =>
+        (await Call<AddVacationResult>("adminAddVacation", new { from = from.ToString("yyyy-MM-dd"), to = to.ToString("yyyy-MM-dd"), note, cancelLessons })).Cancelled;
+
+    public static Task AdminDeleteVacation(string id) => Call<JsonNode>("adminDeleteVacation", new { id });
+
     /// <summary>מוחק את החשבון של התלמיד המחובר: הפרופיל, השיעורים העתידיים וההתחברות.</summary>
     public static Task DeleteMyAccount() => Call<JsonNode>("deleteMyAccount", new { });
 

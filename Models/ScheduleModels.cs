@@ -116,6 +116,9 @@ public class ScheduleResult
     /// <summary>תלמיד: השעה והאורך שביקש לכל יום (הרשמות ישנות ליום שלם - לא כאן).</summary>
     public Dictionary<string, WaitTime>? WaitlistTimes { get; set; }
 
+    /// <summary>חופשות של המורה שנוגעות בטווח (בימים האלה היומן סגור).</summary>
+    public List<Vacation>? Vacations { get; set; }
+
     /// <summary>מורה: מי מחכה לכל יום.</summary>
     public Dictionary<string, List<string>>? WaitlistByDate { get; set; }
 }
