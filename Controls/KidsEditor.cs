@@ -1,13 +1,5 @@
 ﻿namespace OfekTutor.Controls;
 
-/// <summary>ילד/ה בחשבון משפחתי (Students/{uid}/Kids/{kidId}).</summary>
-public class KidModel
-{
-    public string FullName { get; set; } = "";
-    public string? Grade { get; set; }
-    public string? Units { get; set; }
-}
-
 /// <summary>
 /// רשימת הילדים בחשבון משפחתי, לעריכה: שם, כיתה ויחידות לכל ילד, וכפתורי הוספה/הסרה.
 /// משמש גם בהרשמה וגם בעמוד הפרופיל.
