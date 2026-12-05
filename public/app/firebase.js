@@ -6,16 +6,18 @@ import {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
     sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, get, set, update, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, get, set, update, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { getStorage, ref as storageRef, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
-const app = initializeApp({
+export const app = initializeApp({
     apiKey: "AIzaSyB_c3dOn0-Vx8r66F12z7bNRYmMiUs41Dg",
     authDomain: "ofeks-app.firebaseapp.com",
     databaseURL: "https://ofeks-app-default-rtdb.europe-west1.firebasedatabase.app",
     projectId: "ofeks-app",
-    storageBucket: "ofeks-app.firebasestorage.app"
+    storageBucket: "ofeks-app.firebasestorage.app",
+    messagingSenderId: "787218808612",
+    appId: "1:787218808612:web:c667ea0fce1228ddfefdb1"
 });
 
 export const auth = getAuth(app);
@@ -55,6 +57,10 @@ export async function loadProfile() {
 
 /** עדכון חלקי (לא מוחק שדות אחרים כמו FcmToken). */
 export const saveProfile = changes => update(ref(db, `Students/${auth.currentUser.uid}`), changes);
+
+/** טוקן התראות של דפדפן (push.js). */
+export const savePushToken = (uid, id, data) => set(ref(db, `Students/${uid}/WebPush/${id}`), data);
+export const removePushToken = (uid, id) => remove(ref(db, `Students/${uid}/WebPush/${id}`));
 
 /** הערה לשיעור: נשמרת ישירות בשיעור (החוקים מאפשרים לתלמיד לעדכן רק את ההערה שלו). */
 export function saveLessonNote(lesson, text) {

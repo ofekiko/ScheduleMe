@@ -119,7 +119,7 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
         const name = student.FullName || lesson.name || "";
         if (await notify.sendPush(studentUid, student, job.title, job.body(name))) {
             sent++;
-        } else if (!student.FcmToken && student.WantsEmails !== false) {
+        } else if (!notify.hasPushTarget(student) && student.WantsEmails !== false) {
             // לתלמיד אין את האפליקציה (למשל אייפון, ואופק קובע לו שיעורים) - התזכורת נשלחת במייל
             await notify.queueEmail({
                 to: student.Email,
@@ -340,6 +340,22 @@ exports.removeRecurringLessonFromCalendar = regional.database.ref('/RecurringLes
 //   firebase functions:secrets:set GMAIL_APP_PASSWORD
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// כל משתמש מחובר יכול להוסיף בקשת מייל למורה, אז יש תקרה לשעה - שאף אחד לא יוכל להציף את תיבת הדואר
+// (או לנצל את מכסת השליחה של ג'ימייל). הרבה מעל מה שקורה בשימוש רגיל.
+const TEACHER_EMAILS_PER_HOUR = 60;
+
+/** סופר מייל למורה בשעה הנוכחית (/EmailRate, רק השרת ניגש). מחזיר false אם עברנו את התקרה. */
+async function teacherEmailAllowed() {
+    const hour = new Date().toISOString().slice(0, 13);
+    let allowed = false;
+    await admin.database().ref("EmailRate").transaction(current => {
+        const count = (current && current[hour]) || 0;
+        allowed = count < TEACHER_EMAILS_PER_HOUR;
+        return { [hour]: count + 1 }; // שעות קודמות נמחקות
+    });
+    return allowed;
+}
+
 exports.sendQueuedEmail = regional
     .runWith({ secrets: ["GMAIL_APP_PASSWORD"] })
     .database.ref('/EmailQueue/{emailId}')
@@ -348,6 +364,10 @@ exports.sendQueuedEmail = regional
         try {
             if (typeof Subject === 'string' && typeof Body === 'string') {
                 const toStudent = typeof To === 'string' && EMAIL_RE.test(To);
+                if (!toStudent && !(await teacherEmailAllowed())) {
+                    console.warn(`Teacher email dropped (over ${TEACHER_EMAILS_PER_HOUR}/hour): ${Subject.slice(0, 80)}`);
+                    return;
+                }
                 const transporter = nodemailer.createTransport({
                     service: 'gmail',
                     auth: { user: TEACHER_EMAIL, pass: process.env.GMAIL_APP_PASSWORD }

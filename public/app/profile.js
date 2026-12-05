@@ -5,6 +5,7 @@ import { api, saveProfile, resetPassword, auth, TEACHER_PHONE } from "./firebase
 import { h, icon, alertBox, confirmBox, sheet, toast, withBusy } from "./ui.js";
 import { state, GRADES, UNITS } from "./state.js";
 import { screen, go, logout } from "./main.js";
+import { pushRow } from "./push.js";
 
 export function renderProfile() {
     const p = state.profile || {};
@@ -107,7 +108,8 @@ export function renderDetails() {
         study, kids.el,
         h("div", { class: "card", style: "margin:4px 0 12px" },
             h("label", { class: "switch-row" }, h("span", {}, "תזכורות והתראות"), notif),
-            h("label", { class: "switch-row" }, h("span", {}, "עדכונים במייל"), emails)),
+            h("label", { class: "switch-row" }, h("span", {}, "עדכונים במייל"), emails),
+            pushRow()),
         err, saveBtn,
         h("button", { class: "btn link", style: "margin-top:8px", onclick: changePassword }, "שינוי סיסמה"),
         h("div", { class: "divider", style: "margin:16px 0" }),

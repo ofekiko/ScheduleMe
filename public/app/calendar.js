@@ -9,6 +9,7 @@ import {
 import { state, kidList, isFamily, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
 import { noteAndFilesSheet, saveLessonFiles } from "./lessons.js";
+import { pushBanner } from "./push.js";
 
 const cal = {
     selected: null,          // "YYYY-MM-DD"
@@ -82,7 +83,7 @@ export function renderCalendar() {
     if (openLesson) cal.selected = openLesson.DateString;
     body = h("div", { class: "cal-body" });
     onSwipe(body, next => { shiftWeek(next ? 1 : -1); slideIn(next); });
-    screen("יומן", body, { tab: "calendar", header: header() });
+    screen("יומן", h("div", {}, pushBanner(), body), { tab: "calendar", header: header() });
     const ready = cal.loadedWeeks.has(weekStart(cal.selected));
     draw();
     const done = ready ? ensureWeek(cal.selected) : reload();

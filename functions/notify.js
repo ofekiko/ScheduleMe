@@ -30,29 +30,62 @@ async function findStudentByEmail(email) {
     return null;
 }
 
+const SITE_URL = "https://schedule-me-tutor.web.app";
+
+/** לאן אפשר לשלוח פוש לתלמיד: האפליקציה (FcmToken) וכל דפדפן שהפעיל התראות (WebPush). */
+function pushTargets(uid, student) {
+    const targets = [];
+    if (student && student.FcmToken) targets.push({ token: student.FcmToken, path: `Students/${uid}/FcmToken` });
+    for (const [id, entry] of Object.entries((student && student.WebPush) || {})) {
+        if (entry && typeof entry.Token === "string") targets.push({ token: entry.Token, path: `Students/${uid}/WebPush/${id}` });
+    }
+    return targets;
+}
+
+/** יש לתלמיד לפחות מכשיר אחד שמקבל פוש (אחרת התזכורת נשלחת במייל). */
+const hasPushTarget = student => pushTargets("", student).length > 0;
+
 /**
- * שולח התראת פוש לתלמיד, אם יש לו טוקן ולא כיבה התראות.
- * טוקן שכבר לא תקף נמחק (הוא יתעדכן בהתחברות הבאה).
- * מחזיר true אם נשלח.
+ * שולח התראת פוש לתלמיד - לאפליקציה ולכל דפדפן שהפעיל התראות - אם לא כיבה התראות.
+ * טוקן שכבר לא תקף נמחק (הוא יתעדכן בכניסה הבאה).
+ * מחזיר true אם נשלח לפחות למכשיר אחד.
  */
 async function sendPush(uid, student, title, body) {
-    if (!student || student.WantsNotifications === false || !student.FcmToken) {
-        console.log(`Push "${title}" to ${student && student.Email} skipped: ${student && student.FcmToken ? "notifications turned off" : "no FCM token"}`);
+    const targets = pushTargets(uid, student);
+    if (!student || student.WantsNotifications === false || targets.length === 0) {
+        console.log(`Push "${title}" to ${student && student.Email} skipped: ${targets.length ? "notifications turned off" : "no push token"}`);
         return false;
     }
     try {
-        await admin.messaging().send({
+        const res = await admin.messaging().sendEachForMulticast({
+            tokens: targets.map(t => t.token),
             notification: { title, body },
             android: { priority: "high", notification: { channelId: "default_channel", sound: "default" } },
-            token: student.FcmToken
+            webpush: {
+                notification: { icon: `${SITE_URL}/app/icons/icon-192.png`, dir: "rtl", lang: "he" },
+                fcmOptions: { link: `${SITE_URL}/#/calendar` }
+            }
         });
-        return true;
+        const dead = {};
+        res.responses.forEach((r, i) => {
+            if (r.success) return;
+            const code = r.error && r.error.code;
+            console.error(`Push "${title}" to ${student.Email} (${targets[i].path.split("/")[2]}) failed:`, code || (r.error && r.error.message));
+            if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token" || code === "messaging/invalid-argument") {
+                dead[targets[i].path] = null;
+            }
+        });
+        if (Object.keys(dead).length) {
+            await admin.database().ref().update(dead);
+            if (dead[`Students/${uid}/FcmToken`] === null) student.FcmToken = null;
+            for (const path of Object.keys(dead)) {
+                const id = path.split("/WebPush/")[1];
+                if (id && student.WebPush) delete student.WebPush[id];
+            }
+        }
+        return res.successCount > 0;
     } catch (e) {
         console.error(`Push "${title}" to ${student.Email} failed:`, e.code || e.message);
-        if (e.code === "messaging/registration-token-not-registered" || e.code === "messaging/invalid-registration-token") {
-            await admin.database().ref(`Students/${uid}/FcmToken`).remove();
-            student.FcmToken = null;
-        }
         return false;
     }
 }
@@ -100,4 +133,4 @@ function studentEmail(name, lines) {
     return [`היי${name ? " " + name : ""},`, "", ...lines, "", "אופק"].join("\n");
 }
 
-module.exports = { HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, queueEmail, notifyStudent, studentEmail, whose };
+module.exports = { HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, hasPushTarget, queueEmail, notifyStudent, studentEmail, whose };

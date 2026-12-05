@@ -14,8 +14,10 @@ service firebase.storage {
     match /StudentFiles/{uid}/{fileName} {
       allow read, delete: if request.auth != null
                           && (request.auth.uid == uid || request.auth.token.email == 'ofekiko89@gmail.com');
+      // בלי קבצים שרצים כשפותחים אותם (דפי אינטרנט, סקריפטים, תוכנות)
       allow create: if request.auth != null && request.auth.uid == uid
-                    && request.resource.size < 15 * 1024 * 1024;
+                    && request.resource.size < 15 * 1024 * 1024
+                    && !request.resource.contentType.matches('(?i)(text/html|application/xhtml|text/xml|application/xml|image/svg|text/javascript|application/javascript|application/x-javascript|application/ecmascript|application/x-msdownload|application/x-msdos-program|application/x-sh|application/x-bat|application/x-msi|application/vnd.microsoft.portable-executable|application/vnd.android.package-archive|application/java-archive).*');
     }
     // Backups/ (גיבוי יומי של המסד) - רק השרת, ולכן לא מופיע כאן: נחסם ע"י הכלל הבא
     match /{allPaths=**} {

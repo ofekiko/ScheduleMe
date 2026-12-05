@@ -11,7 +11,42 @@
       "$uid": {
         // כל תלמיד קורא וכותב רק את הרשומה של עצמו
         ".read": "auth != null && auth.uid == $uid",
-        ".write": "auth != null && (auth.uid == $uid || auth.token.email == 'ofekiko89@gmail.com')"
+        ".write": "auth != null && (auth.uid == $uid || auth.token.email == 'ofekiko89@gmail.com')",
+        // האימייל בפרופיל חייב להיות האימייל של החשבון: אחרת תלמיד יכול "להתחזות" לתלמיד אחר
+        // (השרת מוצא תלמיד לפי אימייל - התראות, פרטים אצל המורה)
+        ".validate": "newData.child('Email').isString() && (newData.child('Email').val() == auth.token.email || auth.token.email == 'ofekiko89@gmail.com')",
+        // רק השדות שהאפליקציה והאתר כותבים, עם מגבלת אורך (שלא ימלאו את המסד בזבל)
+        "FullName": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "Email": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "Phone": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "Address": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "Grade": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "Units": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "RegistrationDate": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "WantsNotifications": { ".validate": "newData.isBoolean()" },
+        "WantsEmails": { ".validate": "newData.isBoolean()" },
+        "IsParent": { ".validate": "newData.isBoolean()" },
+        "FcmToken": { ".validate": "newData.isString() && newData.val().length <= 4096" },
+        "Kids": {
+          "$kidId": {
+            ".validate": "$kidId.length <= 64",
+            "FullName": { ".validate": "newData.isString() && newData.val().length <= 100" },
+            "Grade": { ".validate": "newData.isString() && newData.val().length <= 30" },
+            "Units": { ".validate": "newData.isString() && newData.val().length <= 30" },
+            "$other": { ".validate": false }
+          }
+        },
+        // התראות בדפדפן (push.js): טוקן לכל דפדפן
+        "WebPush": {
+          "$tokenId": {
+            ".validate": "$tokenId.length <= 64 && newData.hasChildren(['Token', 'At'])",
+            "Token": { ".validate": "newData.isString() && newData.val().length <= 4096" },
+            "At": { ".validate": "newData.isNumber()" },
+            "Device": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
       }
     },
 

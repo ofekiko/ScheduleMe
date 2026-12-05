@@ -8,6 +8,7 @@ import { state, GRADES, UNITS } from "./state.js";
 import { renderCalendar } from "./calendar.js";
 import { renderLessons, renderNotes } from "./lessons.js";
 import { renderProfile, renderDetails, kidsEditor } from "./profile.js";
+import { refreshPush, forgetPush } from "./push.js";
 
 const root = document.getElementById("app");
 
@@ -215,11 +216,13 @@ async function startSession() {
         return;
     }
     state.user = u;
+    refreshPush(); // ברקע
     if (["login", "register", ""].includes(currentRoute())) go("calendar");
     else route();
 }
 
 export async function logout() {
+    await forgetPush(); // לפני היציאה - צריך את ההרשאה למחוק את הטוקן
     await signOut(auth);
     state.user = null; state.profile = null;
     go("login");
