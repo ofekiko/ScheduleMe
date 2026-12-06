@@ -54,9 +54,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         GenerateDaysBar();
         CalendarSwipe.Attach(this, CalendarHeader, SlotsScroll, Popups, MoveDays);
         // ☰ ותפריט הצד, כמו בשאר המסכים של התלמיד
-        var bar = StudentMenu.TopBar(this, "יומן", Popups);
-        bar.Margin = new Thickness(-16, -14, -16, 0);
-        CalendarHeader.Children.Insert(0, bar);
+        TopRow.Add(StudentMenu.Burger(this, Popups), 0, 0);
     }
 
     protected override async void OnAppearing()
@@ -195,8 +193,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private void UpdateWeekDisplay()
     {
         CurrentMonthLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
-        // כשכבר נמצאים על היום - הכפתור "חזרה להיום" מעומעם
-        TodayChip.Opacity = _currentSelectedDate.Date == IsraelTime.Today ? 0.5 : 1;
+        // "היום" מופיע רק בשבוע אחר (בשבוע הנוכחי היום כבר מסומן בסרגל)
+        TodayChip.IsVisible = WeekStart(_currentSelectedDate) != WeekStart(IsraelTime.Today);
     }
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה, שבת = מעומעם.</summary>

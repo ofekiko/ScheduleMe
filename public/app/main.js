@@ -29,16 +29,17 @@ const currentRoute = () => (location.hash.replace(/^#\/?/, "").split("?")[0]) ||
  * מסך עם סרגל עליון (☰ או חזרה, כותרת באמצע) וסרגל טאבים למטה.
  * header - סרגל נוסף מתחת לעליון (ביומן: החודש והימים).
  */
-export function screen(title, content, { back = null, tab = null, header = null } = {}) {
+/** title: טקסט, או אלמנט (ביומן - כפתור החודש). end: מה שבצד השמאלי של הסרגל (ביומן - "היום"). */
+export function screen(title, content, { back = null, tab = null, header = null, end = null } = {}) {
     const bar = h("header", { class: "topbar" },
         back ? h("button", { class: "back", "aria-label": "חזרה", onclick: back }, icon("arrow_forward")) : (state.user ? menuButton() : h("span")),
-        h("h1", {}, title),
-        h("span"));
+        typeof title === "string" ? h("h1", {}, title) : title,
+        end || h("span"));
     const top = header ? h("div", { class: "top-stack" }, bar, header) : bar;
     const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
         TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => go(t.route) }, icon(t.icon), t.title))));
     root.replaceChildren(top, h("main", {}, content), tabs);
-    document.title = `${title} · ScheduleMe`;
+    document.title = `${typeof title === "string" ? title : tab === "calendar" ? "יומן" : "ScheduleMe"} · ScheduleMe`;
     window.scrollTo(0, 0);
 }
 

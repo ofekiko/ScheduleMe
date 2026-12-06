@@ -94,6 +94,16 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     private void UpdateWeekDisplay()
     {
         CurrentMonthLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
+        // "היום" מופיע רק בשבוע אחר (בשבוע הנוכחי היום כבר מסומן בסרגל)
+        TodayChip.IsVisible = WeekStart(_currentSelectedDate) != WeekStart(IsraelTime.Today);
+    }
+
+    private async void OnTodayTapped(object? sender, TappedEventArgs e)
+    {
+        _currentSelectedDate = IsraelTime.Today;
+        UpdateWeekDisplay();
+        GenerateDaysBar();
+        await EnsureWeekLoaded(_currentSelectedDate);
     }
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה.</summary>

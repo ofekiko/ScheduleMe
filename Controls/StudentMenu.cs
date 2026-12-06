@@ -15,6 +15,20 @@ public static class StudentMenu
     /// <summary>הסרגל העליון: ☰ (עם נקודה אדומה כשיש הודעה חדשה) והכותרת.</summary>
     public static View TopBar(ContentPage page, string title, PopupHost popups)
     {
+        var bar = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(44)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(44)) },
+            Padding = new Thickness(8, 4),
+            BackgroundColor = Theme.Surface
+        };
+        bar.Add(Burger(page, popups), 0, 0);
+        bar.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        return new VerticalStackLayout { Spacing = 0, Children = { bar, new BoxView { HeightRequest = 1, Color = Theme.Line } } };
+    }
+
+    /// <summary>כפתור ☰ לבד (ביומן הוא יושב בשורה של החודש).</summary>
+    public static View Burger(ContentPage page, PopupHost popups)
+    {
         var dot = new Border
         {
             WidthRequest = 10, HeightRequest = 10, StrokeThickness = 0, BackgroundColor = Theme.Danger,
@@ -30,16 +44,8 @@ public static class StudentMenu
         burger.OnTap(() => Open(page, popups));
         void Sync() => dot.IsVisible = MessagesState.Unread > 0;
         MessagesState.Changed += Sync;
-
-        var bar = new Grid
-        {
-            ColumnDefinitions = { new ColumnDefinition(new GridLength(44)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(44)) },
-            Padding = new Thickness(8, 4),
-            BackgroundColor = Theme.Surface
-        };
-        bar.Add(burger, 0, 0);
-        bar.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
-        return new VerticalStackLayout { Spacing = 0, Children = { bar, new BoxView { HeightRequest = 1, Color = Theme.Line } } };
+        burger.HorizontalOptions = LayoutOptions.Start;
+        return burger;
     }
 
     /// <summary>פותח את תפריט הצד מעל הדף (צריך שה-Content של הדף יהיה Grid).</summary>

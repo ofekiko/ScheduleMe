@@ -84,7 +84,8 @@ export function renderCalendar() {
     if (openLesson) cal.selected = openLesson.DateString;
     body = h("div", { class: "cal-body" });
     onSwipe(body, next => { shiftWeek(next ? 1 : -1); slideIn(next); });
-    screen("יומן", h("div", {}, pushBanner(), body), { tab: "calendar", header: header() });
+    const head = header();
+    screen(monthBtn, h("div", {}, pushBanner(), body), { tab: "calendar", header: head, end: todayBtn });
     const ready = cal.loadedWeeks.has(weekStart(cal.selected));
     draw();
     const done = ready ? ensureWeek(cal.selected) : reload();
@@ -95,8 +96,11 @@ export function renderCalendar() {
     if (ready) reload(); // מרעננים ברקע (שינויים מאז הטעינה האחרונה)
 }
 
-let headEl;
+let headEl, monthBtn, todayBtn;
 function header() {
+    // שורה עליונה (בסרגל של ☰): החודש ⌄ פותח בחירת יום, ו"היום" רק כשנמצאים בשבוע אחר
+    monthBtn = h("button", { class: "cal-month", "aria-label": "בחירת יום", onclick: pickDate });
+    todayBtn = h("button", { class: "cal-chip today", onclick: () => goTo(israelNow().date) }, "היום");
     headEl = h("header", { class: "cal-head" });
     onSwipe(headEl, next => shiftWeek(next ? 7 : -7));
     drawHeader();
@@ -142,18 +146,13 @@ function drawHeader() {
             h("span", { class: "dd" }, Number(d.slice(8))),
             hasMine ? h("span", { class: "dot" }) : null));
     }
-    // באמצע: החודש וכפתור לוח שנה; בצדדים חיצים (בעברית "קודם" מימין).
-    // מתחת: מימין "חזרה להיום". (רשימת ההמתנה - מתחת לשעות)
-    headEl.replaceChildren(
-        h("div", { class: "cal-top" },
-            h("button", { class: "round-btn", "aria-label": "שבוע קודם", onclick: () => shiftWeek(-7) }, icon("chevron_right")),
-            h("div", { class: "cal-month" },
-                h("h1", {}, monthText(s)),
-                h("button", { class: "cal-pick", "aria-label": "בחירת יום", onclick: pickDate }, icon("calendar_month"))),
-            h("button", { class: "round-btn", "aria-label": "שבוע הבא", onclick: () => shiftWeek(7) }, icon("chevron_left"))),
-        h("div", { class: "cal-actions" },
-            h("button", { class: `cal-chip today${s === today ? " dim" : ""}`, onclick: () => { if (s !== today) goTo(today); } }, icon("today"), "חזרה להיום")),
-        days);
+    monthBtn.replaceChildren(h("h1", {}, monthText(s)), icon("expand_more"));
+    todayBtn.style.visibility = weekStart(s) === weekStart(today) ? "hidden" : "";
+    // סרגל הימים, ובקצוות חיצים לשבוע קודם/הבא (בעברית "קודם" מימין)
+    headEl.replaceChildren(h("div", { class: "cal-week" },
+        h("button", { class: "week-arrow", "aria-label": "שבוע קודם", onclick: () => shiftWeek(-7) }, icon("chevron_right")),
+        days,
+        h("button", { class: "week-arrow", "aria-label": "שבוע הבא", onclick: () => shiftWeek(7) }, icon("chevron_left"))));
 }
 
 /** לוח שנה של חודש: היום במסגרת, ימים שעברו ושבתות באפור. בחירה ביום סוגרת את החלון וקופצת אליו. */

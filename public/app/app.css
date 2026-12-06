@@ -56,11 +56,14 @@ main { flex: 1; padding: 14px 16px calc(96px + env(safe-area-inset-bottom)); }
 
 /* ---------------- יומן ---------------- */
 .cal-head { background: var(--surface); border-bottom: 1px solid var(--line); padding: calc(env(safe-area-inset-top) + 14px) 16px 10px; position: sticky; top: 0; z-index: 5; }
-.cal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.cal-month { display: flex; align-items: center; gap: 8px; }
-.cal-month h1 { margin: 0; font-size: 22px; font-weight: 700; }
-.cal-pick { width: 38px; height: 38px; border-radius: 12px; background: var(--primary-soft); color: var(--primary-dark); display: flex; align-items: center; justify-content: center; }
-.cal-actions { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.cal-month { display: flex; align-items: center; justify-content: center; gap: 2px; justify-self: center; padding: 4px 8px; border-radius: 12px; }
+.cal-month h1 { margin: 0; font-size: 19px; font-weight: 700; }
+.cal-month .icon { font-size: 24px; color: var(--primary-dark); }
+.topbar:has(.cal-month) { grid-template-columns: 64px 1fr 64px; }
+.topbar .cal-chip.today { justify-self: end; }
+.cal-week { display: grid; grid-template-columns: 28px 1fr 28px; align-items: center; gap: 2px; }
+.week-arrow { height: 44px; display: flex; align-items: center; justify-content: center; color: var(--primary-dark); }
+.week-arrow .icon { font-size: 26px; }
 .cal-chip { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 16px; }
 .cal-chip .icon { font-size: 18px; }
 .cal-chip.today { background: var(--primary-soft); color: var(--primary-dark); }
@@ -236,7 +239,7 @@ html, body { overflow-x: clip; }
 /* ---------------- תפריט צד (☰) ---------------- */
 .top-stack { position: sticky; top: 0; z-index: 5; }
 .top-stack .topbar, .top-stack .cal-head { position: static; }
-.top-stack .cal-head { padding-top: 10px; }
+.top-stack .cal-head { padding: 10px 8px; }
 .menu-btn { position: relative; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
 .menu-btn .icon { font-size: 26px; }
 .menu-dot { position: absolute; top: 8px; inset-inline-end: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); }
