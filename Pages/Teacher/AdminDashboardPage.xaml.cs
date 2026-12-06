@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -256,66 +256,55 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                 Theme.WarningSoft, Theme.Warning));
         }
 
+        // שורת סיכום: התאריך, כמה שיעורים וכמה שעות
+        var realLessons = todaysLessons.Where(l => !l.IsBlock).ToList();
+        double hours = realLessons.Sum(l => l.DurationMinutes) / 60.0;
+        var summary = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) }, Margin = new Thickness(4, 6, 4, 8) };
+        summary.Add(new Label { Text = _currentSelectedDate.ToString("dddd, d/M", Hebrew), FontSize = Theme.FontSmall, TextColor = Theme.TextMuted }, 0, 0);
+        summary.Add(new Label
+        {
+            Text = realLessons.Count == 0 ? "אין שיעורים" : $"{(realLessons.Count == 1 ? "שיעור אחד" : $"{realLessons.Count} שיעורים")} · {hours:0.#} שעות",
+            FontSize = Theme.FontSmall, TextColor = Theme.TextMuted
+        }, 1, 0);
+        TimeSlotsLayout.Children.Add(summary);
+
+        // כל היום ברשימה אחת: שורה לכל שיעור / חסימה / שעה פנויה, עם קו דק ביניהן
+        var list = new VerticalStackLayout { Spacing = 0 };
+        bool isToday = _currentSelectedDate.Date == IsraelTime.Today;
+        var now = IsraelTime.Now.TimeOfDay;
+        bool nowDrawn = !isToday || now < startTime;
+
         while (startTime <= endTime)
         {
             string currentSlotTimeStr = startTime.ToString(@"hh\:mm");
             var currentLesson = todaysLessons.FirstOrDefault(l => l.StartTimeString == currentSlotTimeStr);
 
-            var slotGrid = new Grid
+            // קו אדום של "עכשיו" לפני השורה הראשונה שמתחילה אחרי השעה הנוכחית
+            if (!nowDrawn && startTime > now)
             {
-                ColumnDefinitions = { new ColumnDefinition(new GridLength(56)), new ColumnDefinition(GridLength.Star) },
-                Margin = new Thickness(0, 0, 0, 6)
-            };
-            slotGrid.Add(new Label { Text = currentSlotTimeStr, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Start, Margin = new Thickness(0, 10, 0, 0) }, 0, 0);
+                list.Children.Add(NowLine());
+                nowDrawn = true;
+            }
+            else if (list.Children.Count > 0)
+            {
+                list.Children.Add(new BoxView { HeightRequest = 1, Color = RowLine });
+            }
 
-            View slot;
+            View row;
             if (currentLesson != null)
             {
-                if (currentLesson.IsBlock)
-                {
-                    string title = currentLesson.Kind == "recurringBlock" ? "חסימה קבועה" : "זמן חסום";
-                    slot = Theme.LessonCard(title, $"עד {currentLesson.EndTime}",
-                        currentLesson.Kind == "recurringBlock" ? new[] { Theme.Meta("repeat", "כל שבוע", Theme.Block) } : Array.Empty<View>(),
-                        Theme.Block, Theme.BlockSoft, Theme.Block);
-                }
-                else
-                {
-                    var meta = new List<View> { Theme.Meta("schedule", $"{currentLesson.DurationMinutes} דקות", Theme.CardMeta) };
-                    if (currentLesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
-                    if (currentLesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
-                    if (currentLesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", currentLesson.FileCount.ToString(), Theme.CardMeta));
-                    slot = Theme.LessonCard($"{currentLesson.StudentName} · {currentLesson.Subject}", currentLesson.StartTimeString, meta);
-                }
-                // גובה לפי משך הזמן (שיעור כפול = כרטיס גבוה יותר)
-                slot.MinimumHeightRequest = currentLesson.DurationMinutes > 60 ? currentLesson.DurationMinutes / 60.0 * 64 : 64;
+                row = currentLesson.IsBlock ? BlockRow(currentLesson) : LessonRow(currentLesson);
                 var lessonForTap = currentLesson;
-                slot.OnTap(() => OnLessonTapped(lessonForTap));
+                row.OnTap(() => OnLessonTapped(lessonForTap));
                 startTime = startTime.Add(TimeSpan.FromMinutes(currentLesson.TotalBlockedMinutes));
             }
             else
             {
                 bool isCurrentPlace = currentSlotTimeStr == movingFrom;
                 bool moveTarget = _moving != null && !isCurrentPlace;
-                var label = new Label
-                {
-                    Text = isCurrentPlace ? "כאן השיעור עכשיו" : moveTarget ? "העבר לכאן" : "+",
-                    FontSize = moveTarget || isCurrentPlace ? Theme.FontSmall : 18,
-                    TextColor = moveTarget ? Theme.ButtonText : Theme.TextFaint,
-                    VerticalOptions = LayoutOptions.Center
-                };
-                slot = new Border
-                {
-                    BackgroundColor = moveTarget ? Theme.ButtonBg : Theme.Surface,
-                    Stroke = moveTarget ? Theme.ButtonBg : Theme.Line,
-                    StrokeThickness = 1,
-                    StrokeDashArray = moveTarget ? null : new DoubleCollection { 4, 3 },
-                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-                    Padding = new Thickness(14, 0),
-                    HeightRequest = 40,
-                    Content = label
-                };
+                row = FreeRow(currentSlotTimeStr, isCurrentPlace ? "כאן השיעור עכשיו" : moveTarget ? "העבר לכאן" : "פנוי", moveTarget);
                 string capturedTimeStr = currentSlotTimeStr;
-                slot.OnTap(() =>
+                row.OnTap(() =>
                 {
                     if (isCurrentPlace) return;
                     if (_moving != null) OnMoveTargetTapped(capturedTimeStr);
@@ -323,10 +312,106 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                 });
                 startTime = NextFreeSlot(startTime, todaysLessons);
             }
-
-            slotGrid.Add(slot, 1, 0);
-            TimeSlotsLayout.Children.Add(slotGrid);
+            list.Children.Add(row);
         }
+
+        TimeSlotsLayout.Children.Add(new Border
+        {
+            BackgroundColor = Theme.Surface,
+            Stroke = Theme.Line,
+            StrokeThickness = 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+            Content = list
+        });
+    }
+
+    // ---------------- שורות היומן ----------------
+
+    private static readonly Color RowLine = Color.FromArgb("#EFEFEA");
+    private static readonly Color LessonBg = Color.FromArgb("#F5F8FF");
+    private static readonly Color OnlineStripe = Color.FromArgb("#0F766E");
+
+    private static Grid RowGrid(Color? background = null, double vertical = 10) => new()
+    {
+        ColumnDefinitions = { new(new GridLength(46)), new(GridLength.Star), new(new GridLength(28)) },
+        ColumnSpacing = 10,
+        Padding = new Thickness(12, vertical),
+        BackgroundColor = background ?? Colors.Transparent
+    };
+
+    private static Label TimeLabel(string text, Color color) =>
+        new() { Text = text, FontSize = Theme.FontCaption, TextColor = color, VerticalOptions = LayoutOptions.Start };
+
+    /// <summary>שעה פנויה: "פנוי" באפור ו-+ בכחול (במצב העברה: "העבר לכאן").</summary>
+    private static View FreeRow(string time, string text, bool moveTarget)
+    {
+        var row = RowGrid(moveTarget ? Theme.ButtonBg : null, 11);
+        Color fg = moveTarget ? Theme.ButtonText : Theme.TextFaint;
+        row.Add(TimeLabel(time, fg).Also(l => l.VerticalOptions = LayoutOptions.Center), 0, 0);
+        row.Add(new Label { Text = text, FontSize = Theme.FontSmall, TextColor = fg, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        if (text != "כאן השיעור עכשיו") row.Add(Theme.Icon(moveTarget ? "south_west" : "add", Theme.Primary, 20), 2, 0);
+        return row;
+    }
+
+    /// <summary>שיעור: שעת התחלה וסיום, פס צבע (כחול פרונטלי, ירוק אונליין), השם ומתחתיו המקצוע והפרטים.</summary>
+    private static View LessonRow(ScheduleEntry l)
+    {
+        var start = TimeSpan.Parse(l.StartTimeString);
+        var row = RowGrid(LessonBg, 11);
+        row.MinimumHeightRequest = Math.Max(58, l.DurationMinutes / 60.0 * 58);
+
+        row.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            Children = { TimeLabel(l.StartTimeString, Theme.Text), TimeLabel(start.Add(TimeSpan.FromMinutes(l.DurationMinutes)).ToString(@"hh\:mm"), Theme.TextFaint) }
+        }, 0, 0);
+
+        var details = new List<string>();
+        if (!string.IsNullOrWhiteSpace(l.Subject)) details.Add(l.Subject!);
+        details.Add(l.IsOnline ? "אונליין" : "פרונטלי");
+        if (l.IsRecurring) details.Add("קבוע");
+        if (l.FileCount > 0) details.Add(l.FileCount == 1 ? "קובץ מצורף" : $"{l.FileCount} קבצים");
+
+        var content = new Grid { ColumnDefinitions = { new(new GridLength(3)), new(GridLength.Star) }, ColumnSpacing = 10 };
+        content.Add(new BoxView { Color = l.IsOnline ? OnlineStripe : Theme.Primary, CornerRadius = 2 }, 0, 0);
+        content.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                new Label { Text = string.IsNullOrWhiteSpace(l.StudentName) ? "תלמיד/ה" : l.StudentName, FontSize = 15, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation },
+                new Label { Text = string.Join(" · ", details), FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, LineBreakMode = LineBreakMode.WordWrap }
+            }
+        }, 1, 0);
+        row.Add(content, 1, 0);
+        row.Add(Theme.Icon(l.IsOnline ? "videocam" : "chevron_left", l.IsOnline ? OnlineStripe : Theme.TextFaint, 20), 2, 0);
+        return row;
+    }
+
+    /// <summary>זמן חסום: אפור עם מנעול.</summary>
+    private static View BlockRow(ScheduleEntry l)
+    {
+        var row = RowGrid(Theme.TakenBg, 11);
+        row.Add(TimeLabel(l.StartTimeString, Theme.TextMuted).Also(x => x.VerticalOptions = LayoutOptions.Center), 0, 0);
+        string text = (l.Kind == "recurringBlock" ? "חסימה קבועה" : "חסום") + (string.IsNullOrEmpty(l.EndTime) ? "" : $" עד {l.EndTime}");
+        row.Add(new Label { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        row.Add(Theme.Icon(l.Kind == "recurringBlock" ? "repeat" : "lock", Theme.TextFaint, 18), 2, 0);
+        return row;
+    }
+
+    /// <summary>הקו האדום של "עכשיו" (רק ביום הנוכחי).</summary>
+    private static View NowLine()
+    {
+        var g = new Grid { HeightRequest = 9, InputTransparent = true };
+        g.Add(new BoxView { HeightRequest = 2, Color = Theme.Danger, VerticalOptions = LayoutOptions.Center });
+        g.Add(new Border
+        {
+            WidthRequest = 9, HeightRequest = 9, StrokeThickness = 0, BackgroundColor = Theme.Danger,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+            HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center, Margin = new Thickness(52, 0, 0, 0)
+        });
+        return g;
     }
 
     // ==========================================
