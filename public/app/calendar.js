@@ -9,7 +9,6 @@ import {
 import { state, kidList, isFamily, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
 import { noteAndFilesSheet, saveLessonFiles } from "./lessons.js";
-import { pushBanner } from "./push.js";
 import { addToCalendar } from "./calexport.js";
 import { detailRows, detailTitle } from "./details.js";
 
@@ -86,7 +85,7 @@ export function renderCalendar() {
     body = h("div", { class: "cal-body" });
     onSwipe(body, next => { shiftWeek(next ? 1 : -1); slideIn(next); });
     const head = header();
-    screen(monthBtn, h("div", {}, pushBanner(), body), { tab: "calendar", header: head, end: todayBtn });
+    screen(monthBtn, body, { tab: "calendar", header: head, end: todayBtn });
     const ready = cal.loadedWeeks.has(weekStart(cal.selected));
     draw();
     const done = ready ? ensureWeek(cal.selected) : reload();
