@@ -38,14 +38,39 @@ export const resetPassword = email => sendPasswordResetEmail(auth, email.trim())
 
 /** יוצר משתמש ושומר את הפרופיל ב-/Students/{uid} - אותם שדות כמו בהרשמה באפליקציה. */
 export async function register(email, password, profile) {
-    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    email = email.trim();
+    let user, created = false;
+    try {
+        user = (await createUserWithEmailAndPassword(auth, email, password)).user;
+        created = true;
+    } catch (e) {
+        // הרשמה קודמת שנעצרה באמצע (נוצר חשבון אבל הפרטים לא נשמרו): עם אותה סיסמה - משלימים אותה
+        if (!/email-already/i.test(e.code || "")) throw e;
+        try { user = (await signInWithEmailAndPassword(auth, email, password)).user; } catch { throw e; }
+        if ((await get(ref(db, `Students/${user.uid}`)).catch(() => null))?.exists()) { await signOut(auth); throw e; }
+    }
     const data = {
         ...profile,
-        Email: email.trim().toLowerCase(),
+        Email: (user.email || email).toLowerCase(),
         RegistrationDate: new Date().toISOString().replace("T", " ").slice(0, 19)
     };
-    await set(ref(db, `Students/${cred.user.uid}`), data);
-    return cred.user;
+    // מיד אחרי יצירת החשבון החיבור למסד עוד יכול להיות בלי ההרשאה החדשה - מנסים שוב אחרי רגע
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+            await user.getIdToken(attempt > 0);
+            await set(ref(db, `Students/${user.uid}`), data);
+            return user;
+        } catch (e) {
+            lastError = e;
+            await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+        }
+    }
+    logClientError("web.register", `${lastError?.code || ""} ${lastError?.message || lastError} | ${navigator.userAgent}`);
+    // לא משאירים חשבון בלי פרטים: אחרת בניסיון הבא "כבר יש חשבון עם האימייל הזה"
+    if (created) await user.delete().catch(() => signOut(auth));
+    else await signOut(auth);
+    throw lastError;
 }
 
 export async function loadProfile() {

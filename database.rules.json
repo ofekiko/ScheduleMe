@@ -14,7 +14,7 @@
         ".write": "auth != null && (auth.uid == $uid || auth.token.email == 'ofekiko89@gmail.com')",
         // האימייל בפרופיל חייב להיות האימייל של החשבון: אחרת תלמיד יכול "להתחזות" לתלמיד אחר
         // (השרת מוצא תלמיד לפי אימייל - התראות, פרטים אצל המורה)
-        ".validate": "newData.child('Email').isString() && (newData.child('Email').val() == auth.token.email || auth.token.email == 'ofekiko89@gmail.com')",
+        ".validate": "newData.child('Email').isString() && (newData.child('Email').val() == auth.token.email.toLowerCase() || auth.token.email == 'ofekiko89@gmail.com')",
         // רק השדות שהאפליקציה והאתר כותבים, עם מגבלת אורך (שלא ימלאו את המסד בזבל)
         "FullName": { ".validate": "newData.isString() && newData.val().length <= 100" },
         "Email": { ".validate": "newData.isString() && newData.val().length <= 200" },
