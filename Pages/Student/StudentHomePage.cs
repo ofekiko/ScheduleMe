@@ -228,16 +228,12 @@ public class StudentHomePage : ContentPage
             Spacing = 6,
             Children =
             {
-                Theme.Meta("assignment", $"שיעורי בית · {NoteWhen(n)}", Theme.Warning),
-                new Label { Text = n.Homework, FontSize = Theme.FontBody, TextColor = Theme.Warning, LineBreakMode = LineBreakMode.WordWrap }
+                Theme.Meta("assignment", $"שיעורי בית · {NoteWhen(n)}", Theme.Slate),
+                new Label { Text = n.Homework, FontSize = Theme.FontBody, TextColor = Theme.Text, LineBreakMode = LineBreakMode.WordWrap }
             }
         };
-        return new Border
-        {
-            BackgroundColor = Theme.WarningSoft, StrokeThickness = 0, Padding = new Thickness(16, 12),
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = Theme.Radius },
-            Content = stack
-        };
+        // כרטיס רגיל, כמו שאר הכרטיסים (לא צהוב)
+        return Theme.Card(stack, new Thickness(16, 12));
     }
 
     private View SummaryCard(LessonNote n)

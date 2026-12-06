@@ -48,7 +48,8 @@ public static class LessonDetailsView
     {
         var row = new Grid
         {
-            ColumnDefinitions = { new ColumnDefinition(new GridLength(28)), new ColumnDefinition(new GridLength(70)), new ColumnDefinition(GridLength.Star) },
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(24)), new ColumnDefinition(new GridLength(70)), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 12, // רווח בין האייקון למילה
             Padding = new Thickness(0, 11)
         };
         row.Add(Theme.Icon(icon, Theme.Slate, 20), 0, 0);

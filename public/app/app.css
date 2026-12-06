@@ -147,7 +147,7 @@ textarea.field-input { resize: vertical; }
 .center { text-align: center; }
 .box { border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
 .box.note { background: var(--primary-soft); color: var(--primary-text); }
-.box.hw { background: var(--warning-soft); color: var(--warning); }
+.box.hw { background: var(--surface); border: 1px solid var(--line); color: var(--text); }
 .box.mine { background: var(--surface); border: 1px solid var(--line); }
 .box .meta { color: inherit; margin-bottom: 4px; }
 .pre { white-space: pre-wrap; }
@@ -293,7 +293,7 @@ html, body { overflow-x: clip; }
 .msg.teacher { background: var(--primary-soft); border-color: var(--chip-border); color: var(--primary-text); }
 .msg.teacher .icon, .msg.teacher .msg-body { color: var(--primary-text); }
 .detail-list { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; margin-bottom: 12px; text-align: start; }
-.detail-row { display: grid; grid-template-columns: 28px 64px 1fr; align-items: center; padding: 11px 0; }
+.detail-row { display: grid; grid-template-columns: 22px 70px 1fr; column-gap: 12px; align-items: center; padding: 11px 0; }
 .detail-row + .detail-row { border-top: 1px solid var(--line); }
 .detail-row .icon { font-size: 20px; color: var(--muted); }
 .detail-label { font-size: 13px; color: var(--muted); }
@@ -311,3 +311,4 @@ html, body { overflow-x: clip; }
 
 /* בלי הדגשה בכלל (גם בכותרות ובתגיות שהדפדפן מדגיש מעצמו) */
 h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400; }
+.home-hw .meta, .box.hw .meta { color: var(--muted); }

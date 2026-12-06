@@ -109,8 +109,10 @@ public class LessonNotesPage : ContentPage
         {
             stack.Children.Add(new Border
             {
-                BackgroundColor = Theme.WarningSoft,
-                StrokeThickness = 0,
+                // מסגרת רגילה (לא צהובה), כמו שאר הריבועים
+                BackgroundColor = Theme.Surface,
+                Stroke = Theme.Line,
+                StrokeThickness = 1,
                 Padding = new Thickness(12, 10),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                 Content = new VerticalStackLayout
@@ -118,8 +120,8 @@ public class LessonNotesPage : ContentPage
                     Spacing = 4,
                     Children =
                     {
-                        Theme.Meta("assignment", "שיעורי בית", Theme.Warning),
-                        new Label { Text = note.Homework, FontSize = Theme.FontBody, TextColor = Theme.Warning, LineBreakMode = LineBreakMode.WordWrap }
+                        Theme.Meta("assignment", "שיעורי בית", Theme.Slate),
+                        new Label { Text = note.Homework, FontSize = Theme.FontBody, TextColor = Theme.Text, LineBreakMode = LineBreakMode.WordWrap }
                     }
                 }
             });

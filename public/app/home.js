@@ -66,7 +66,7 @@ export async function renderHome() {
     }
     const list = notes.status === "fulfilled" ? notes.value : [];
     const hw = list.find(n => n.Homework && n.Homework.trim());
-    if (hw) parts.push(h("div", { class: "box hw home-box" }, h("div", { class: "meta" }, icon("assignment"), `שיעורי בית · ${noteWhen(hw)}`), h("div", { class: "pre" }, hw.Homework)));
+    if (hw) parts.push(h("div", { class: "card home-hw" }, h("div", { class: "meta" }, icon("assignment"), `שיעורי בית · ${noteWhen(hw)}`), h("div", { class: "pre" }, hw.Homework)));
     const sum = list.find(n => n.Summary && n.Summary.trim());
     if (sum) parts.push(h("button", { class: "card summary-card", onclick: () => go("notes") },
         h("div", { class: "meta" }, icon("menu_book"), `סיכום השיעור האחרון · ${noteWhen(sum)}`),
