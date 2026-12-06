@@ -59,7 +59,7 @@ async function logInbox(uid, title, body) {
  * טוקן שכבר לא תקף נמחק (הוא יתעדכן בכניסה הבאה).
  * מחזיר true אם נשלח לפחות למכשיר אחד.
  */
-async function sendPush(uid, student, title, body, { log = true, link = "/#/calendar" } = {}) {
+async function sendPush(uid, student, title, body, { log = true, link = "/#/calendar?from=push" } = {}) {
     if (log) await logInbox(uid, title, body);
     const targets = pushTargets(uid, student);
     if (!student || student.WantsNotifications === false || targets.length === 0) {

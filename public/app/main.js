@@ -11,7 +11,7 @@ import { renderLessons, renderNotes } from "./lessons.js";
 import { renderDetails, kidsEditor } from "./profile.js";
 import { renderHome } from "./home.js";
 import { renderMessages, menuButton } from "./menu.js";
-import { refreshPush, forgetPush } from "./push.js";
+import { refreshPush } from "./push.js";
 
 const root = document.getElementById("app");
 
@@ -201,6 +201,12 @@ function renderRegister() {
 
 // ---------------- התחלה ----------------
 
+// אפליקציה מותקנת (מסך הבית) שנפתחה מחדש אחרי שנסגרה: נפתחת על "בית", גם אם היא שמורה עם הכתובת הישנה (/#/calendar).
+// לחיצה על התראה פותחת את היומן כרגיל (בקישור יש from=push), וגם רענון של הדף נשאר במקום.
+let launchedFresh = (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) &&
+    (performance.getEntriesByType("navigation")[0]?.type ?? "navigate") === "navigate" &&
+    !location.hash.includes("from=push");
+
 /** אחרי התחברות: טוענים את הפרופיל, ומוודאים שזה חשבון תלמיד. */
 async function startSession() {
     root.replaceChildren(spinner());
@@ -228,12 +234,14 @@ async function startSession() {
     }
     state.user = u;
     refreshPush(); // ברקע
-    if (["login", "register", ""].includes(currentRoute())) go("home");
+    const openHome = launchedFresh && currentRoute() === "calendar";
+    launchedFresh = false;
+    if (openHome || ["login", "register", ""].includes(currentRoute())) go("home");
     else route();
 }
 
 export async function logout() {
-    await forgetPush(); // לפני היציאה - צריך את ההרשאה למחוק את הטוקן
+    // ההתראות ממשיכות להגיע גם אחרי התנתקות (כמו באפליקציה), לכן לא מוחקים את הטוקן
     await signOut(auth);
     state.user = null; state.profile = null;
     go("login");

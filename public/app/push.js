@@ -55,7 +55,8 @@ export function pushState() {
     if (isIos() && !isStandalone()) return "ios-install";
     if (!browserSupports()) return "unsupported";
     if (Notification.permission === "denied") return "denied";
-    if (Notification.permission === "granted" && auth.currentUser && localStorage.getItem(tokenKey(auth.currentUser.uid))) return "on";
+    // אישרו פעם אחת בדפדפן הזה = פעיל (גם אחרי התנתקות והתחברות מחדש - refreshPush רושם את הטוקן בשקט)
+    if (Notification.permission === "granted" && auth.currentUser) return "on";
     return "off";
 }
 
