@@ -21,7 +21,7 @@ public partial class SettingsPage
             StrokeDashArray = new DoubleCollection { 4, 3 },
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
             Padding = new Thickness(0, 11),
-            Content = new Label { Text = "+ הוספת חופשה", FontSize = Theme.FontSmall, FontAttributes = FontAttributes.Bold, TextColor = Theme.PrimaryDark, HorizontalTextAlignment = TextAlignment.Center }
+            Content = new Label { Text = "+ הוספת חופשה", FontSize = Theme.FontSmall, FontAttributes = FontAttributes.None, TextColor = Theme.PrimaryDark, HorizontalTextAlignment = TextAlignment.Center }
         };
         add.OnTap(async () => await AddVacation());
 
@@ -75,7 +75,7 @@ public partial class SettingsPage
                 Spacing = 2,
                 Children =
                 {
-                    new Label { Text = v.RangeText, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = VacationText },
+                    new Label { Text = v.RangeText, FontSize = 15, FontAttributes = FontAttributes.None, TextColor = VacationText },
                     new Label { Text = string.IsNullOrWhiteSpace(v.Note) ? (days == 1 ? "יום אחד" : $"{days} ימים") : v.Note, FontSize = Theme.FontCaption, TextColor = VacationText }
                 }
             }, 0, 0);

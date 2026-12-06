@@ -75,12 +75,12 @@ public class PrivacyPolicyPage : ContentPage
         BackgroundColor = Theme.Surface;
 
         var stack = new VerticalStackLayout { Padding = 25, Spacing = 8 };
-        stack.Children.Add(new Label { Text = "מדיניות פרטיות", FontSize = 24, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827") });
+        stack.Children.Add(new Label { Text = "מדיניות פרטיות", FontSize = 24, FontAttributes = FontAttributes.None, TextColor = Color.FromArgb("#111827") });
         stack.Children.Add(new Label { Text = $"עודכן לאחרונה: {LastUpdated}", FontSize = 13, TextColor = Color.FromArgb("#6B7280") });
 
         foreach (var (title, body) in Sections)
         {
-            stack.Children.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#111827"), Margin = new Thickness(0, 12, 0, 0) });
+            stack.Children.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.None, TextColor = Color.FromArgb("#111827"), Margin = new Thickness(0, 12, 0, 0) });
             stack.Children.Add(new Label { Text = body, FontSize = 15, TextColor = Color.FromArgb("#4B5563"), LineBreakMode = LineBreakMode.WordWrap });
         }
 

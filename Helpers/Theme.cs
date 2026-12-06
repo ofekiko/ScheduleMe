@@ -115,7 +115,7 @@ public static class Theme
         var a = accent ?? Primary;
         var t = textColor ?? PrimaryText;
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        header.Add(new Label { Text = title, FontSize = FontBody, FontAttributes = FontAttributes.Bold, TextColor = t, LineBreakMode = LineBreakMode.TailTruncation }, 0, 0);
+        header.Add(new Label { Text = title, FontSize = FontBody, FontAttributes = FontAttributes.None, TextColor = t, LineBreakMode = LineBreakMode.TailTruncation }, 0, 0);
         header.Add(new Label { Text = time, FontSize = FontBody, TextColor = t }, 1, 0);
 
         var metaRow = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Margin = new Thickness(0, 4, 0, 0) };
@@ -168,7 +168,7 @@ public static class Theme
         TextColor = Colors.White,
         CornerRadius = 12,
         FontSize = FontBody,
-        FontAttributes = FontAttributes.Bold,
+        FontAttributes = FontAttributes.None,
         HeightRequest = 50
     };
 

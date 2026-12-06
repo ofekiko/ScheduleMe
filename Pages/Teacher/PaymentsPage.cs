@@ -15,7 +15,7 @@ public partial class PaymentsPage : ContentPage
     private static readonly Color Purple = Color.FromArgb("#2563EB");
 
     private readonly PopupHost _popups = new();
-    private readonly Label _title = new() { FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+    private readonly Label _title = new() { FontSize = 18, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
     private readonly Button _prev = NavButton("›");
     private readonly Button _next = NavButton("‹");
     private readonly Button _monthTab = TabButton("חודש");
@@ -93,7 +93,7 @@ public partial class PaymentsPage : ContentPage
         Text = text, FontSize = 22, BackgroundColor = Theme.ButtonBg, TextColor = Theme.ButtonText,
         CornerRadius = 18, WidthRequest = 40, HeightRequest = 40, Padding = 0
     };
-    private static Button TabButton(string text) => new() { Text = text, CornerRadius = 10, FontSize = Theme.FontSmall, FontAttributes = FontAttributes.Bold, HeightRequest = 38, BorderWidth = 0 };
+    private static Button TabButton(string text) => new() { Text = text, CornerRadius = 10, FontSize = Theme.FontSmall, FontAttributes = FontAttributes.None, HeightRequest = 38, BorderWidth = 0 };
 
     private static string Money(decimal amount) => $"₪{amount:#,0.##}";
     private static string ShortDate(string date) => DateTime.Parse(date).ToString("dd/MM");
@@ -234,7 +234,7 @@ public partial class PaymentsPage : ContentPage
     }
 
     private static Label CardTitle(string text) =>
-        new() { Text = text, FontSize = Theme.FontBody, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text };
+        new() { Text = text, FontSize = Theme.FontBody, FontAttributes = FontAttributes.None, TextColor = Theme.Text };
 
     /// <summary>פס אופקי ברוחב יחסי (0 עד 1), מתחיל מימין.</summary>
     private static View Bar(double fraction, Color color)
@@ -261,14 +261,14 @@ public partial class PaymentsPage : ContentPage
             row.Add(new Label { Text = st.Name, FontSize = Theme.FontSmall, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation }, 0, 0);
             if (showLessons)
                 row.Add(new Label { Text = st.Lessons == 1 ? "שיעור 1" : $"{st.Lessons} שיעורים", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted }, 1, 0);
-            row.Add(new Label { Text = Money(st.Received), FontSize = Theme.FontSmall, TextColor = Theme.Text, FontAttributes = FontAttributes.Bold }, 2, 0);
+            row.Add(new Label { Text = Money(st.Received), FontSize = Theme.FontSmall, TextColor = Theme.Text, FontAttributes = FontAttributes.None }, 2, 0);
             lines.Children.Add(row);
         }
         return Theme.Card(lines, new Thickness(14, 12));
     }
 
     private static Label SummaryLine(string text, bool bold = false) =>
-        new() { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, FontAttributes = bold ? FontAttributes.Bold : FontAttributes.None, Margin = new Thickness(2, 2) };
+        new() { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, FontAttributes = bold ? FontAttributes.None : FontAttributes.None, Margin = new Thickness(2, 2) };
 
     /// <summary>אריחי מספרים (2 בשורה): תווית קטנה ומספר גדול.</summary>
     private static View Metrics(params (string Label, string Value, Color Color)[] items)
@@ -284,7 +284,7 @@ public partial class PaymentsPage : ContentPage
                 Children =
                 {
                     new Label { Text = label, FontSize = Theme.FontCaption, TextColor = Theme.TextMuted },
-                    new Label { Text = value, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = color }
+                    new Label { Text = value, FontSize = 22, FontAttributes = FontAttributes.None, TextColor = color }
                 }
             }, new Thickness(14, 10));
             grid.Add(tile, i % 2, i / 2);
@@ -366,8 +366,8 @@ public partial class PaymentsPage : ContentPage
         string who = row.ParentName != null ? $"{row.StudentName} ({row.ParentName})" : row.StudentName;
 
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        header.Add(new Label { Text = who, FontAttributes = FontAttributes.Bold, FontSize = Theme.FontBody, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation }, 0, 0);
-        header.Add(new Label { Text = Money(row.Price), FontAttributes = FontAttributes.Bold, FontSize = Theme.FontBody, TextColor = Theme.Text }, 1, 0);
+        header.Add(new Label { Text = who, FontAttributes = FontAttributes.None, FontSize = Theme.FontBody, TextColor = Theme.Text, LineBreakMode = LineBreakMode.TailTruncation }, 0, 0);
+        header.Add(new Label { Text = Money(row.Price), FontAttributes = FontAttributes.None, FontSize = Theme.FontBody, TextColor = Theme.Text }, 1, 0);
 
         var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Margin = new Thickness(0, 2, 0, 0) };
         chips.Children.Add(row.Paid
@@ -527,8 +527,8 @@ public partial class PaymentsPage : ContentPage
         {
             decimal owes = payer.Unpaid.Sum(r => r.Price);
             var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-            header.Add(new Label { Text = payer.Name, FontAttributes = FontAttributes.Bold, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }, 0, 0);
-            header.Add(new Label { Text = owes > 0 ? Money(owes) : "שולם", FontAttributes = FontAttributes.Bold, FontSize = 18, TextColor = owes > 0 ? Theme.Warning : Theme.Success }, 1, 0);
+            header.Add(new Label { Text = payer.Name, FontAttributes = FontAttributes.None, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }, 0, 0);
+            header.Add(new Label { Text = owes > 0 ? Money(owes) : "שולם", FontAttributes = FontAttributes.None, FontSize = 18, TextColor = owes > 0 ? Theme.Warning : Theme.Success }, 1, 0);
             // החלק העליון (שם, סכום, תגיות) פותח את הפעולות; כפתור הווטסאפ מתחתיו - נפרד, כדי שלחיצה לא תפעיל את שניהם
             var top = new VerticalStackLayout { Spacing = 6, BackgroundColor = Colors.Transparent, Children = { header } };
             var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };

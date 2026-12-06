@@ -60,7 +60,7 @@ async function showPastLesson(l) {
     }
     const end = fromMinutes(toMinutes(l.StartTimeString) + l.DurationMinutes);
     const content = h("div", {},
-        h("div", { class: "center", style: "font-size:21px;font-weight:600" }, lessonTitle(l)),
+        h("div", { class: "center", style: "font-size:21px;font-weight: 400" }, lessonTitle(l)),
         h("div", { class: "tags" },
             h("span", { class: "tag" }, icon("event"), dayName(l.DateString)),
             h("span", { class: "tag" }, icon("schedule"), `${l.StartTimeString}–${end}`)),
@@ -99,7 +99,7 @@ export async function renderNotes() {
         return;
     }
     list.replaceChildren(...notes.map(n => h("div", { class: "card", style: "margin-bottom:12px" },
-        h("div", { style: "font-weight:600;font-size:17px" }, (n.KidId && n.StudentName ? `${n.StudentName} · ` : "") + n.Subject),
+        h("div", { style: "font-weight: 400;font-size:17px" }, (n.KidId && n.StudentName ? `${n.StudentName} · ` : "") + n.Subject),
         h("div", { style: "color:var(--muted);font-size:13px" }, `${dayName(n.DateString)} · ${n.StartTime}`),
         n.Summary ? h("p", { class: "pre", style: "margin:10px 0 0" }, n.Summary) : null,
         n.Homework ? box("hw", "assignment", "שיעורי בית", n.Homework) : null,

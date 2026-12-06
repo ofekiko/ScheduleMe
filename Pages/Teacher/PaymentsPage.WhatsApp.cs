@@ -60,7 +60,7 @@ public partial class PaymentsPage
                 Children =
                 {
                     Theme.Icon("chat", WhatsAppText, 18),
-                    new Label { Text = "תזכורת בווטסאפ", FontSize = Theme.FontSmall, FontAttributes = FontAttributes.Bold, TextColor = WhatsAppText, VerticalOptions = LayoutOptions.Center }
+                    new Label { Text = "תזכורת בווטסאפ", FontSize = Theme.FontSmall, FontAttributes = FontAttributes.None, TextColor = WhatsAppText, VerticalOptions = LayoutOptions.Center }
                 }
             }
         };

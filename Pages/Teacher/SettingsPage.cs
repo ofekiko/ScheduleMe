@@ -85,7 +85,7 @@ public partial class SettingsPage : ContentPage
                     TextColor = Theme.OnPrimary,
                     CornerRadius = 12,
                     FontSize = Theme.FontBody,
-                    FontAttributes = FontAttributes.Bold,
+                    FontAttributes = FontAttributes.None,
                     HeightRequest = 52,
                     Margin = new Thickness(0, 6, 0, 0),
                     Command = new Command(async () => await Save())
@@ -149,7 +149,7 @@ public partial class SettingsPage : ContentPage
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
                     Content = Theme.Icon(icon, Theme.Primary, 20)
                 },
-                new Label { Text = title, FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }
+                new Label { Text = title, FontSize = 17, FontAttributes = FontAttributes.None, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }
             }
         };
         var stack = new VerticalStackLayout { Spacing = 10, Children = { header } };

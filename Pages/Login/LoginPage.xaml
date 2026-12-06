@@ -16,7 +16,7 @@
 
                 <!-- לוגו + ברוכים הבאים -->
                 <Image Source="logo_mark.png" WidthRequest="84" HeightRequest="84" HorizontalOptions="Center" />
-                <Label Text="ScheduleMe" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center" TextColor="#111827" Margin="0,6,0,0" />
+                <Label Text="ScheduleMe" FontSize="28" HorizontalOptions="Center" TextColor="#111827" Margin="0,6,0,0" />
                 <Label Text="קביעת שיעורים פרטיים אצל אופק" FontSize="15" HorizontalOptions="Center" TextColor="#6B7280" Margin="0,0,0,22" />
 
                 <Label Text="אימייל" FontSize="14" TextColor="#6B7280" Margin="4,0,4,-8" />
@@ -42,7 +42,7 @@
                             TextColor="#6B7280" FontSize="14" Padding="4,0" />
                 </Grid>
 
-                <Button Text="התחברות" FontSize="17" FontAttributes="Bold" BackgroundColor="#2563EB" TextColor="White"
+                <Button Text="התחברות" FontSize="17" BackgroundColor="#2563EB" TextColor="White"
                         CornerRadius="12" HeightRequest="52" Clicked="OnLoginClicked" />
 
                 <Button Text="תלמיד/ה חדש/ה? הרשמה" FontSize="16" BackgroundColor="#EFF6FF" TextColor="#1D4ED8"

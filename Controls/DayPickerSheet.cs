@@ -15,7 +15,7 @@ public static class DayPickerSheet
         DateTime month = new(selected.Year, selected.Month, 1);
         DateTime? picked = null;
 
-        var title = new Label { FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center };
+        var title = new Label { FontSize = 17, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center };
         var grid = new Grid { RowSpacing = 6 };
         for (int c = 0; c < 7; c++) grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
 
@@ -27,7 +27,7 @@ public static class DayPickerSheet
             string[] heads = { "א", "ב", "ג", "ד", "ה", "ו", "ש" };
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             for (int c = 0; c < 7; c++)
-                grid.Add(new Label { Text = heads[c], FontSize = Theme.FontCaption, FontAttributes = FontAttributes.Bold, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }, c, 0);
+                grid.Add(new Label { Text = heads[c], FontSize = Theme.FontCaption, FontAttributes = FontAttributes.None, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }, c, 0);
 
             int offset = (int)month.DayOfWeek;
             int days = DateTime.DaysInMonth(month.Year, month.Month);
@@ -49,7 +49,7 @@ public static class DayPickerSheet
                     Content = new Label
                     {
                         Text = d.ToString(), FontSize = 15,
-                        FontAttributes = isToday || isSelected ? FontAttributes.Bold : FontAttributes.None,
+                        FontAttributes = isToday || isSelected ? FontAttributes.None : FontAttributes.None,
                         TextColor = isSelected ? Theme.OnPrimary : off ? Color.FromArgb("#CBD5E1") : isToday ? Theme.Primary : Theme.Text,
                         HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center
                     }

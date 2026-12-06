@@ -31,7 +31,6 @@
         </Style>
         <Style x:Key="CardTitle" TargetType="Label">
             <Setter Property="FontSize" Value="17" />
-            <Setter Property="FontAttributes" Value="Bold" />
             <Setter Property="TextColor" Value="#111827" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
@@ -69,7 +68,7 @@
                 <!-- כותרת -->
                 <VerticalStackLayout Spacing="4" Margin="0,0,0,6">
                     <Image Source="logo_mark.png" WidthRequest="60" HeightRequest="60" HorizontalOptions="Center" />
-                    <Label Text="הרשמה ל-ScheduleMe" FontSize="24" FontAttributes="Bold" TextColor="#111827" HorizontalOptions="Center" Margin="0,8,0,0" />
+                    <Label Text="הרשמה ל-ScheduleMe" FontSize="24" TextColor="#111827" HorizontalOptions="Center" Margin="0,8,0,0" />
                     <Label Text="כמה פרטים ואפשר להתחיל לקבוע שיעורים" FontSize="15" TextColor="#6B7280" HorizontalOptions="Center" />
                 </VerticalStackLayout>
 
@@ -214,7 +213,7 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <Button Text="הרשמה" FontSize="17" FontAttributes="Bold" BackgroundColor="#2563EB" TextColor="#FBFAF7"
+                <Button Text="הרשמה" FontSize="17" BackgroundColor="#2563EB" TextColor="#FBFAF7"
                         CornerRadius="12" HeightRequest="52" Margin="0,6,0,0" Clicked="OnLoginClicked" />
 
                 <Button Text="ההרשמה מהווה הסכמה למדיניות הפרטיות (לקריאה)" FontSize="13" BackgroundColor="Transparent"

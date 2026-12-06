@@ -581,7 +581,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             Spacing = 6,
             Children =
             {
-                new Label { Text = lesson.StudentName, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
+                new Label { Text = lesson.StudentName, FontSize = 22, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
                 tags
             }
         };

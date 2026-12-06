@@ -39,7 +39,8 @@ export function screen(title, content, { back = null, tab = null, header = null,
     const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
         TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => go(t.route) }, icon(t.icon), t.title))));
     root.replaceChildren(top, h("main", {}, content), tabs);
-    document.title = `${typeof title === "string" ? title : tab === "calendar" ? "יומן" : "ScheduleMe"} · ScheduleMe`;
+    const name = typeof title === "string" ? title : tab === "calendar" ? "יומן" : "";
+    document.title = name && name !== "ScheduleMe" ? `${name} · ScheduleMe` : "ScheduleMe";
     window.scrollTo(0, 0);
 }
 

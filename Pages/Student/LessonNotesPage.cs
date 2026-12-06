@@ -57,7 +57,7 @@ public class LessonNotesPage : ContentPage
                 Children =
                 {
                     Theme.Icon("menu_book", Theme.TextFaint, 44),
-                    new Label { Text = "עדיין אין סיכומים", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
+                    new Label { Text = "עדיין אין סיכומים", FontSize = 17, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
                     new Label { Text = "אחרי שיעור, אופק יכול לכתוב כאן סיכום ושיעורי בית.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
                 }
             });
@@ -93,7 +93,7 @@ public class LessonNotesPage : ContentPage
             VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                new Label { Text = $"{who}{note.Subject}", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                new Label { Text = $"{who}{note.Subject}", FontSize = 17, FontAttributes = FontAttributes.None, TextColor = Theme.Text },
                 new Label { Text = $"{DateTime.Parse(note.DateString).ToString("dddd d/M/yyyy", Hebrew)} · {note.StartTime}", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }
             }
         }, 1, 0);

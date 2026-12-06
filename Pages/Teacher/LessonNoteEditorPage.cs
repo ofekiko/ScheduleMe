@@ -54,7 +54,7 @@ public class LessonNoteEditorPage : ContentPage
             VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                new Label { Text = $"{lesson.StudentName} · {lesson.Subject}", FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                new Label { Text = $"{lesson.StudentName} · {lesson.Subject}", FontSize = 19, FontAttributes = FontAttributes.None, TextColor = Theme.Text },
                 new Label { Text = $"{DateTime.Parse(lesson.DateString).ToString("dddd d/M/yyyy", new System.Globalization.CultureInfo("he-IL"))} · {lesson.StartTimeString}", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted }
             }
         }, 1, 0);
@@ -114,7 +114,7 @@ public class LessonNoteEditorPage : ContentPage
     private static View Section(string icon, string title, params View[] children)
     {
         var stack = new VerticalStackLayout { Spacing = 8, Children = { Theme.Meta(icon, title, Theme.Text) } };
-        ((Label)((HorizontalStackLayout)stack.Children[0]).Children[1]).FontAttributes = FontAttributes.Bold;
+        ((Label)((HorizontalStackLayout)stack.Children[0]).Children[1]).FontAttributes = FontAttributes.None;
         ((Label)((HorizontalStackLayout)stack.Children[0]).Children[1]).FontSize = Theme.FontBody;
         foreach (var c in children) stack.Children.Add(c);
         return Theme.Card(stack, new Thickness(14, 12));

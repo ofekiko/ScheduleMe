@@ -22,7 +22,7 @@ public static class StudentMenu
             BackgroundColor = Theme.Surface
         };
         bar.Add(Burger(page, popups), 0, 0);
-        bar.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        bar.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
         return new VerticalStackLayout { Spacing = 0, Children = { bar, new BoxView { HeightRequest = 1, Color = Theme.Line } } };
     }
 
@@ -90,7 +90,7 @@ public static class StudentMenu
             WidthRequest = 46, HeightRequest = 46, StrokeThickness = 0, BackgroundColor = Theme.PrimarySoft,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
             Content = name.Length > 0
-                ? new Label { Text = name[..1], FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Theme.Primary, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
+                ? new Label { Text = name[..1], FontSize = 20, FontAttributes = FontAttributes.None, TextColor = Theme.Primary, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
                 : Theme.Icon("person", Theme.Primary, 26)
         };
         var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12, Padding = new Thickness(18, 46, 18, 18) };
@@ -100,7 +100,7 @@ public static class StudentMenu
             VerticalOptions = LayoutOptions.Center, Spacing = 0,
             Children =
             {
-                new Label { Text = name.Length > 0 ? $"שלום, {FirstName(name)}" : "שלום", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                new Label { Text = name.Length > 0 ? $"שלום, {FirstName(name)}" : "שלום", FontSize = 17, FontAttributes = FontAttributes.None, TextColor = Theme.Text },
                 new Label { Text = FirebaseService.CurrentEmail ?? "", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, LineBreakMode = LineBreakMode.TailTruncation }
             }
         }, 1, 0);
@@ -147,7 +147,7 @@ public static class StudentMenu
             {
                 BackgroundColor = Theme.Danger, StrokeThickness = 0, Padding = new Thickness(7, 1),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 }, VerticalOptions = LayoutOptions.Center,
-                Content = new Label { Text = badge > 9 ? "9+" : badge.ToString(), FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }
+                Content = new Label { Text = badge > 9 ? "9+" : badge.ToString(), FontSize = 12, FontAttributes = FontAttributes.None, TextColor = Colors.White }
             }, 2, 0);
         grid.OnTap(onTap);
         return grid;
@@ -170,14 +170,14 @@ public static class StudentMenu
 
     public static async Task ShowContact(PopupHost popups)
     {
-        const string whatsapp = "💬 שלח הודעת WhatsApp";
-        const string call = "📞 חיוג";
-        const string copy = "📋 העתק מספר טלפון";
+        const string whatsapp = "הודעת WhatsApp";
+        const string call = $"חיוג ({TeacherPhone})";
+        const string copy = "העתקת מספר הטלפון";
 
         string? choice = await popups.ShowActionSheet("צור קשר עם אופק", "סגור",
-            new PopupAction(whatsapp, Color.FromArgb("#1F9D55")),
-            new PopupAction(call),
-            new PopupAction(copy));
+            new PopupAction(whatsapp, Color.FromArgb("#1F9D55"), Icon: "chat"),
+            new PopupAction(call, Icon: "call"),
+            new PopupAction(copy, Icon: "content_copy"));
         try
         {
             switch (choice)

@@ -27,7 +27,7 @@ public class AppNavigationPage : NavigationPage
         var label = new Label
         {
             FontSize = 20,
-            FontAttributes = FontAttributes.Bold,
+            FontAttributes = FontAttributes.None,
             TextColor = Theme.Text,
             HorizontalOptions = LayoutOptions.Fill,
             VerticalOptions = LayoutOptions.Center,

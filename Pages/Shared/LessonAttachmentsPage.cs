@@ -47,7 +47,7 @@ public class LessonAttachmentsPage : ContentPage
             VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                new Label { Text = title, FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                new Label { Text = title, FontSize = 19, FontAttributes = FontAttributes.None, TextColor = Theme.Text },
                 new Label { Text = $"{DateTime.Parse(lesson.DateString).ToString("dddd d/M/yyyy", new System.Globalization.CultureInfo("he-IL"))} · {lesson.StartTimeString}", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted }
             }
         }, 1, 0);

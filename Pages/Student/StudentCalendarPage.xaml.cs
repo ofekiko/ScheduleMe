@@ -310,7 +310,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             Children =
             {
                 icon,
-                new Label { Text = "לא ניתן לקבוע שיעורים", FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
+                new Label { Text = "לא ניתן לקבוע שיעורים", FontSize = 19, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
                 new Label { Text = $"היומן סגור {range}.\nאפשר לקבוע שוב מ-{reopen.Day}.{reopen.Month}.", FontSize = Theme.FontSmall, TextColor = VacationText, HorizontalTextAlignment = TextAlignment.Center }
             }
         };
@@ -470,7 +470,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                         Children =
                         {
                             Theme.Icon(icon, iconColor, 18),
-                            new Label { Text = title, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }
+                            new Label { Text = title, FontSize = 15, FontAttributes = FontAttributes.None, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }
                         }
                     }
                 }
@@ -532,7 +532,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                     Children =
                     {
                         Theme.Icon("notifications", Theme.Warning, 19),
-                        new Label { Text = "כניסה לרשימת המתנה", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Theme.Warning, VerticalOptions = LayoutOptions.Center }
+                        new Label { Text = "כניסה לרשימת המתנה", FontSize = 14, FontAttributes = FontAttributes.None, TextColor = Theme.Warning, VerticalOptions = LayoutOptions.Center }
                     }
                 }
             };
@@ -570,7 +570,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         {
             Text = text, FontSize = 16,
             TextColor = selected ? Theme.OnPrimary : Theme.Text,
-            FontAttributes = selected ? FontAttributes.Bold : FontAttributes.None,
+            FontAttributes = selected ? FontAttributes.None : FontAttributes.None,
             HorizontalTextAlignment = TextAlignment.Center
         }
     };
@@ -984,7 +984,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }
         Paint();
 
-        Label Caption(string text) => new() { Text = text, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Theme.TextMuted, Margin = new Thickness(2, 6, 2, 0) };
+        Label Caption(string text) => new() { Text = text, FontSize = 14, FontAttributes = FontAttributes.None, TextColor = Theme.TextMuted, Margin = new Thickness(2, 6, 2, 0) };
         var content = new VerticalStackLayout
         {
             Spacing = 8,
@@ -1038,7 +1038,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         if (chip.Content is Label label)
         {
             label.TextColor = on ? Theme.PrimaryDark : Theme.Text;
-            label.FontAttributes = on ? FontAttributes.Bold : FontAttributes.None;
+            label.FontAttributes = on ? FontAttributes.None : FontAttributes.None;
         }
     }
 

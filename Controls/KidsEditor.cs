@@ -24,7 +24,7 @@ public class KidsEditor : ContentView
             Text = "+ הוספת ילד/ה",
             BackgroundColor = Theme.ButtonBg,
             TextColor = Theme.ButtonText,
-            FontAttributes = FontAttributes.Bold,
+            FontAttributes = FontAttributes.None,
             CornerRadius = 12,
             HeightRequest = 46,
             HorizontalOptions = LayoutOptions.Fill

@@ -154,7 +154,7 @@ public class MessagesPage : ContentPage
                 Children =
                 {
                     Theme.Icon("forum", Theme.TextFaint, 44),
-                    new Label { Text = "אין הודעות", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
+                    new Label { Text = "אין הודעות", FontSize = 17, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
                     new Label { Text = "כאן יופיעו הודעות מאופק, תזכורות לשיעורים ועדכונים.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
                 }
             });
@@ -207,7 +207,7 @@ public class MessagesPage : ContentPage
         var close = new Grid { WidthRequest = 30, HeightRequest = 30, Margin = new Thickness(0, -6, 0, -6), Children = { Theme.Icon("close", Theme.TextFaint, 18) } };
         head.Add(close, 3, 0);
         head.Add(Theme.Icon(IconFor(m), m.FromTeacher ? Theme.Primary : Theme.Slate, 20), 0, 0);
-        head.Add(new Label { Text = m.Title, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = fg, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation }, 1, 0);
+        head.Add(new Label { Text = m.Title, FontSize = 15, FontAttributes = FontAttributes.None, TextColor = fg, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation }, 1, 0);
         head.Add(new Label { Text = When(m.At), FontSize = 12, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 2, 0);
         var stack = new VerticalStackLayout { Spacing = 6, Children = { head } };
         if (!string.IsNullOrWhiteSpace(m.Body))

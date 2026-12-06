@@ -592,7 +592,7 @@ export async function onLessonTapped(l) {
 function showDetails(l) {
     const end = fromMinutes(toMinutes(l.StartTimeString) + l.DurationMinutes);
     const content = h("div", { class: "center" },
-        h("div", { style: "font-size:21px;font-weight:600" }, lessonTitle(l)),
+        h("div", { style: "font-size:21px;font-weight: 400" }, lessonTitle(l)),
         h("div", { class: "tags" },
             h("span", { class: "tag" }, icon("event"), dm(l.DateString)),
             h("span", { class: "tag" }, icon("schedule"), `${l.StartTimeString}–${end}`),

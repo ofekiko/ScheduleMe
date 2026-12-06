@@ -74,7 +74,7 @@ public partial class StudentCalendarPage
                 chip.BackgroundColor = on ? Theme.Primary : Theme.Surface;
                 chip.Stroke = on ? Theme.Primary : Theme.Line;
                 label.TextColor = on ? Theme.OnPrimary : Theme.Text;
-                label.FontAttributes = on ? FontAttributes.Bold : FontAttributes.None;
+                label.FontAttributes = on ? FontAttributes.None : FontAttributes.None;
             }
         }
         foreach (var (text, value) in options)
@@ -154,8 +154,8 @@ public partial class StudentCalendarPage
     /// <summary>"השיעור נקבע" עם כפתור "הוספה ליומן שלי".</summary>
     private async Task ShowBooked(ScheduleEntry booked, string message)
     {
-        const string addToCalendar = "📅 הוספה ליומן שלי";
-        string? action = await Popups.ShowDetailsSheet("✅ השיעור נקבע", message, "מעולה", new PopupAction(addToCalendar));
+        const string addToCalendar = "הוספה ליומן שלי";
+        string? action = await Popups.ShowDetailsSheet("השיעור נקבע", message, "סגור", new PopupAction(addToCalendar, Icon: "event"));
         if (action != addToCalendar) return;
         try { await CalendarExport.Add(booked); }
         catch (Exception ex)

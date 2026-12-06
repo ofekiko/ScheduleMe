@@ -82,12 +82,12 @@ export function whatsApp(text) {
 
 function installHelp() {
     const steps = h("div", { style: "font-size:15px" },
-        h("p", { style: "margin:0 0 8px;font-weight:600" }, "באייפון (Safari):"),
+        h("p", { style: "margin:0 0 8px;font-weight: 400" }, "באייפון (Safari):"),
         h("ol", { style: "margin:0 0 12px;padding-inline-start:20px" },
             h("li", {}, "לוחצים על כפתור השיתוף ", icon("ios_share"), " בתחתית המסך"),
             h("li", {}, "בוחרים \"הוספה למסך הבית\""),
             h("li", {}, "לוחצים \"הוסף\" - ומעכשיו ScheduleMe נפתח כמו אפליקציה")),
-        h("p", { style: "margin:0 0 8px;font-weight:600" }, "באנדרואיד (Chrome):"),
+        h("p", { style: "margin:0 0 8px;font-weight: 400" }, "באנדרואיד (Chrome):"),
         h("ol", { style: "margin:0;padding-inline-start:20px" },
             h("li", {}, "לוחצים על התפריט ", icon("more_vert"), " בפינה העליונה"),
             h("li", {}, "בוחרים \"הוספה למסך הבית\" או \"התקנת אפליקציה\"")));

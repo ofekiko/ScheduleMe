@@ -339,7 +339,7 @@ public partial class PopupHost : ContentView
                 Children =
                 {
                     icon != null ? Theme.Icon(icon, accent, 24) : new BoxView { HeightRequest = 0 },
-                    new Label { Text = text, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = accent, HorizontalTextAlignment = TextAlignment.Center }
+                    new Label { Text = text, FontSize = 14, FontAttributes = FontAttributes.None, TextColor = accent, HorizontalTextAlignment = TextAlignment.Center }
                 }
             }
         };

@@ -118,7 +118,7 @@ public class MyLessonsPage : ContentPage
         var content = new VerticalStackLayout
         {
             Spacing = 8,
-            Children = { new Label { Text = title, FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center }, tags }
+            Children = { new Label { Text = title, FontSize = 22, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center }, tags }
         };
 
         if (!string.IsNullOrWhiteSpace(lesson.StudentNotes))

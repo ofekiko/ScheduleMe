@@ -106,19 +106,21 @@ function noLessonCard() {
 }
 
 async function details(l) {
-    const lines = [
-        `📅 יום ${HEB_DAYS[dayOfWeek(l.DateString)]} ${dm(l.DateString)}`,
-        `🕐 ${range(l)} (${lengthText(l.DurationMinutes)})`,
-        l.IsOnline ? "💻 אונליין (גוגל מיט)" : "🏠 פרונטלי",
-        l.IsRecurring ? "🔁 שיעור קבוע - כל שבוע" : null,
-        l.StudentNotes ? `📝 ההערה שלי: ${l.StudentNotes}` : null,
-        (l.Files || []).length ? `📎 ${l.Files.length} קבצים מצורפים` : null
-    ].filter(Boolean);
+    // פרטים כשורות נקיות: אייקון · כותרת באפור · ערך (בלי אימוג'ים)
+    const files = (l.Files || []).length;
+    const row = (ic, label, value) => h("div", { class: "detail-row" }, icon(ic), h("span", { class: "detail-label" }, label), h("span", { class: "detail-value" }, value));
+    const rows = h("div", { class: "detail-list" },
+        row("event", "תאריך", `יום ${HEB_DAYS[dayOfWeek(l.DateString)]}, ${dm(l.DateString)}`),
+        row("schedule", "שעה", `${range(l)} · ${lengthText(l.DurationMinutes)}`),
+        row(l.IsOnline ? "videocam" : "home", "מיקום", l.IsOnline ? "אונליין · Google Meet" : "פרונטלי"),
+        l.IsRecurring ? row("repeat", "תדירות", "שיעור קבוע, כל שבוע") : null,
+        l.StudentNotes ? row("notes", "הערה", l.StudentNotes) : null,
+        files ? row("attach_file", "קבצים", files === 1 ? "קובץ אחד מצורף" : `${files} קבצים מצורפים`) : null);
     const opts = [];
-    if (l.IsOnline && l.OnlineLink) opts.push({ text: "קישור לשיעור", icon: "videocam", value: "link" });
-    opts.push({ text: "פתיחה ביומן (ביטול / העברה)", icon: "calendar_month", value: "cal" });
+    if (l.IsOnline && l.OnlineLink) opts.push({ text: "הצטרפות לשיעור", icon: "videocam", value: "link" });
     opts.push({ text: "הוספה ליומן שלי", icon: "event", value: "add" });
-    const choice = await sheet(lessonTitle(l), opts, "סגירה", h("div", { class: "pre", style: "font-size:15px;margin-bottom:10px" }, lines.join("\n")));
+    opts.push({ text: "ביטול או העברה ביומן", icon: "calendar_month", value: "cal" });
+    const choice = await sheet(lessonTitle(l), opts, "סגירה", rows);
     if (choice === "cal") openInCalendar(l);
     else if (choice === "add") addToCalendar(l);
     else if (choice === "link") window.open(l.OnlineLink, "_blank");

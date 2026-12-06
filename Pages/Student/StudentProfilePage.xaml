@@ -28,7 +28,6 @@
         </Style>
         <Style x:Key="CardTitle" TargetType="Label">
             <Setter Property="FontSize" Value="17" />
-            <Setter Property="FontAttributes" Value="Bold" />
             <Setter Property="TextColor" Value="#111827" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
@@ -176,7 +175,7 @@
                 </Border>
 
 
-                <Button Text="שמור שינויים" Clicked="OnSaveClicked" FontSize="17" FontAttributes="Bold" BackgroundColor="#2563EB" TextColor="#FBFAF7"
+                <Button Text="שמור שינויים" Clicked="OnSaveClicked" FontSize="17" BackgroundColor="#2563EB" TextColor="#FBFAF7"
                         CornerRadius="12" HeightRequest="52" Margin="0,6,0,0" />
 
                 <!-- חשבון -->
