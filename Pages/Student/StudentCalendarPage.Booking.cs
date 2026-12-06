@@ -118,7 +118,9 @@ public partial class StudentCalendarPage
             Text = $"{date.ToString("dddd d/M", Hebrew)} · {slotTimeStr}",
             FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 6)
         });
-        if (kids.Count > 1)
+        // בחשבון משפחתי תמיד רואים לאיזה ילד השיעור - גם כשרק ילד אחד עוד יכול לקבוע ביום הזה
+        // (לשני כבר יש שיעור), ואז הוא מסומן לבד
+        if (kids.Count >= 1)
         {
             content.Children.Add(Centered(Theme.SectionLabel("עבור מי השיעור")));
             content.Children.Add(ChoiceRow(kids.Select(k => (k.Value.FullName, (string?)k.Key)), () => kidId, v => kidId = v));

@@ -10,6 +10,7 @@ import { openInCalendar, editLessonNote } from "./calendar.js";
 import { whatsApp, refreshUnread } from "./menu.js";
 import { pushBanner } from "./push.js";
 import { addToCalendar } from "./calexport.js";
+import { detailRows, detailTitle } from "./details.js";
 
 const firstName = n => String(n || "").trim().split(/\s+/)[0] || "";
 
@@ -106,21 +107,11 @@ function noLessonCard() {
 }
 
 async function details(l) {
-    // פרטים כשורות נקיות: אייקון · כותרת באפור · ערך (בלי אימוג'ים)
-    const files = (l.Files || []).length;
-    const row = (ic, label, value) => h("div", { class: "detail-row" }, icon(ic), h("span", { class: "detail-label" }, label), h("span", { class: "detail-value" }, value));
-    const rows = h("div", { class: "detail-list" },
-        row("event", "תאריך", `יום ${HEB_DAYS[dayOfWeek(l.DateString)]}, ${dm(l.DateString)}`),
-        row("schedule", "שעה", `${range(l)} · ${lengthText(l.DurationMinutes)}`),
-        row(l.IsOnline ? "videocam" : "home", "מיקום", l.IsOnline ? "אונליין · Google Meet" : "פרונטלי"),
-        l.IsRecurring ? row("repeat", "תדירות", "שיעור קבוע, כל שבוע") : null,
-        l.StudentNotes ? row("notes", "הערה", l.StudentNotes) : null,
-        files ? row("attach_file", "קבצים", files === 1 ? "קובץ אחד מצורף" : `${files} קבצים מצורפים`) : null);
     const opts = [];
     if (l.IsOnline && l.OnlineLink) opts.push({ text: "הצטרפות לשיעור", icon: "videocam", value: "link" });
     opts.push({ text: "הוספה ליומן שלי", icon: "event", value: "add" });
-    opts.push({ text: "ביטול או העברה ביומן", icon: "calendar_month", value: "cal" });
-    const choice = await sheet(lessonTitle(l), opts, "סגירה", rows);
+    opts.push({ text: "ביטול או העברת השיעור", icon: "calendar_month", value: "cal" });
+    const choice = await sheet(detailTitle(l), opts, "סגירה", detailRows(l));
     if (choice === "cal") openInCalendar(l);
     else if (choice === "add") addToCalendar(l);
     else if (choice === "link") window.open(l.OnlineLink, "_blank");

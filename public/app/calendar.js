@@ -11,6 +11,7 @@ import { screen } from "./main.js";
 import { noteAndFilesSheet, saveLessonFiles } from "./lessons.js";
 import { pushBanner } from "./push.js";
 import { addToCalendar } from "./calexport.js";
+import { detailRows, detailTitle } from "./details.js";
 
 const cal = {
     selected: null,          // "YYYY-MM-DD"
@@ -382,8 +383,8 @@ async function bookingOptions(date, time, kids, lengths, current) {
     const label = t => h("div", { class: "section-label" }, t);
     const content = h("div", { class: "booking-form" },
         h("div", { class: "center muted", style: "margin-bottom:4px" }, `${dayName(date)} · ${time}`),
-        kids.length > 1 ? label("עבור מי השיעור") : null,
-        kids.length > 1 ? choiceRow(kids.map(([id, k]) => ({ text: k.FullName, value: id })), () => c.kidId, v => { c.kidId = v; }) : null,
+        kids.length ? label("עבור מי השיעור") : null,
+        kids.length ? choiceRow(kids.map(([id, k]) => ({ text: k.FullName, value: id })), () => c.kidId, v => { c.kidId = v; }) : null,
         label("משך"),
         choiceRow(lengths.map(m => ({ text: lengthText(m), value: m })), () => c.duration, v => { c.duration = v; }),
         label("מקצוע"),
@@ -570,10 +571,11 @@ export async function onLessonTapped(l) {
     opts.push({ text: nf === 0 ? "הערות וקבצים" : nf === 1 ? "הערות וקבצים (קובץ אחד)" : `הערות וקבצים (${nf} קבצים)`, icon: "edit_note", value: "note" });
     if (!l.IsRecurring && l.IsOnline) opts.push({ text: "העברה לשיעור פרונטלי", icon: "home", value: "home" });
     else if (!l.IsRecurring && state.rules.onlineEnabled) opts.push({ text: "העברה לשיעור אונליין", icon: "videocam", value: "online" });
-    opts.push({ text: "פרטי השיעור", icon: "info", value: "details" });
-    opts.push({ text: l.IsRecurring ? "ביטול השיעור רק לשבוע הזה" : "ביטול השיעור", icon: "close", danger: true, value: "cancel" });
+    opts.push({ text: "הוספה ליומן שלי", icon: "event", value: "add" });
+    opts.push({ text: l.IsRecurring ? "ביטול השיעור לשבוע הזה" : "ביטול השיעור", icon: "close", danger: true, value: "cancel" });
 
-    const action = await sheet(`${lessonTitle(l)} (${l.StartTimeString})`, opts, "סגירה");
+    // "פרטי השיעור" - אותה תצוגה כמו במסך הבית, והפעולות מתחת
+    const action = await sheet(detailTitle(l), opts, "סגירה", detailRows(l));
     switch (action) {
         case "join": window.open(l.OnlineLink, "_blank"); break;
         case "move":
@@ -582,26 +584,11 @@ export async function onLessonTapped(l) {
             break;
         case "note": return editNote(l);
         case "online": case "home": return switchOnline(l, action === "online");
-        case "details": return showDetails(l);
+        case "add": return addToCalendar(l);
         case "cancel":
             if (tooLate(l)) return alertBox("מועד הביטול חלף", `ניתן לבטל שיעור עד ${cal.cancelMinHours} שעות לפני תחילתו. לביטול שיעור לאחר מועד זה, יש לפנות לאופק.`, "הבנתי");
             return cancelLesson(l);
     }
-}
-
-function showDetails(l) {
-    const end = fromMinutes(toMinutes(l.StartTimeString) + l.DurationMinutes);
-    const content = h("div", { class: "center" },
-        h("div", { style: "font-size:21px;font-weight: 400" }, lessonTitle(l)),
-        h("div", { class: "tags" },
-            h("span", { class: "tag" }, icon("event"), dm(l.DateString)),
-            h("span", { class: "tag" }, icon("schedule"), `${l.StartTimeString}–${end}`),
-            h("span", { class: "tag" }, icon(l.IsOnline ? "videocam" : "home"), l.IsOnline ? "אונליין" : "פרונטלי"),
-            l.IsRecurring ? h("span", { class: "tag" }, icon("repeat"), "שיעור קבוע") : null),
-        h("div", { class: "box mine", style: "text-align:center" }, h("div", { class: "meta", style: "justify-content:center;color:var(--muted)" }, icon("sticky_note_2"), "ההערה שלי"),
-            h("div", { class: "pre" }, l.StudentNotes || "אין הערות")),
-        l.IsOnline && l.OnlineLink ? h("p", { style: "margin-top:10px" }, h("a", { href: l.OnlineLink, target: "_blank", dir: "ltr" }, l.OnlineLink)) : null);
-    return sheet("", [], "סגירה", content);
 }
 
 /** הערה למורה וקבצים לשיעור - בחלון אחד. שומר רק את מה שהשתנה. */

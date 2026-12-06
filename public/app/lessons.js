@@ -6,6 +6,7 @@ import { h, icon, alertBox, confirmBox, sheet, formSheet, spinner, toast, busy, 
 import { state, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
 import { lessonCard, openInCalendar } from "./calendar.js";
+import { detailRows, detailTitle } from "./details.js";
 
 // ---------------- השיעורים שלי ----------------
 
@@ -58,19 +59,15 @@ async function showPastLesson(l) {
             note = notesCache.find(n => n.DateString === l.DateString && n.StartTime === l.StartTimeString && (n.KidId || "") === (l.KidId || ""));
         } catch (e) { console.warn(e); }
     }
-    const end = fromMinutes(toMinutes(l.StartTimeString) + l.DurationMinutes);
     const content = h("div", {},
-        h("div", { class: "center", style: "font-size:21px;font-weight: 400" }, lessonTitle(l)),
-        h("div", { class: "tags" },
-            h("span", { class: "tag" }, icon("event"), dayName(l.DateString)),
-            h("span", { class: "tag" }, icon("schedule"), `${l.StartTimeString}–${end}`)),
+        detailRows(l, { withNote: false }),
         l.StudentNotes ? box("mine", "sticky_note_2", "ההערה שלי", l.StudentNotes) : null,
         note && note.Summary ? box("note", "menu_book", "סיכום השיעור", note.Summary) : null,
         note && note.Homework ? box("hw", "assignment", "שיעורי בית", note.Homework) : null,
         !note ? h("p", { class: "center", style: "color:var(--muted);font-size:14px" }, "אין סיכום לשיעור הזה.") : null,
         files("קבצים מאופק", note && note.Files),
         files("קבצים שצירפתי", l.Files));
-    await sheet("", [], "סגירה", content);
+    await sheet(detailTitle(l), [], "סגירה", content);
 }
 
 const box = (cls, ic, title, text) => h("div", { class: `box ${cls}` }, h("div", { class: "meta" }, icon(ic), title), h("div", { class: "pre" }, text));

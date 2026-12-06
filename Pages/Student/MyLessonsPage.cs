@@ -109,17 +109,8 @@ public class MyLessonsPage : ContentPage
             catch (Exception ex) { AppLog.Error("MyLessons.LoadNote", ex); }
         }
 
-        DateTime date = DateTime.Parse(lesson.DateString);
-        var start = TimeSpan.Parse(lesson.StartTimeString);
-        string range = $"{lesson.StartTimeString}–{start.Add(TimeSpan.FromMinutes(lesson.DurationMinutes)):hh\\:mm}";
-        string title = (lesson.KidId != null ? $"{lesson.StudentName} · " : "") + (lesson.Subject ?? "שיעור");
-
-        var tags = new HorizontalStackLayout { HorizontalOptions = LayoutOptions.Center, Children = { Tag("event", date.ToString("dddd d/M/yyyy", Hebrew)), Tag("schedule", range) } };
-        var content = new VerticalStackLayout
-        {
-            Spacing = 8,
-            Children = { new Label { Text = title, FontSize = 22, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center }, tags }
-        };
+        // אותם "פרטי השיעור" כמו בכל מקום, ומתחת ההערה, הסיכום, שיעורי הבית והקבצים
+        var content = new VerticalStackLayout { Spacing = 8, Children = { LessonDetailsView.Card(lesson, withNote: false) } };
 
         if (!string.IsNullOrWhiteSpace(lesson.StudentNotes))
             content.Children.Add(Section("sticky_note_2", "ההערה שלי", lesson.StudentNotes!, Theme.Surface, Theme.Text));
@@ -137,7 +128,7 @@ public class MyLessonsPage : ContentPage
         AddFiles(content, "קבצים מאופק", teacherFiles);
         AddFiles(content, "קבצים שצירפתי", myFiles);
 
-        await _popups.ShowDetailsSheet("", content, "סגור");
+        await _popups.ShowDetailsSheet(LessonDetailsView.Title(lesson), content, "סגור");
     }
 
     private void AddFiles(VerticalStackLayout content, string title, List<LessonFile> files)

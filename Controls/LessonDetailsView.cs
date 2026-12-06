@@ -1,0 +1,59 @@
+namespace OfekTutor.Controls;
+
+/// <summary>
+/// "פרטי השיעור" - אותה תצוגה בכל מקום (מסך הבית, היומן, השיעורים שלי):
+/// כרטיס עם שורות נקיות - אייקון · כותרת באפור · ערך. בלי אימוג'ים ובלי הדגשה.
+/// </summary>
+public static class LessonDetailsView
+{
+    private static readonly System.Globalization.CultureInfo Hebrew = new("he-IL");
+
+    /// <summary>כותרת החלון: המקצוע (ובחשבון משפחתי גם שם הילד).</summary>
+    public static string Title(ScheduleEntry l)
+    {
+        string subject = string.IsNullOrWhiteSpace(l.Subject) ? "שיעור" : l.Subject!;
+        return l.KidId != null && !string.IsNullOrEmpty(l.StudentName) ? $"{subject} · {l.StudentName}" : subject;
+    }
+
+    public static string TimeRange(ScheduleEntry l)
+    {
+        var start = TimeSpan.Parse(l.StartTimeString);
+        return $"{start:hh\\:mm}–{start.Add(TimeSpan.FromMinutes(l.DurationMinutes)):hh\\:mm}";
+    }
+
+    /// <param name="withNote">false כשההערה מוצגת בנפרד (בשיעור שהתקיים).</param>
+    public static View Card(ScheduleEntry l, bool withNote = true)
+    {
+        DateTime date = DateTime.Parse(l.DateString);
+        var rows = new List<View>();
+        if (l.KidId != null && !string.IsNullOrEmpty(l.StudentName)) rows.Add(Row("person", "תלמיד/ה", l.StudentName!));
+        rows.Add(Row("event", "תאריך", date.ToString("dddd, d/M/yyyy", Hebrew)));
+        rows.Add(Row("schedule", "שעה", $"{TimeRange(l)} · {StudentCalendarPage.DurationText(l.DurationMinutes)}"));
+        rows.Add(Row(l.IsOnline ? "videocam" : "home", "מיקום", l.IsOnline ? "אונליין · Google Meet" : "פרונטלי"));
+        if (l.IsRecurring) rows.Add(Row("repeat", "תדירות", "שיעור קבוע, כל שבוע"));
+        if (withNote && !string.IsNullOrWhiteSpace(l.StudentNotes)) rows.Add(Row("notes", "הערה", l.StudentNotes!));
+        int files = l.Files?.Count ?? l.FileCount;
+        if (withNote && files > 0) rows.Add(Row("attach_file", "קבצים", files == 1 ? "קובץ אחד מצורף" : $"{files} קבצים מצורפים"));
+
+        var body = new VerticalStackLayout { Spacing = 0 };
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (i > 0) body.Children.Add(new BoxView { HeightRequest = 1, Color = Theme.Line });
+            body.Children.Add(rows[i]);
+        }
+        return Theme.Card(body, new Thickness(14, 2));
+    }
+
+    private static View Row(string icon, string label, string value)
+    {
+        var row = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(28)), new ColumnDefinition(new GridLength(70)), new ColumnDefinition(GridLength.Star) },
+            Padding = new Thickness(0, 11)
+        };
+        row.Add(Theme.Icon(icon, Theme.Slate, 20), 0, 0);
+        row.Add(new Label { Text = label, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        row.Add(new Label { Text = value, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap }, 2, 0);
+        return row;
+    }
+}

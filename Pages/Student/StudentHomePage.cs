@@ -1,4 +1,4 @@
-using Firebase.Database.Query;
+﻿using Firebase.Database.Query;
 using OfekTutor.Controls;
 
 namespace OfekTutor;
@@ -267,52 +267,21 @@ public class StudentHomePage : ContentPage
 
     private async Task ShowDetails(ScheduleEntry l)
     {
-        DateTime date = DateTime.Parse(l.DateString);
-        // פרטים כשורות נקיות: אייקון · כותרת באפור · ערך (בלי אימוג'ים)
-        var rows = new List<View>
-        {
-            DetailRow("event", "תאריך", date.ToString("dddd, d/M/yyyy", Hebrew)),
-            DetailRow("schedule", "שעה", $"{TimeRange(l)} · {StudentCalendarPage.DurationText(l.DurationMinutes)}"),
-            DetailRow(l.IsOnline ? "videocam" : "home", "מיקום", l.IsOnline ? "אונליין · Google Meet" : "פרונטלי")
-        };
-        if (l.IsRecurring) rows.Add(DetailRow("repeat", "תדירות", "שיעור קבוע, כל שבוע"));
-        if (!string.IsNullOrWhiteSpace(l.StudentNotes)) rows.Add(DetailRow("notes", "הערה", l.StudentNotes!));
-        if (l.FileCount > 0) rows.Add(DetailRow("attach_file", "קבצים", l.FileCount == 1 ? "קובץ אחד מצורף" : $"{l.FileCount} קבצים מצורפים"));
-        var body = new VerticalStackLayout { Spacing = 0 };
-        for (int i = 0; i < rows.Count; i++)
-        {
-            if (i > 0) body.Children.Add(new BoxView { HeightRequest = 1, Color = Theme.Line });
-            body.Children.Add(rows[i]);
-        }
-        var content = Theme.Card(body, new Thickness(14, 2));
+        var content = LessonDetailsView.Card(l);
 
         const string link = "הצטרפות לשיעור";
-        const string inCalendar = "ביטול או העברה ביומן";
+        const string inCalendar = "ביטול או העברת השיעור";
         const string addToCalendar = "הוספה ליומן שלי";
         var actions = new List<PopupAction>();
         if (l.IsOnline && !string.IsNullOrEmpty(l.OnlineLink)) actions.Add(new PopupAction(link, Theme.SuccessSoft, Theme.Success, "videocam"));
         actions.Add(new PopupAction(addToCalendar, Icon: "event"));
         actions.Add(new PopupAction(inCalendar, Icon: "calendar_month"));
 
-        string? action = await _popups.ShowDetailsSheet(LessonName(l), content, "סגור", actions.ToArray());
+        string? action = await _popups.ShowDetailsSheet(LessonDetailsView.Title(l), content, "סגור", actions.ToArray());
         if (action == inCalendar && Tabs is { } tabs) await tabs.OpenInCalendar(l);
         else if (action == addToCalendar) await CalendarExport.Add(l);
         else if (action == link) await Launcher.OpenAsync(new Uri(l.OnlineLink!));
     }
-
-    private static View DetailRow(string icon, string label, string value)
-    {
-        var row = new Grid
-        {
-            ColumnDefinitions = { new ColumnDefinition(new GridLength(28)), new ColumnDefinition(new GridLength(64)), new ColumnDefinition(GridLength.Star) },
-            Padding = new Thickness(0, 11)
-        };
-        row.Add(Theme.Icon(icon, Theme.Slate, 20), 0, 0);
-        row.Add(new Label { Text = label, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
-        row.Add(new Label { Text = value, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap }, 2, 0);
-        return row;
-    }
-
     private async Task EditNotes(ScheduleEntry l)
     {
         if (Tabs is not { } tabs) return;

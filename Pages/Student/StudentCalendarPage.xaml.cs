@@ -583,12 +583,11 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     /// אחרי בחירת משך השיעור נשלחת בדיקה מוקדמת (dryRun) - ברקע, בזמן שהתלמיד בוחר מקצוע,
     /// כדי שלא יחכה לה וגם ישמע על התנגשות לפני שימלא הערות.
     /// </summary>
-    /// <summary>"📚 השיעור שלי" / "🔁 השיעור הקבוע של נועה".</summary>
-    private static string LessonTitle(ScheduleEntry lesson, bool withIcon = true)
+    /// <summary>"השיעור שלי" / "השיעור הקבוע של נועה".</summary>
+    private static string LessonTitle(ScheduleEntry lesson, bool withIcon = false)
     {
         string whose = lesson.KidId != null ? $"של {lesson.StudentName}" : "שלי";
-        string title = lesson.IsRecurring ? $"השיעור הקבוע {whose}" : $"השיעור {whose}";
-        return withIcon ? (lesson.IsRecurring ? "🔁 " : "📚 ") + title : title;
+        return lesson.IsRecurring ? $"השיעור הקבוע {whose}" : $"השיעור {whose}";
     }
 
     /// <summary>
@@ -796,7 +795,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                                 lessonTime.Add(TimeSpan.FromMinutes(lesson.DurationMinutes)) > IsraelTime.Now.TimeOfDay;
             if (happeningNow)
             {
-                if (await Popups.ShowConfirm("השיעור מתקיים עכשיו", "להצטרף לשיעור אונליין?", "💻 הצטרף", "סגור"))
+                if (await Popups.ShowConfirm("השיעור מתקיים עכשיו", "להצטרף לשיעור אונליין?", "הצטרפות", "סגור"))
                     await OpenLink(lesson.OnlineLink!);
                 return;
             }
@@ -804,26 +803,29 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             return;
         }
 
-        string actionTitle = $"{LessonTitle(lesson, withIcon: false)} ({lesson.StartTimeString})";
-        string cancelActionText = lesson.IsRecurring ? "❌ בטל שיעור רק לשבוע זה" : "❌ בטל שיעור";
-
-        string notesAction = lesson.FileCount switch { 0 => "📝 הערות וקבצים", 1 => "📝 הערות וקבצים (קובץ אחד)", var n => $"📝 הערות וקבצים ({n} קבצים)" };
-        var actions = new List<string>();
-        if (lesson.IsOnline && !string.IsNullOrEmpty(lesson.OnlineLink)) actions.Add(JoinAction);
-        actions.AddRange(new[] { MoveAction, cancelActionText, notesAction });
+        // "פרטי השיעור" - אותה תצוגה כמו במסך הבית, והפעולות מתחת
+        string cancelActionText = lesson.IsRecurring ? "ביטול השיעור לשבוע הזה" : "ביטול השיעור";
+        const string notesAction = "הערות וקבצים";
+        const string addToCalendar = "הוספה ליומן שלי";
+        var actions = new List<PopupAction>();
+        if (lesson.IsOnline && !string.IsNullOrEmpty(lesson.OnlineLink)) actions.Add(new PopupAction(JoinAction, Theme.SuccessSoft, Theme.Success, "videocam"));
+        actions.Add(new PopupAction(notesAction, Icon: "edit_note"));
+        actions.Add(new PopupAction(MoveAction, Icon: "swap_horiz"));
         // שיעור רגיל אפשר להעביר לאונליין ובחזרה (שיעור קבוע - רק דרך אופק)
-        if (!lesson.IsRecurring && lesson.IsOnline) actions.Add(ToHomeAction);
-        else if (!lesson.IsRecurring && ScheduleRules.Current.OnlineEnabled) actions.Add(ToOnlineAction);
-        actions.Add("ℹ️ צפה בפרטים מלאים");
-        string? action = await Popups.ShowActionSheet(actionTitle, "סגור", null, actions.ToArray());
+        if (!lesson.IsRecurring && lesson.IsOnline) actions.Add(new PopupAction(ToHomeAction, Icon: "home"));
+        else if (!lesson.IsRecurring && ScheduleRules.Current.OnlineEnabled) actions.Add(new PopupAction(ToOnlineAction, Icon: "videocam"));
+        actions.Add(new PopupAction(addToCalendar, Icon: "event"));
+        actions.Add(new PopupAction(cancelActionText, Theme.DangerSoft, Theme.Danger, "close"));
+        string? action = await Popups.ShowDetailsSheet(LessonDetailsView.Title(lesson), LessonDetailsView.Card(lesson), "סגור", actions.ToArray());
 
-        if (action == "ℹ️ צפה בפרטים מלאים")
+        if (action == addToCalendar)
         {
-            string notesText = string.IsNullOrWhiteSpace(lesson.StudentNotes) ? "אין הערות" : lesson.StudentNotes;
-            string recurringText = lesson.IsRecurring ? "\n* זהו שיעור קבוע שחוזר כל שבוע." : "";
-            string kidLine = lesson.KidId != null ? $"תלמיד/ה: {lesson.StudentName}\n" : "";
-            kidLine += lesson.IsOnline ? $"מיקום: 💻 אונליין\n{lesson.OnlineLink}\n" : "מיקום: 🏠 פרונטלי\n";
-            await Popups.ShowAlert("פרטי השיעור", $"{kidLine}נושא: {lesson.Subject}\nשעת התחלה: {lesson.StartTimeString}\nמשך: {lesson.DurationMinutes} דקות\nהערות: {notesText}{recurringText}", "סגור");
+            try { await CalendarExport.Add(lesson); }
+            catch (Exception ex)
+            {
+                AppLog.Error("Calendar.AddToCalendar", ex);
+                await Popups.ShowAlert("לא הצלחנו לפתוח את היומן", "אפשר להוסיף את השיעור ליומן ידנית.", "הבנתי");
+            }
         }
         else if (action == cancelActionText)
         {
@@ -863,9 +865,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     // שיעור אונליין
     // ==========================================
 
-    private const string JoinAction = "💻 הצטרף לשיעור אונליין";
-    private const string ToOnlineAction = "💻 העבר לשיעור אונליין";
-    private const string ToHomeAction = "🏠 העבר לשיעור פרונטלי";
+    private const string JoinAction = "הצטרפות לשיעור";
+    private const string ToOnlineAction = "העברה לשיעור אונליין";
+    private const string ToHomeAction = "העברה לשיעור פרונטלי";
 
     private async Task OpenLink(string link)
     {
@@ -1063,7 +1065,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     // שיעור קבוע זז רק לשבוע הזה. כל החוקים נבדקים בשרת (moveLesson).
     // ==========================================
 
-    private const string MoveAction = "🔀 העבר לזמן אחר";
+    private const string MoveAction = "העברה לזמן אחר";
 
     /// <summary>אותו שיעור (גם אחרי טעינה מחדש של היומן, שיוצרת אובייקטים חדשים).</summary>
     private static bool SameLesson(ScheduleEntry a, ScheduleEntry b) =>
