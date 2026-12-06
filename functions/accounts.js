@@ -18,7 +18,7 @@ const { HttpsError } = functions.https;
  * מחזיר אובייקט עדכון רב-נתיבי ל-db.ref().update(), ומספרים לסיכום.
  */
 function planAccountDeletion(uid, email, now, lessons, recurring, notes = {}, attachments = {}, waitlist = {}) {
-    const updates = { [`Students/${uid}`]: null, [`Inbox/${uid}`]: null };
+    const updates = { [`Students/${uid}`]: null, [`Inbox/${uid}`]: null, [`Signups/${uid}`]: null };
     let futureLessons = 0;
     let recurringStopped = 0;
     const yesterday = scheduling.addDays(now.date, -1);
@@ -139,6 +139,8 @@ exports.onStudentCreated = regional.database.ref("/Students/{uid}").onCreate(asy
     try {
         const p = snap.val() || {};
         if (scheduling.isAdminEmail(p.Email)) return; // לא על המורה עצמו
+        // זמן ההרשמה - ל"נרשמו לאחרונה" במסך הבית של המורה
+        await admin.database().ref(`Signups/${snap.key}`).set(admin.database.ServerValue.TIMESTAMP);
         await notify.queueEmail(signupEmail(p)); // בלי "to" = למורה
     } catch (e) {
         console.error("onStudentCreated", e);

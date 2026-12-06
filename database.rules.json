@@ -113,6 +113,12 @@
       ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'"
     },
 
+    "Signups": {
+      // מתי כל תלמיד נרשם (נכתב רק בשרת, ב-onStudentCreated) - ל"נרשמו לאחרונה" במסך הבית של המורה
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".write": false
+    },
+
     "Payments": {
       // מצב התשלום והקבלה של כל שיעור - רק המורה
       ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",

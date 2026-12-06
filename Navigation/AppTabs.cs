@@ -172,12 +172,27 @@ public class StudentTabs : AppTabs
     }
 }
 
-/// <summary>הטאבים של המורה: יומן · תשלומים · הודעות · הגדרות.</summary>
+/// <summary>הטאבים של המורה: בית · יומן · תשלומים · הודעות · הגדרות.</summary>
 public class TeacherTabs : AppTabs
 {
+    private const int CalendarTab = 1, PaymentsTab = 2;
+    private readonly AdminDashboardPage _calendar = new();
+
+    public void ShowCalendar() => CurrentPage = Children[CalendarTab];
+    public void ShowPayments() => CurrentPage = Children[PaymentsTab];
+
+    /// <summary>ממסך הבית: עובר ליומן, ביום של השיעור, ופותח את פרטי השיעור.</summary>
+    public async Task OpenInCalendar(ScheduleEntry lesson)
+    {
+        CurrentPage = Children[CalendarTab];
+        await Task.Delay(150); // שהמעבר בין הטאבים יסתיים לפני שהחלון נפתח
+        await _calendar.OpenLesson(lesson);
+    }
+
     public TeacherTabs()
     {
-        AddTab(new AdminDashboardPage(), "יומן", "calendar_month");
+        AddTab(new TeacherHomePage(), "בית", "home");
+        AddTab(_calendar, "יומן", "calendar_month");
         AddTab(new PaymentsPage(), "תשלומים", "payments");
         AddTab(new TeacherMessagesPage(), "הודעות", "campaign");
         AddTab(new SettingsPage(), "הגדרות", "settings");

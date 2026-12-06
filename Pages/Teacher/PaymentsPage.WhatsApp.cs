@@ -94,7 +94,7 @@ public partial class PaymentsPage
     }
 
     /// <summary>05X-XXXXXXX -> 9725XXXXXXXX (הפורמט ש-wa.me צריך), או null אם אין מספר תקין.</summary>
-    private static string? WhatsAppNumber(string? phone)
+    internal static string? WhatsAppNumber(string? phone)
     {
         string digits = new((phone ?? "").Where(char.IsDigit).ToArray());
         if (digits.StartsWith("972") && digits.Length == 12) return digits;

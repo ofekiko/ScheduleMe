@@ -98,6 +98,16 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         TodayChip.IsVisible = WeekStart(_currentSelectedDate) != WeekStart(IsraelTime.Today);
     }
 
+    /// <summary>ממסך הבית: מציג את היום של השיעור ופותח את פרטי השיעור.</summary>
+    public async Task OpenLesson(ScheduleEntry lesson)
+    {
+        _currentSelectedDate = DateTime.Parse(lesson.DateString);
+        UpdateWeekDisplay();
+        GenerateDaysBar();
+        await EnsureWeekLoaded(_currentSelectedDate);
+        await ShowLessonDetails(lesson);
+    }
+
     private async void OnTodayTapped(object? sender, TappedEventArgs e)
     {
         _currentSelectedDate = IsraelTime.Today;

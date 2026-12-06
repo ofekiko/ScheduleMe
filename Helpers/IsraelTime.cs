@@ -22,6 +22,13 @@ public static class IsraelTime
 
     public static DateTime Today => Now.Date;
 
+    /// <summary>זמן בשרת (מילישניות UTC) בשעון ישראל.</summary>
+    public static DateTime FromUnixMs(long ms)
+    {
+        var utc = DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime;
+        return Zone == null ? utc.ToLocalTime() : TimeZoneInfo.ConvertTimeFromUtc(utc, Zone);
+    }
+
     /// <summary>
     /// השבוע (ראשון עד שבת) במספרים: "6.12 – 12.12". מוצג מימין לשמאל - יום ראשון בצד ימין, כמו סרגל הימים והחיצים
     /// (סימן RLM סביב המקף שומר על הכיוון).
