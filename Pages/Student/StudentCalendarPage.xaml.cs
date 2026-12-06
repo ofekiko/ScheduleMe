@@ -53,6 +53,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         UpdateWeekDisplay();
         GenerateDaysBar();
         CalendarSwipe.Attach(this, CalendarHeader, SlotsScroll, Popups, MoveDays);
+        // ☰ ותפריט הצד, כמו בשאר המסכים של התלמיד
+        var bar = StudentMenu.TopBar(this, "יומן", Popups);
+        bar.Margin = new Thickness(-16, -14, -16, 0);
+        CalendarHeader.Children.Insert(0, bar);
     }
 
     protected override async void OnAppearing()
@@ -590,33 +594,6 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     }
 
     /// <summary>
-    /// בחשבון משפחתי: עבור איזה ילד השיעור (רק ילדים שאין להם עדיין שיעור באותו יום).
-    /// מחזיר (true, kidId) אם נבחר, (true, null) בחשבון רגיל, (false, null) אם בוטל.
-    /// </summary>
-    private async Task<(bool Ok, string? KidId, string? KidName)> PickKid(DateTime date)
-    {
-        if (!IsFamily) return (true, null, null);
-
-        var busy = EntriesFor(date).Where(l => l.IsMine && l.KidId != null).Select(l => l.KidId).ToHashSet();
-        var free = Kids.Where(k => !busy.Contains(k.Key)).ToList();
-        if (Kids.Count == 0)
-        {
-            await Popups.ShowAlert("אין ילדים בחשבון", "כדי לקבוע שיעור, הוסיפו את הילדים בעמוד \"הפרופיל שלי\".", "הבנתי");
-            return (false, null, null);
-        }
-        if (free.Count == 0)
-        {
-            await Popups.ShowAlert("לא ניתן לקבוע", "לכל הילדים כבר יש שיעור ביום הזה.", "הבנתי");
-            return (false, null, null);
-        }
-        if (Kids.Count == 1) return (true, free[0].Key, free[0].Value.FullName);
-
-        string? choice = await Popups.ShowActionSheet("עבור מי השיעור?", "ביטול", null, free.Select(k => k.Value.FullName).ToArray());
-        var picked = free.FirstOrDefault(k => k.Value.FullName == choice);
-        return picked.Key == null ? (false, null, null) : (true, picked.Key, picked.Value.FullName);
-    }
-
-    /// <summary>
     /// האם שיעור באורך הזה שמתחיל ב-start (כולל ההפסקה אחריו) לא חופף לאף שיעור/חסימה - אותו חוק כמו בשרת.
     /// </summary>
     internal static bool Fits(List<(TimeSpan Start, TimeSpan End)> busy, TimeSpan start, int minutes, int breakMinutes)
@@ -653,40 +630,47 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         DateTime targetDate = _currentSelectedDate.Date;
         string targetDateStr = targetDate.ToString("yyyy-MM-dd");
 
-        var (kidOk, kidId, kidName) = await PickKid(targetDate);
-        if (!kidOk) return;
-
-        int? chosen = await AskDuration(targetDate, slotTimeStr, $"קביעת שיעור לשעה {slotTimeStr}\nבחר משך שיעור:");
-        if (chosen == null) return;
-        int duration = chosen.Value;
-
-        Task<string?> availabilityCheck = CheckSlotAvailable(targetDate, slotTimeStr, duration, kidId);
-
-        string? subjectAction = await Popups.ShowActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
-        if (string.IsNullOrEmpty(subjectAction)) return;
-
-        bool online = false;
-        if (ScheduleRules.Current.OnlineEnabled)
+        // בחשבון משפחתי: רק ילדים שאין להם עדיין שיעור ביום הזה
+        var kids = new List<KeyValuePair<string, KidModel>>();
+        if (IsFamily)
         {
-            const string atHome = "🏠 פרונטלי (אופק מגיע אליך)";
-            const string remote = "💻 אונליין (בגוגל מיט)";
-            string? where = await Popups.ShowActionSheet("איפה השיעור?", "ביטול", null, atHome, remote);
-            if (string.IsNullOrEmpty(where)) return;
-            online = where == remote;
+            var busyKids = EntriesFor(targetDate).Where(l => l.IsMine && l.KidId != null).Select(l => l.KidId).ToHashSet();
+            kids = Kids.Where(k => !busyKids.Contains(k.Key)).ToList();
+            if (Kids.Count == 0) { await Popups.ShowAlert("אין ילדים בחשבון", "כדי לקבוע שיעור, הוסיפו את הילדים ב\"פרופיל\".", "הבנתי"); return; }
+            if (kids.Count == 0) { await Popups.ShowAlert("לא ניתן לקבוע", "לכל הילדים כבר יש שיעור ביום הזה.", "הבנתי"); return; }
         }
 
-        string? unavailableReason;
-        using (Popups.Busy("בודק שהשעה פנויה...")) unavailableReason = await availabilityCheck;
-        if (unavailableReason != null)
+        var lengths = AvailableLengths(targetDate, slotTimeStr);
+        BookingChoice choice = await DefaultChoice(kids, lengths);
+        NoteFilesResult? extras;
+        while (true)
         {
-            await Popups.ShowAlert("לא ניתן לקבוע", unavailableReason, "הבנתי");
-            return;
-        }
+            // מסך 1: ילד, משך, מקצוע, פרונטלי/אונליין
+            var picked = await AskBookingOptions(targetDate, slotTimeStr, kids, lengths, choice);
+            if (picked == null) return;
+            choice = picked;
 
-        // הערה וקבצים בחלון אחד, לפני הקביעה (הקבצים עולים אחרי שהשיעור נקבע)
-        var extras = await Popups.ShowNoteAndFiles("הערות וקבצים (לא חובה)", "יש חומר שתרצה שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
-                                                   null, null, "קבע את השיעור");
-        if (extras == null) return;
+            // בדיקה מוקדמת ברקע, בזמן שממלאים הערות
+            Task<string?> availabilityCheck = CheckSlotAvailable(targetDate, slotTimeStr, choice.Duration, choice.KidId);
+
+            // מסך 2: הערה וקבצים (הקבצים עולים אחרי שהשיעור נקבע). "חזרה" - למסך 1.
+            extras = await Popups.ShowNoteAndFiles("הערות וקבצים (לא חובה)", "יש חומר שתרצה שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
+                                                   null, null, "קבע את השיעור", "חזרה");
+            if (extras == null) continue;
+
+            string? unavailableReason;
+            using (Popups.Busy("בודק שהשעה פנויה...")) unavailableReason = await availabilityCheck;
+            if (unavailableReason != null)
+            {
+                await Popups.ShowAlert("לא ניתן לקבוע", unavailableReason, "הבנתי");
+                return;
+            }
+            break;
+        }
+        string? kidId = choice.KidId, kidName = choice.KidName;
+        int duration = choice.Duration;
+        string subjectAction = choice.Subject;
+        bool online = choice.Online;
 
         string? newLessonId;
         bool filesFailed = false;
@@ -731,8 +715,14 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         if (filesFailed)
             sent = (extras.Note.Length > 0 ? "\nההערה נשלחה לאופק." : "") +
                    "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ביומן ← \"הערות וקבצים\".";
-        await Popups.ShowAlert("✅ השיעור נקבע",
-            $"השיעור {whose}נקבע ל-{targetDate:dd/MM} בשעה {slotTimeStr}.{sent}", "מעולה");
+        _ = SaveLastBooking(choice);
+        var bookedLesson = new ScheduleEntry
+        {
+            DateString = targetDateStr, StartTimeString = slotTimeStr, DurationMinutes = duration, IsMine = true,
+            Subject = subjectAction, KidId = kidId, StudentName = kidName, IsOnline = online,
+            OnlineLink = online ? EntriesFor(targetDate).FirstOrDefault(l => l.Id == newLessonId)?.OnlineLink : null
+        };
+        await ShowBooked(bookedLesson, $"השיעור {whose}נקבע ל{targetDate.ToString("dddd d/M", Hebrew)} בשעה {slotTimeStr}.{sent}");
     }
 
     /// <summary>מעלה את הקבצים החדשים ושומר את רשימת הקבצים המלאה של השיעור. false אם משהו נכשל.</summary>
@@ -1164,8 +1154,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     }
 
     /// <summary>הערה למורה וקבצים לשיעור - בחלון אחד. שומר רק את מה שהשתנה.</summary>
-    private async Task HandleNotesAndFiles(ScheduleEntry lesson)
+    /// <param name="host">איפה להציג את החלונות (ממסך הבית - החלונות של מסך הבית).</param>
+    internal async Task HandleNotesAndFiles(ScheduleEntry lesson, PopupHost? host = null)
     {
+        var Popups = host ?? this.Popups;
         var result = await Popups.ShowNoteAndFiles("הערות וקבצים",
             $"{LessonTitle(lesson, withIcon: false)} · {lesson.StartTimeString}", lesson.StudentNotes, lesson.Files, "שמירה");
         if (result == null) return;

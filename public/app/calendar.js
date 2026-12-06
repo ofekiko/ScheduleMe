@@ -1,15 +1,16 @@
 // ==========================================
 // היומן: ימי השבוע, השיעורים שלי, ושעות פנויות/תפוסות. כל החוקים נבדקים שוב בשרת.
 // ==========================================
-import { api, saveLessonNote, emailTeacher } from "./firebase.js";
+import { api, saveLessonNote, emailTeacher, saveLastBooking } from "./firebase.js";
 import {
     h, icon, alertBox, confirmBox, sheet, toast, spinner, busy, withBusy,
-    israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, HEB_DAY_LETTERS, HEB_MONTHS, lengthText, formSheet
+    israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, dayName, HEB_DAY_LETTERS, HEB_MONTHS, lengthText, formSheet
 } from "./ui.js";
 import { state, kidList, isFamily, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
 import { noteAndFilesSheet, saveLessonFiles } from "./lessons.js";
 import { pushBanner } from "./push.js";
+import { addToCalendar } from "./calexport.js";
 
 const cal = {
     selected: null,          // "YYYY-MM-DD"
@@ -234,6 +235,7 @@ function lastSlot(date) {
 }
 
 function draw() {
+    if (!body || !body.isConnected) return; // היומן לא מוצג (למשל עריכת הערה ממסך הבית)
     if (!body) return;
     drawHeader();
     body.replaceChildren();
@@ -345,19 +347,6 @@ export function lessonCard(l, onclick, past = false) {
 
 // ---------------- קביעת שיעור ----------------
 
-async function pickKid(date) {
-    if (!isFamily()) return { ok: true, kidId: null, kidName: null };
-    const kids = kidList();
-    if (!kids.length) { await alertBox("אין ילדים בחשבון", "כדי לקבוע שיעור, הוסיפו את הילדים ב\"פרופיל\" ← \"הפרטים שלי\"."); return { ok: false }; }
-    const busyKids = new Set(entriesFor(date).filter(l => l.IsMine && l.KidId).map(l => l.KidId));
-    const free = kids.filter(([id]) => !busyKids.has(id));
-    if (!free.length) { await alertBox("לא ניתן לקבוע", "לכל הילדים כבר יש שיעור ביום הזה."); return { ok: false }; }
-    if (kids.length === 1) return { ok: true, kidId: free[0][0], kidName: free[0][1].FullName };
-    const choice = await sheet("עבור מי השיעור?", free.map(([id, k]) => ({ text: k.FullName, value: id })));
-    if (!choice) return { ok: false };
-    return { ok: true, kidId: choice, kidName: Object.fromEntries(kids)[choice].FullName };
-}
-
 /** בחירת אורך שיעור שמתחיל ב-time: רק אורכים שנכנסים לפני השיעור הבא (ובשישי - עד הסוף). */
 function askDuration(date, time, title) {
     const start = toMinutes(time), r = state.rules;
@@ -368,36 +357,84 @@ function askDuration(date, time, title) {
     return sheet(title, lengths.map(m => ({ text: lengthText(m), value: m })));
 }
 
+const SUBJECTS = ["מתמטיקה", "מדעי המחשב"];
+
+/** האורכים שנכנסים לפני השיעור הבא (ובשישי - עד הסוף). תמיד לפחות שעה (השרת יסביר אם לא). */
+function availableLengths(date, time) {
+    const start = toMinutes(time), r = state.rules;
+    const lengths = [60, 90, 120]
+        .filter(m => fits(cal.busy || [], start, m))
+        .filter(m => dayOfWeek(date) !== 5 || start + m + r.breakMinutes <= r.fridayEnd);
+    return lengths.length ? lengths : [60];
+}
+
+/** שורת כפתורי בחירה: אחד מסומן, לחיצה מחליפה. */
+function choiceRow(options, get, set) {
+    const row = h("div", { class: "choice-row" });
+    const paint = () => [...row.children].forEach((b, i) => b.classList.toggle("on", options[i].value === get()));
+    options.forEach(o => row.append(h("button", { class: "choice", type: "button", onclick: () => { set(o.value); paint(); } }, o.text)));
+    paint();
+    return row;
+}
+
+/** מסך 1 של הקביעה: ילד (בחשבון משפחתי), משך, מקצוע ופרונטלי/אונליין - בחלון אחד. null אם ביטלו. */
+async function bookingOptions(date, time, kids, lengths, current) {
+    const c = { ...current };
+    const label = t => h("div", { class: "section-label" }, t);
+    const content = h("div", { class: "booking-form" },
+        h("div", { class: "center muted", style: "margin-bottom:4px" }, `${dayName(date)} · ${time}`),
+        kids.length > 1 ? label("עבור מי השיעור") : null,
+        kids.length > 1 ? choiceRow(kids.map(([id, k]) => ({ text: k.FullName, value: id })), () => c.kidId, v => { c.kidId = v; }) : null,
+        label("משך"),
+        choiceRow(lengths.map(m => ({ text: lengthText(m), value: m })), () => c.duration, v => { c.duration = v; }),
+        label("מקצוע"),
+        choiceRow(SUBJECTS.map(s => ({ text: s, value: s })), () => c.subject, v => { c.subject = v; }),
+        state.rules.onlineEnabled ? label("איפה") : null,
+        state.rules.onlineEnabled ? choiceRow([{ text: "פרונטלי (אופק מגיע אליך)", value: false }, { text: "אונליין (גוגל מיט)", value: true }], () => c.online, v => { c.online = v; }) : null);
+    if (!await formSheet("קביעת שיעור", content, "המשך")) return null;
+    c.online = !!(state.rules.onlineEnabled && c.online);
+    c.kidName = c.kidId ? (Object.fromEntries(kids)[c.kidId] || {}).FullName || null : null;
+    return c;
+}
+
 async function onFreeSlot(time) {
     const date = cal.selected;
-    const kid = await pickKid(date);
-    if (!kid.ok) return;
-
-    const r = state.rules;
-    const duration = await askDuration(date, time, `קביעת שיעור לשעה ${time}\nבחרו משך שיעור`);
-    if (!duration) return;
-
-    // בדיקה מוקדמת מול השרת במקביל לשאלות
-    const check = api.bookLesson({ date, start: time, duration, subject: null, kidId: kid.kidId, dryRun: true }).then(() => null, e => e.message);
-
-    const subject = await sheet("בחרו מקצוע", [{ text: "מתמטיקה" }, { text: "מדעי המחשב" }]);
-    if (!subject) return;
-
-    let online = false;
-    if (r.onlineEnabled) {
-        const where = await sheet("איפה השיעור?", [
-            { text: "פרונטלי (אופק מגיע אליך)", icon: "home", value: "home" },
-            { text: "אונליין (בגוגל מיט)", icon: "videocam", value: "online" }]);
-        if (!where) return;
-        online = where === "online";
+    // בחשבון משפחתי: רק ילדים שאין להם עדיין שיעור ביום הזה
+    let kids = [];
+    if (isFamily()) {
+        const all = kidList();
+        if (!all.length) { await alertBox("אין ילדים בחשבון", "כדי לקבוע שיעור, הוסיפו את הילדים ב\"פרופיל\" (בתפריט ☰)."); return; }
+        const busyKids = new Set(entriesFor(date).filter(l => l.IsMine && l.KidId).map(l => l.KidId));
+        kids = all.filter(([id]) => !busyKids.has(id));
+        if (!kids.length) { await alertBox("לא ניתן לקבוע", "לכל הילדים כבר יש שיעור ביום הזה."); return; }
     }
 
-    const problem = await withBusy("בודק שהשעה פנויה...", () => check);
-    if (problem) { await alertBox("לא ניתן לקבוע", problem); return; }
+    // מסומן מראש: מה שנבחר בפעם הקודמת (אם עדיין אפשרי)
+    const lengths = availableLengths(date, time);
+    const last = (state.profile && state.profile.LastBooking) || {};
+    let choice = {
+        kidId: kids.length ? kids[0][0] : null,
+        duration: lengths.includes(last.Duration) ? last.Duration : lengths[0],
+        subject: SUBJECTS.includes(last.Subject) ? last.Subject : SUBJECTS[0],
+        online: !!(last.Online && state.rules.onlineEnabled)
+    };
 
-    // הערה וקבצים בחלון אחד, לפני הקביעה (הקבצים עולים אחרי שהשיעור נקבע)
-    const extras = await noteAndFilesSheet({ title: "הערות וקבצים (לא חובה)", sub: "יש חומר שתרצו שנעבור עליו? אפשר לכתוב או לצרף דף עבודה", accept: "קביעת השיעור" });
-    if (!extras) return;
+    let extras;
+    for (;;) {
+        const picked = await bookingOptions(date, time, kids, lengths, choice);
+        if (!picked) return;
+        choice = picked;
+        // בדיקה מוקדמת מול השרת בזמן שממלאים הערות
+        const check = api.bookLesson({ date, start: time, duration: choice.duration, subject: null, kidId: choice.kidId, dryRun: true }).then(() => null, e => e.message);
+        // מסך 2: הערה וקבצים ("חזרה" - למסך 1). הקבצים עולים אחרי שהשיעור נקבע.
+        extras = await noteAndFilesSheet({ title: "הערות וקבצים (לא חובה)", sub: "יש חומר שתרצו שנעבור עליו? אפשר לכתוב או לצרף דף עבודה", accept: "קביעת השיעור", cancel: "חזרה" });
+        if (!extras) continue;
+        const problem = await withBusy("בודק שהשעה פנויה...", () => check);
+        if (problem) { await alertBox("לא ניתן לקבוע", problem); return; }
+        break;
+    }
+    const { duration, subject, online } = choice;
+    const kid = { kidId: choice.kidId, kidName: choice.kidName };
 
     let filesFailed = false;
     // מסך טעינה עד שהשיעור נקבע, הקבצים עלו והיומן מתעדכן (אי אפשר ללחוץ על משהו אחר בינתיים)
@@ -421,7 +458,22 @@ async function onFreeSlot(time) {
     if (filesFailed) sent = (hasNote ? "\nההערה נשלחה לאופק." : "") + "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ביומן ← \"הערות וקבצים\".";
     else if (hasNote || n) sent = "\n" + (hasNote ? "ההערה" : "") + (hasNote && n ? " ו" : "") +
         (n === 1 ? "הקובץ" : n ? `${n} הקבצים` : "") + (hasNote && !n ? " נשלחה" : " נשלחו") + " לאופק.";
-    await alertBox("השיעור נקבע", `השיעור ${whose}נקבע ל-${dm(date)} בשעה ${time}.${sent}`, "מעולה");
+    const lastBooking = { Duration: duration, Subject: subject, Online: online };
+    if (state.profile) state.profile.LastBooking = lastBooking;
+    saveLastBooking(lastBooking).catch(() => {});
+
+    const booked = entriesFor(date).find(l => l.IsMine && l.StartTimeString === time) ||
+        { DateString: date, StartTimeString: time, DurationMinutes: duration, Subject: subject, KidId: kid.kidId, StudentName: kid.kidName, IsOnline: online };
+    const add = await sheet(`השיעור נקבע\n${kid.kidName ? kid.kidName + " · " : ""}${dayName(date)} בשעה ${time}`,
+        [{ text: "הוספה ליומן שלי", icon: "event", value: "add" }], "מעולה",
+        sent ? h("div", { class: "pre center muted", style: "margin-bottom:8px" }, sent.trim()) : null);
+    if (add === "add") addToCalendar(booked);
+}
+
+/** מסך הבית: "הערות וקבצים" לשיעור הבא (אותו חלון כמו ביומן). */
+export async function editLessonNote(l) {
+    if (!cal.selected) cal.selected = israelNow().date;
+    await editNote(l);
 }
 
 // ---------------- רשימת המתנה ----------------

@@ -1,0 +1,193 @@
+using Firebase.Database.Query;
+
+namespace OfekTutor.Controls;
+
+/// <summary>
+/// התלמיד: הסרגל העליון (☰ + כותרת) בכל המסכים, ותפריט הצד שנפתח ממנו:
+/// הודעות · פרופיל · צור קשר · פרטיות ואבטחה · התנתקות.
+/// התפריט נפתח מעל המסך (נכנס לגריד הראשי של הדף) ונסגר בלחיצה על הרקע.
+/// </summary>
+public static class StudentMenu
+{
+    public const string TeacherPhone = "0558824368";
+    private const double PanelWidth = 290;
+
+    /// <summary>הסרגל העליון: ☰ (עם נקודה אדומה כשיש הודעה חדשה) והכותרת.</summary>
+    public static View TopBar(ContentPage page, string title, PopupHost popups)
+    {
+        var dot = new Border
+        {
+            WidthRequest = 10, HeightRequest = 10, StrokeThickness = 0, BackgroundColor = Theme.Danger,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+            HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Start, Margin = new Thickness(0, 6, 6, 0),
+            IsVisible = MessagesState.Unread > 0
+        };
+        var burger = new Grid
+        {
+            WidthRequest = 44, HeightRequest = 44,
+            Children = { Theme.Icon("menu", Theme.Text, 26), dot }
+        };
+        burger.OnTap(() => Open(page, popups));
+        void Sync() => dot.IsVisible = MessagesState.Unread > 0;
+        MessagesState.Changed += Sync;
+
+        var bar = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(44)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(44)) },
+            Padding = new Thickness(8, 4),
+            BackgroundColor = Theme.Surface
+        };
+        bar.Add(burger, 0, 0);
+        bar.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        return new VerticalStackLayout { Spacing = 0, Children = { bar, new BoxView { HeightRequest = 1, Color = Theme.Line } } };
+    }
+
+    /// <summary>פותח את תפריט הצד מעל הדף (צריך שה-Content של הדף יהיה Grid).</summary>
+    public static async void Open(ContentPage page, PopupHost popups)
+    {
+        if (page.Content is not Grid root) return;
+        PopupHost.DismissAll();
+
+        var dim = new BoxView { Color = Color.FromArgb("#111827"), Opacity = 0 };
+        var panel = new Border
+        {
+            WidthRequest = PanelWidth, HorizontalOptions = LayoutOptions.Start, // RTL: מימין
+            BackgroundColor = Theme.Surface, StrokeThickness = 0,
+        };
+        var overlay = new Grid { Children = { dim, panel } };
+        Grid.SetRowSpan(overlay, Math.Max(1, root.RowDefinitions.Count));
+        Grid.SetColumnSpan(overlay, Math.Max(1, root.ColumnDefinitions.Count));
+
+        bool closing = false;
+        async Task Close()
+        {
+            if (closing) return;
+            closing = true;
+            await Task.WhenAll(panel.TranslateToAsync(Shift(), 0, 180, Easing.CubicIn), dim.FadeToAsync(0, 180));
+            root.Children.Remove(overlay);
+        }
+        // RTL: התפריט בצד ימין, ונכנס מימין (ב-Windows ההיפוך לא תמיד חל על ההזזה, אז לפי הכיוון בפועל)
+        double Shift() => page.FlowDirection == FlowDirection.RightToLeft ? PanelWidth : -PanelWidth;
+
+        dim.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(async () => await Close()) });
+
+        async void Go(Func<Task> action)
+        {
+            await Close();
+            try { await action(); }
+            catch (Exception ex) { AppLog.Error("StudentMenu.Go", ex); }
+        }
+
+        string name = MessagesState.StudentName;
+        var avatar = new Border
+        {
+            WidthRequest = 46, HeightRequest = 46, StrokeThickness = 0, BackgroundColor = Theme.PrimarySoft,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+            Content = name.Length > 0
+                ? new Label { Text = name[..1], FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Theme.Primary, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
+                : Theme.Icon("person", Theme.Primary, 26)
+        };
+        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12, Padding = new Thickness(18, 46, 18, 18) };
+        head.Add(avatar, 0, 0);
+        head.Add(new VerticalStackLayout
+        {
+            VerticalOptions = LayoutOptions.Center, Spacing = 0,
+            Children =
+            {
+                new Label { Text = name.Length > 0 ? $"שלום, {FirstName(name)}" : "שלום", FontSize = 17, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text },
+                new Label { Text = FirebaseService.CurrentEmail ?? "", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, LineBreakMode = LineBreakMode.TailTruncation }
+            }
+        }, 1, 0);
+
+        var unread = MessagesState.Unread;
+        var items = new VerticalStackLayout
+        {
+            Spacing = 0,
+            Children =
+            {
+                head,
+                Line(),
+                Item("forum", "הודעות", () => Go(() => page.Navigation.PushAsync(new MessagesPage())), badge: unread),
+                Item("person", "פרופיל", () => Go(() => page.Navigation.PushAsync(new StudentProfilePage(FirebaseService.CurrentEmail ?? "")))),
+                Line(),
+                Item("support_agent", "צור קשר", () => Go(() => ShowContact(popups))),
+                Item("shield", "פרטיות ואבטחה", () => Go(() => page.Navigation.PushAsync(new PrivacyPolicyPage()))),
+                Line(),
+                Item("logout", "התנתקות", () => Go(() => Logout(popups)), Theme.Danger)
+            }
+        };
+        panel.Content = new ScrollView { Content = items };
+
+        root.Children.Add(overlay);
+        panel.TranslationX = Shift();
+        await Task.WhenAll(panel.TranslateToAsync(0, 0, 220, Easing.CubicOut), dim.FadeToAsync(0.4, 220));
+    }
+
+    public static string FirstName(string full) => (full ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+
+    private static View Line() => new BoxView { HeightRequest = 1, Color = Theme.Line, Margin = new Thickness(0, 6) };
+
+    private static View Item(string icon, string text, Action onTap, Color? color = null, int badge = 0)
+    {
+        var grid = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(36)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            Padding = new Thickness(18, 13)
+        };
+        grid.Add(Theme.Icon(icon, color ?? Theme.Slate, 22), 0, 0);
+        grid.Add(new Label { Text = text, FontSize = Theme.FontBody, TextColor = color ?? Theme.Text, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        if (badge > 0)
+            grid.Add(new Border
+            {
+                BackgroundColor = Theme.Danger, StrokeThickness = 0, Padding = new Thickness(7, 1),
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 }, VerticalOptions = LayoutOptions.Center,
+                Content = new Label { Text = badge > 9 ? "9+" : badge.ToString(), FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }
+            }, 2, 0);
+        grid.OnTap(onTap);
+        return grid;
+    }
+
+    public static async Task Logout(PopupHost popups)
+    {
+        if (!await popups.ShowConfirm("התנתקות", "להתנתק מהאפליקציה?", "כן, התנתק", "ביטול")) return;
+        // ההתראות ממשיכות להגיע גם אחרי התנתקות (תזכורות לשיעורים), לכן לא מוחקים את כתובת ההתראות
+        FirebaseService.SignOut();
+        MessagesState.Reset();
+        Application.Current!.Windows[0].Page = new AppNavigationPage(new LoginPage());
+    }
+
+    public static async Task OpenWhatsApp(string? text = null)
+    {
+        string url = $"https://wa.me/972{TeacherPhone[1..]}" + (string.IsNullOrEmpty(text) ? "" : $"?text={Uri.EscapeDataString(text)}");
+        await Launcher.OpenAsync(new Uri(url));
+    }
+
+    public static async Task ShowContact(PopupHost popups)
+    {
+        const string whatsapp = "💬 שלח הודעת WhatsApp";
+        const string call = "📞 חיוג";
+        const string copy = "📋 העתק מספר טלפון";
+
+        string? choice = await popups.ShowActionSheet("צור קשר עם אופק", "סגור",
+            new PopupAction(whatsapp, Color.FromArgb("#1F9D55")),
+            new PopupAction(call),
+            new PopupAction(copy));
+        try
+        {
+            switch (choice)
+            {
+                case whatsapp: await OpenWhatsApp(); break;
+                case call: PhoneDialer.Open(TeacherPhone); break;
+                case copy:
+                    await Clipboard.SetTextAsync(TeacherPhone);
+                    await popups.ShowAlert("הועתק", "מספר הטלפון הועתק.", "אישור");
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"Contact/{choice}", ex);
+            await popups.ShowAlert("לא זמין", $"לא הצלחנו לפתוח. מספר הטלפון: {TeacherPhone}", "סגור");
+        }
+    }
+}

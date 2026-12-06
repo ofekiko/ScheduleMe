@@ -1,0 +1,125 @@
+// ==========================================
+// מסך הבית: ברכה לפי השעה + התאריך, "השיעור הבא שלך" (פרטים, הערות וקבצים, הודעה לאופק),
+// שיעורי הבית האחרונים וסיכום השיעור האחרון
+// ==========================================
+import { api } from "./firebase.js";
+import { h, icon, sheet, spinner, israelNow, addDays, toMinutes, fromMinutes, dayOfWeek, dm, HEB_DAYS, HEB_MONTHS, lengthText } from "./ui.js";
+import { state, lessonTitle } from "./state.js";
+import { screen, go } from "./main.js";
+import { openInCalendar, editLessonNote } from "./calendar.js";
+import { whatsApp, refreshUnread } from "./menu.js";
+import { pushBanner } from "./push.js";
+import { addToCalendar } from "./calexport.js";
+
+const firstName = n => String(n || "").trim().split(/\s+/)[0] || "";
+
+function greeting() {
+    const hour = Math.floor(israelNow().minutes / 60);
+    return hour >= 5 && hour < 12 ? "בוקר טוב" : hour >= 12 && hour < 17 ? "צהריים טובים" : "ערב טוב";
+}
+
+/** "יום ראשון, 6 בדצמבר 2026" */
+function todayText() {
+    const d = israelNow().date;
+    return `יום ${HEB_DAYS[dayOfWeek(d)]}, ${Number(d.slice(8, 10))} ב${HEB_MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+}
+
+/** "היום" / "מחר" / "יום שלישי · 15/12" */
+function dayTag(date) {
+    const today = israelNow().date;
+    if (date === today) return "היום";
+    if (date === addDays(today, 1)) return "מחר";
+    return `יום ${HEB_DAYS[dayOfWeek(date)]} · ${dm(date)}`;
+}
+
+const range = l => `${l.StartTimeString}–${fromMinutes(toMinutes(l.StartTimeString) + l.DurationMinutes)}`;
+
+export async function renderHome() {
+    const p = state.profile || {};
+    const cards = h("div", { class: "home-cards" }, spinner());
+    screen("ScheduleMe", h("div", {},
+        pushBanner(),
+        h("div", { class: "hello" },
+            h("h2", {}, `${greeting()}${firstName(p.FullName) ? ", " + firstName(p.FullName) : ""}`),
+            h("div", { class: "hello-date" }, todayText())),
+        cards), { tab: "home" });
+    refreshUnread();
+
+    const now = israelNow();
+    const [sched, notes] = await Promise.allSettled([
+        api.getSchedule(now.date, addDays(now.date, Math.max(state.rules.maxDaysAhead || 14, 14))),
+        api.myLessonNotes()
+    ]);
+
+    const parts = [];
+    if (sched.status === "fulfilled") {
+        const res = sched.value;
+        if (res.rules) Object.assign(state.rules, res.rules);
+        const next = Object.values(res.days || {}).flat().filter(l => l.IsMine)
+            .filter(l => l.DateString > now.date || toMinutes(l.StartTimeString) + l.DurationMinutes > now.minutes)
+            .sort((a, b) => (a.DateString + a.StartTimeString).localeCompare(b.DateString + b.StartTimeString))[0];
+        parts.push(next ? nextCard(next) : noLessonCard());
+    } else {
+        parts.push(h("div", { class: "card" }, h("p", { class: "muted" }, "לא הצלחנו לטעון את השיעורים. בדקו את החיבור."),
+            h("button", { class: "btn secondary", onclick: renderHome }, "נסו שוב")));
+    }
+    const list = notes.status === "fulfilled" ? notes.value : [];
+    const hw = list.find(n => n.Homework && n.Homework.trim());
+    if (hw) parts.push(h("div", { class: "box hw home-box" }, h("div", { class: "meta" }, icon("assignment"), `שיעורי בית · ${noteWhen(hw)}`), h("div", { class: "pre" }, hw.Homework)));
+    const sum = list.find(n => n.Summary && n.Summary.trim());
+    if (sum) parts.push(h("button", { class: "card summary-card", onclick: () => go("notes") },
+        h("div", { class: "meta" }, icon("menu_book"), `סיכום השיעור האחרון · ${noteWhen(sum)}`),
+        h("div", { class: "clamp3" }, sum.Summary),
+        h("div", { class: "more" }, "לסיכום המלא")));
+    cards.replaceChildren(...parts);
+}
+
+const noteWhen = n => `${n.KidId && n.StudentName ? n.StudentName + " · " : ""}${n.Subject} · יום ${HEB_DAYS[dayOfWeek(n.DateString)]} ${dm(n.DateString)}`;
+
+function nextCard(l) {
+    const today = israelNow().date;
+    const soon = l.DateString <= addDays(today, 1);
+    const metas = [
+        h("span", { class: "meta" }, icon("schedule"), lengthText(l.DurationMinutes)),
+        h("span", { class: "meta" }, icon(l.IsOnline ? "videocam" : "home"), l.IsOnline ? "אונליין" : "פרונטלי"),
+        l.IsRecurring ? h("span", { class: "meta" }, icon("repeat"), "קבוע") : null,
+        (l.Files || []).length ? h("span", { class: "meta" }, icon("attach_file"), `${l.Files.length} קבצים`) : null
+    ];
+    const join = l.IsOnline && l.OnlineLink && l.DateString === today
+        ? h("button", { class: "btn join", onclick: () => window.open(l.OnlineLink, "_blank") }, icon("videocam"), " הצטרפות לשיעור") : null;
+    return h("div", { class: "card next-card" },
+        h("div", { class: "next-head" }, h("h3", {}, "השיעור הבא שלך"), h("span", { class: `day-tag${soon ? " soon" : ""}` }, dayTag(l.DateString))),
+        h("div", { class: "next-title" }, `${lessonTitle(l)} · ${range(l)}`),
+        h("div", { class: "meta-row" }, metas),
+        join,
+        h("button", { class: "btn primary", onclick: () => details(l) }, "פרטי השיעור"),
+        h("div", { class: "row2 next-actions" },
+            h("button", { class: "btn secondary", onclick: async () => { await editLessonNote(l); renderHome(); } }, icon("attach_file"), " הערות וקבצים"),
+            h("button", { class: "btn wa", onclick: () => whatsApp(`היי אופק, לגבי השיעור ב${dayTag(l.DateString).replace(" · ", " ")} בשעה ${l.StartTimeString}: `) }, icon("chat"), " הודעה לאופק")));
+}
+
+function noLessonCard() {
+    return h("div", { class: "card next-card" },
+        h("h3", {}, "השיעור הבא שלך"),
+        h("p", { class: "muted" }, "אין שיעורים מתוכננים כרגע."),
+        h("button", { class: "btn primary", onclick: () => go("calendar") }, "לקביעת שיעור"));
+}
+
+async function details(l) {
+    const lines = [
+        `📅 יום ${HEB_DAYS[dayOfWeek(l.DateString)]} ${dm(l.DateString)}`,
+        `🕐 ${range(l)} (${lengthText(l.DurationMinutes)})`,
+        l.IsOnline ? "💻 אונליין (גוגל מיט)" : "🏠 פרונטלי",
+        l.IsRecurring ? "🔁 שיעור קבוע - כל שבוע" : null,
+        l.StudentNotes ? `📝 ההערה שלי: ${l.StudentNotes}` : null,
+        (l.Files || []).length ? `📎 ${l.Files.length} קבצים מצורפים` : null
+    ].filter(Boolean);
+    const opts = [];
+    if (l.IsOnline && l.OnlineLink) opts.push({ text: "קישור לשיעור", icon: "videocam", value: "link" });
+    opts.push({ text: "פתיחה ביומן (ביטול / העברה)", icon: "calendar_month", value: "cal" });
+    opts.push({ text: "הוספה ליומן שלי", icon: "event", value: "add" });
+    const choice = await sheet(lessonTitle(l), opts, "סגירה", h("div", { class: "pre", style: "font-size:15px;margin-bottom:10px" }, lines.join("\n")));
+    if (choice === "cal") openInCalendar(l);
+    else if (choice === "add") addToCalendar(l);
+    else if (choice === "link") window.open(l.OnlineLink, "_blank");
+}

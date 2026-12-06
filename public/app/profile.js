@@ -1,51 +1,11 @@
 // ==========================================
-// פרופיל: הפרטים שלי (כולל ילדים בחשבון משפחתי), צור קשר, פרטיות, התנתקות ומחיקת חשבון
+// פרופיל: הפרטים שלי (כולל ילדים בחשבון משפחתי), התראות, שינוי סיסמה ומחיקת חשבון (נפתח מתפריט הצד)
 // ==========================================
-import { api, saveProfile, resetPassword, auth, TEACHER_PHONE } from "./firebase.js";
+import { api, saveProfile, resetPassword, auth } from "./firebase.js";
 import { h, icon, alertBox, confirmBox, sheet, toast, withBusy } from "./ui.js";
 import { state, GRADES, UNITS } from "./state.js";
 import { screen, go, logout } from "./main.js";
 import { pushRow } from "./push.js";
-
-export function renderProfile() {
-    const p = state.profile || {};
-    const row = (ic, text, onclick, danger = false) =>
-        h("button", { class: `list-row${danger ? " danger" : ""}`, onclick }, icon(ic), text, danger ? null : icon("chevron_left", "chev"));
-    screen("פרופיל", h("div", {},
-        h("div", { class: "avatar" }, icon("person")),
-        h("div", { class: "center", style: "font-size:22px;font-weight:600" }, p.FullName || ""),
-        h("div", { class: "center", style: "color:var(--muted);font-size:14px;margin-bottom:16px", dir: "ltr" }, auth.currentUser ? auth.currentUser.email : ""),
-        h("div", { class: "card", style: "padding:0 14px" },
-            row("badge", "הפרטים שלי", () => go("details")), h("div", { class: "divider" }),
-            row("support_agent", "צור קשר עם אופק", contact), h("div", { class: "divider" }),
-            row("privacy_tip", "מדיניות פרטיות", () => window.open("/privacy/", "_blank")), h("div", { class: "divider" }),
-            row("ios_share", "התקנה במסך הבית", installHelp), h("div", { class: "divider" }),
-            row("logout", "התנתקות", async () => { if (await confirmBox("התנתקות", "להתנתק?", "כן, התנתק", "ביטול")) logout(); }, true))),
-        { tab: "profile" });
-}
-
-async function contact() {
-    const intl = "972" + TEACHER_PHONE.slice(1);
-    const choice = await sheet("צור קשר עם אופק", [
-        { text: "הודעת WhatsApp", icon: "chat", value: "wa" },
-        { text: `התקשרות (${TEACHER_PHONE})`, icon: "call", value: "call" }], "סגירה");
-    if (choice === "wa") window.open(`https://wa.me/${intl}`, "_blank");
-    if (choice === "call") location.href = `tel:${TEACHER_PHONE}`;
-}
-
-function installHelp() {
-    const steps = h("div", { style: "font-size:15px" },
-        h("p", { style: "margin:0 0 8px;font-weight:600" }, "באייפון (Safari):"),
-        h("ol", { style: "margin:0 0 12px;padding-inline-start:20px" },
-            h("li", {}, "לוחצים על כפתור השיתוף ", icon("ios_share"), " בתחתית המסך"),
-            h("li", {}, "בוחרים \"הוספה למסך הבית\""),
-            h("li", {}, "לוחצים \"הוסף\" - ומעכשיו ScheduleMe נפתח כמו אפליקציה")),
-        h("p", { style: "margin:0 0 8px;font-weight:600" }, "באנדרואיד (Chrome):"),
-        h("ol", { style: "margin:0;padding-inline-start:20px" },
-            h("li", {}, "לוחצים על התפריט ", icon("more_vert"), " בפינה העליונה"),
-            h("li", {}, "בוחרים \"הוספה למסך הבית\" או \"התקנת אפליקציה\"")));
-    return sheet("התקנה במסך הבית", [], "הבנתי", steps);
-}
 
 // ---------------- הפרטים שלי ----------------
 
@@ -96,12 +56,12 @@ export function renderDetails() {
             await withBusy("שומר את הפרטים...", () => saveProfile(changes));
             Object.assign(state.profile, changes);
             toast("הפרטים נשמרו");
-            go("profile");
+            go("home");
         } catch { err.textContent = "לא הצלחנו לשמור. נסו שוב."; }
         finally { saveBtn.disabled = false; }
     });
 
-    screen("הפרטים שלי", h("div", {},
+    screen("פרופיל", h("div", {},
         field("שם מלא", name), field("טלפון", phone), field("כתובת (לשיעורים בבית)", address),
         h("div", { class: "card", style: "margin-bottom:12px" },
             h("label", { class: "switch-row" }, h("span", {}, "חשבון משפחתי (הורה עם ילדים)"), parent)),
@@ -114,7 +74,7 @@ export function renderDetails() {
         h("button", { class: "btn link", style: "margin-top:8px", onclick: changePassword }, "שינוי סיסמה"),
         h("div", { class: "divider", style: "margin:16px 0" }),
         h("button", { class: "btn link", style: "color:var(--danger)", onclick: deleteAccount }, "מחיקת החשבון")),
-        { tab: "profile", back: () => go("profile") });
+        { back: () => history.length > 1 ? history.back() : go("home") });
 }
 
 async function changePassword() {

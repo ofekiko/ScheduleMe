@@ -1,33 +1,40 @@
 // ==========================================
 // ScheduleMe בדפדפן - לתלמידים ולהורים (אייפון, או כל מי שמעדיף בלי להתקין). המורה משתמש באפליקציית האנדרואיד.
-// ניווט לפי ה-hash: #/calendar, #/lessons, #/notes, #/profile, #/details, #/login, #/register
+// ניווט לפי ה-hash: #/home, #/calendar, #/lessons, #/notes, #/messages, #/details, #/login, #/register
+// פרופיל, הודעות, צור קשר והתנתקות - בתפריט הצד (☰ בראש כל מסך, menu.js)
 // ==========================================
 import { auth, onAuthStateChanged, signOut, login, register, resetPassword, loadProfile, TEACHER_EMAIL } from "./firebase.js";
 import { h, icon, alertBox, dismissAll, spinner, withEye } from "./ui.js";
 import { state, GRADES, UNITS } from "./state.js";
 import { renderCalendar } from "./calendar.js";
 import { renderLessons, renderNotes } from "./lessons.js";
-import { renderProfile, renderDetails, kidsEditor } from "./profile.js";
+import { renderDetails, kidsEditor } from "./profile.js";
+import { renderHome } from "./home.js";
+import { renderMessages, menuButton } from "./menu.js";
 import { refreshPush, forgetPush } from "./push.js";
 
 const root = document.getElementById("app");
 
 const TABS = [
+    { route: "home", title: "בית", icon: "home" },
     { route: "calendar", title: "יומן", icon: "calendar_month" },
     { route: "lessons", title: "השיעורים שלי", icon: "list_alt" },
-    { route: "notes", title: "סיכומים", icon: "menu_book" },
-    { route: "profile", title: "פרופיל", icon: "person" }
+    { route: "notes", title: "סיכומים", icon: "menu_book" }
 ];
 
 export const go = route => { location.hash = `#/${route}`; };
-const currentRoute = () => (location.hash.replace(/^#\/?/, "").split("?")[0]) || "calendar";
+const currentRoute = () => (location.hash.replace(/^#\/?/, "").split("?")[0]) || "home";
 
-/** מסך עם סרגל עליון (כותרת באמצע) וסרגל טאבים למטה. */
+/**
+ * מסך עם סרגל עליון (☰ או חזרה, כותרת באמצע) וסרגל טאבים למטה.
+ * header - סרגל נוסף מתחת לעליון (ביומן: החודש והימים).
+ */
 export function screen(title, content, { back = null, tab = null, header = null } = {}) {
-    const top = header || h("header", { class: "topbar" },
-        back ? h("button", { class: "back", "aria-label": "חזרה", onclick: back }, icon("arrow_forward")) : h("span"),
+    const bar = h("header", { class: "topbar" },
+        back ? h("button", { class: "back", "aria-label": "חזרה", onclick: back }, icon("arrow_forward")) : (state.user ? menuButton() : h("span")),
         h("h1", {}, title),
         h("span"));
+    const top = header ? h("div", { class: "top-stack" }, bar, header) : bar;
     const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
         TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => go(t.route) }, icon(t.icon), t.title))));
     root.replaceChildren(top, h("main", {}, content), tabs);
@@ -45,9 +52,11 @@ async function route() {
     switch (r) {
         case "lessons": return renderLessons();
         case "notes": return renderNotes();
-        case "profile": return renderProfile();
+        case "calendar": return renderCalendar();
+        case "messages": return renderMessages();
+        case "profile":
         case "details": return renderDetails();
-        default: return renderCalendar();
+        default: return renderHome();
     }
 }
 window.addEventListener("hashchange", route);
@@ -217,7 +226,7 @@ async function startSession() {
     }
     state.user = u;
     refreshPush(); // ברקע
-    if (["login", "register", ""].includes(currentRoute())) go("calendar");
+    if (["login", "register", ""].includes(currentRoute())) go("home");
     else route();
 }
 

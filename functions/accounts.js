@@ -18,7 +18,7 @@ const { HttpsError } = functions.https;
  * מחזיר אובייקט עדכון רב-נתיבי ל-db.ref().update(), ומספרים לסיכום.
  */
 function planAccountDeletion(uid, email, now, lessons, recurring, notes = {}, attachments = {}, waitlist = {}) {
-    const updates = { [`Students/${uid}`]: null };
+    const updates = { [`Students/${uid}`]: null, [`Inbox/${uid}`]: null };
     let futureLessons = 0;
     let recurringStopped = 0;
     const yesterday = scheduling.addDays(now.date, -1);

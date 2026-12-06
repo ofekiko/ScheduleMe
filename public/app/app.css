@@ -232,3 +232,65 @@ html, body { overflow-x: clip; }
 .push-x { background: none; border: 0; color: inherit; opacity: .6; padding: 4px; cursor: pointer; flex: none; }
 .push-status { font-size: 12px; color: var(--muted); }
 .btn.small { width: auto; padding: 6px 14px; font-size: 14px; }
+
+/* ---------------- תפריט צד (☰) ---------------- */
+.top-stack { position: sticky; top: 0; z-index: 5; }
+.top-stack .topbar, .top-stack .cal-head { position: static; }
+.top-stack .cal-head { padding-top: 10px; }
+.menu-btn { position: relative; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.menu-btn .icon { font-size: 26px; }
+.menu-dot { position: absolute; top: 8px; inset-inline-end: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); }
+.drawer-shade { position: fixed; inset: 0; z-index: 50; background: rgba(17, 24, 39, 0); transition: background .2s; }
+.drawer-shade.open { background: rgba(17, 24, 39, .4); }
+.drawer { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: min(300px, 82vw); background: var(--surface); overflow-y: auto;
+    transform: translateX(100%); transition: transform .2s ease-out; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.drawer-shade.open .drawer { transform: none; }
+.drawer-head { display: flex; align-items: center; gap: 12px; padding: 30px 18px 16px; }
+.drawer-avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-size: 20px; font-weight: 700; flex: none; }
+.drawer-name { font-weight: 700; font-size: 17px; }
+.drawer-mail { color: var(--muted); font-size: 13px; text-align: end; overflow: hidden; text-overflow: ellipsis; }
+.drawer-line { height: 1px; background: var(--line); margin: 6px 0; }
+.menu-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 18px; text-align: start; font-size: 16px; }
+.menu-item .icon { color: var(--muted); font-size: 22px; }
+.menu-item:hover { background: var(--primary-soft); }
+.menu-item.danger, .menu-item.danger .icon { color: var(--danger); }
+.menu-text { flex: 1; }
+.menu-badge { background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 7px; }
+
+/* ---------------- מסך הבית ---------------- */
+.hello { margin: 4px 2px 14px; }
+.hello h2 { margin: 0; font-size: 24px; }
+.hello-date { color: var(--muted); font-size: 14px; }
+.home-cards { display: flex; flex-direction: column; gap: 12px; }
+.home-cards .spinner { margin: 40px auto; }
+.muted { color: var(--muted); }
+.next-card { display: flex; flex-direction: column; gap: 8px; }
+.next-card h3 { margin: 0; font-size: 18px; }
+.next-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.day-tag { background: var(--primary-soft); color: var(--primary-dark); border-radius: 10px; padding: 3px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.day-tag.soon { background: var(--primary); color: #fff; }
+.next-title { font-size: 17px; }
+.next-card .meta-row { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #3B82F6; }
+.next-actions .btn { font-size: 15px; }
+.btn.wa { background: #E7F8EE; color: #1F9D55; font-weight: 600; }
+.btn.join { background: #ECFDF5; color: var(--success); font-weight: 600; }
+.home-box { margin-top: 0; }
+.summary-card { text-align: start; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.summary-card .meta { color: var(--muted); }
+.clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.summary-card .more { color: var(--primary); font-weight: 600; font-size: 14px; }
+
+/* ---------------- הודעות ---------------- */
+.msg { margin-bottom: 10px; }
+.msg-head { display: flex; align-items: center; gap: 8px; }
+.msg-head .icon { color: var(--muted); }
+.msg-head b { flex: 1; }
+.msg-when { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.msg-body { color: var(--muted); margin-top: 6px; }
+.msg.teacher { background: var(--primary-soft); border-color: var(--chip-border); color: var(--primary-text); }
+.msg.teacher .icon, .msg.teacher .msg-body { color: var(--primary-text); }
+
+/* ---------------- קביעת שיעור (מסך 1) ---------------- */
+.booking-form .choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.booking-form .choice { flex: 0 1 auto; padding: 9px 16px; }
+.booking-form .choice.on { background: var(--primary); border-color: var(--primary); color: #fff; }

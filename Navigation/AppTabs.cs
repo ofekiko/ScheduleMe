@@ -128,37 +128,46 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     }
 }
 
-/// <summary>הטאבים של התלמיד/ההורה: יומן · השיעורים שלי · סיכומים · פרופיל.</summary>
+/// <summary>
+/// הטאבים של התלמיד/ההורה: בית · יומן · השיעורים שלי · סיכומים.
+/// הפרופיל, ההודעות, צור קשר וההתנתקות - בתפריט הצד (☰ בראש כל מסך, Controls/StudentMenu).
+/// </summary>
 public class StudentTabs : AppTabs
 {
-    private readonly StudentCalendarPage _calendar;
+    private const int CalendarTab = 1, NotesTab = 3;
+    public StudentCalendarPage Calendar { get; }
 
-    /// <summary>מ"השיעורים שלי": עובר לטאב היומן ופותח בו את השיעור.</summary>
+    /// <summary>מ"השיעורים שלי" / מסך הבית: עובר לטאב היומן ופותח בו את השיעור.</summary>
     public async Task OpenInCalendar(ScheduleEntry lesson)
     {
-        _calendar.SelectDate(DateTime.Parse(lesson.DateString));
-        CurrentPage = Children[0];
+        Calendar.SelectDate(DateTime.Parse(lesson.DateString));
+        CurrentPage = Children[CalendarTab];
         await Task.Delay(150); // שהמעבר בין הטאבים יסתיים לפני שהחלון נפתח
-        await _calendar.OpenLesson(lesson);
+        await Calendar.OpenLesson(lesson);
     }
+
+    public void ShowCalendar() => CurrentPage = Children[CalendarTab];
+    public void ShowNotes() => CurrentPage = Children[NotesTab];
 
     public StudentTabs(string studentName, string studentEmail)
     {
-        _calendar = new StudentCalendarPage(studentName, studentEmail);
-        AddTab(_calendar, "יומן", "calendar_month");
+        MessagesState.StudentName = studentName ?? "";
+        Calendar = new StudentCalendarPage(studentName, studentEmail);
+        AddTab(new StudentHomePage(studentName), "בית", "home");
+        AddTab(Calendar, "יומן", "calendar_month");
         AddTab(new MyLessonsPage(), "השיעורים שלי", "list_alt");
         AddTab(new LessonNotesPage(), "סיכומים", "menu_book");
-        AddTab(new StudentAccountPage(studentEmail), "פרופיל", "person");
     }
 }
 
-/// <summary>הטאבים של המורה: יומן · תשלומים · הגדרות.</summary>
+/// <summary>הטאבים של המורה: יומן · תשלומים · הודעות · הגדרות.</summary>
 public class TeacherTabs : AppTabs
 {
     public TeacherTabs()
     {
         AddTab(new AdminDashboardPage(), "יומן", "calendar_month");
         AddTab(new PaymentsPage(), "תשלומים", "payments");
+        AddTab(new TeacherMessagesPage(), "הודעות", "campaign");
         AddTab(new SettingsPage(), "הגדרות", "settings");
     }
 }

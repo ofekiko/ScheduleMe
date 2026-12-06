@@ -58,6 +58,22 @@ export async function loadProfile() {
 /** עדכון חלקי (לא מוחק שדות אחרים כמו FcmToken). */
 export const saveProfile = changes => update(ref(db, `Students/${auth.currentUser.uid}`), changes);
 
+/**
+ * "הודעות": הודעות של אופק לכולם (/Broadcasts) + ההתראות האישיות (/Inbox/{uid}), מהחדש לישן,
+ * ומתי התלמיד פתח את המסך בפעם האחרונה (בשביל הנקודה האדומה).
+ */
+export async function loadMessages() {
+    const uid = auth.currentUser.uid;
+    const [b, i, seen] = await Promise.all([get(ref(db, "Broadcasts")), get(ref(db, `Inbox/${uid}`)), get(ref(db, `Students/${uid}/MessagesSeenAt`))]);
+    const items = [
+        ...Object.values(b.val() || {}).filter(Boolean).map(m => ({ Title: "הודעה מאופק", Body: m.Text || "", At: m.At || 0, FromTeacher: true })),
+        ...Object.values(i.val() || {}).filter(Boolean).map(m => ({ Title: m.Title || "", Body: m.Body || "", At: m.At || 0, FromTeacher: false }))
+    ].sort((x, y) => y.At - x.At);
+    return { items, seenAt: seen.val() || 0 };
+}
+export const markMessagesSeen = () => set(ref(db, `Students/${auth.currentUser.uid}/MessagesSeenAt`), Date.now());
+export const saveLastBooking = b => set(ref(db, `Students/${auth.currentUser.uid}/LastBooking`), b);
+
 /** טוקן התראות של דפדפן (push.js). */
 export const savePushToken = (uid, id, data) => set(ref(db, `Students/${uid}/WebPush/${id}`), data);
 export const removePushToken = (uid, id) => remove(ref(db, `Students/${uid}/WebPush/${id}`));

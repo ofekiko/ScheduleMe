@@ -45,12 +45,22 @@ function pushTargets(uid, student) {
 /** יש לתלמיד לפחות מכשיר אחד שמקבל פוש (אחרת התזכורת נשלחת במייל). */
 const hasPushTarget = student => pushTargets("", student).length > 0;
 
+/** שומר את ההתראה בהיסטוריה של התלמיד (/Inbox) - מוצגת אצלו ב"הודעות" (נמחקת אחרי חודש). */
+async function logInbox(uid, title, body) {
+    if (!uid) return;
+    try {
+        await admin.database().ref(`Inbox/${uid}`).push({ Title: String(title).slice(0, 200), Body: String(body || "").slice(0, 1000), At: Date.now() });
+    } catch (e) { console.error(`logInbox(${uid}) failed:`, e.code || e.message); }
+}
+
 /**
  * שולח התראת פוש לתלמיד - לאפליקציה ולכל דפדפן שהפעיל התראות - אם לא כיבה התראות.
+ * ההתראה נרשמת גם ב"הודעות" של התלמיד (גם כשלא נשלח פוש), אלא אם log: false.
  * טוקן שכבר לא תקף נמחק (הוא יתעדכן בכניסה הבאה).
  * מחזיר true אם נשלח לפחות למכשיר אחד.
  */
-async function sendPush(uid, student, title, body) {
+async function sendPush(uid, student, title, body, { log = true, link = "/#/calendar" } = {}) {
+    if (log) await logInbox(uid, title, body);
     const targets = pushTargets(uid, student);
     if (!student || student.WantsNotifications === false || targets.length === 0) {
         console.log(`Push "${title}" to ${student && student.Email} skipped: ${targets.length ? "notifications turned off" : "no push token"}`);
@@ -63,7 +73,7 @@ async function sendPush(uid, student, title, body) {
             android: { priority: "high", notification: { channelId: "default_channel", sound: "default" } },
             webpush: {
                 notification: { icon: `${SITE_URL}/app/icons/icon-192.png`, dir: "rtl", lang: "he" },
-                fcmOptions: { link: `${SITE_URL}/#/calendar` }
+                fcmOptions: { link: `${SITE_URL}${link}` }
             }
         });
         const dead = {};
@@ -133,4 +143,4 @@ function studentEmail(name, lines) {
     return [`היי${name ? " " + name : ""},`, "", ...lines, "", "אופק"].join("\n");
 }
 
-module.exports = { HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, hasPushTarget, queueEmail, notifyStudent, studentEmail, whose };
+module.exports = { SITE_URL, logInbox, HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, hasPushTarget, queueEmail, notifyStudent, studentEmail, whose };

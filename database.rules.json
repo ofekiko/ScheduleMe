@@ -27,6 +27,14 @@
         "WantsEmails": { ".validate": "newData.isBoolean()" },
         "IsParent": { ".validate": "newData.isBoolean()" },
         "FcmToken": { ".validate": "newData.isString() && newData.val().length <= 4096" },
+        // מתי פתח את "הודעות" בפעם האחרונה (הנקודה האדומה) + מה בחר בקביעה האחרונה (מסומן מראש בפעם הבאה)
+        "MessagesSeenAt": { ".validate": "newData.isNumber()" },
+        "LastBooking": {
+          "Duration": { ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 240" },
+          "Subject": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "Online": { ".validate": "newData.isBoolean()" },
+          "$other": { ".validate": false }
+        },
         "Kids": {
           "$kidId": {
             ".validate": "$kidId.length <= 64",
@@ -137,6 +145,26 @@
       "$errorId": {
         ".write": "auth != null && !data.exists()",
         ".validate": "newData.hasChildren(['At', 'Where', 'Message']) && newData.child('At').isNumber() && newData.child('Where').isString() && newData.child('Where').val().length <= 200 && newData.child('Message').isString() && newData.child('Message').val().length <= 4000 && (!newData.child('Uid').exists() || newData.child('Uid').val() == auth.uid)"
+      }
+    },
+
+    "Broadcasts": {
+      // הודעות של המורה לכל התלמידים: כל משתמש מחובר קורא, רק המורה כותב/מוחק (onBroadcastCreated שולח אותן)
+      ".read": "auth != null",
+      ".indexOn": ["At"],
+      "$id": {
+        ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+        ".validate": "newData.hasChildren(['Text', 'At']) && newData.child('Text').isString() && newData.child('Text').val().length >= 1 && newData.child('Text').val().length <= 1000 && newData.child('At').isNumber()",
+        "Text": { ".validate": true },
+        "At": { ".validate": true },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "Inbox": {
+      // היסטוריית ההתראות של כל תלמיד: רק הוא קורא, רק השרת כותב (notify.sendPush)
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid"
       }
     },
 

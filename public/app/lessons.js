@@ -115,7 +115,7 @@ const MAX_FILES = 5;
  * קבצים חדשים לא עולים כאן - הם חוזרים ב-added והקורא מעלה אותם (למשל אחרי שהשיעור נקבע).
  * מחזיר { note, kept, added } או null בביטול.
  */
-export async function noteAndFilesSheet({ title, sub = "", note = "", files = [], accept }) {
+export async function noteAndFilesSheet({ title, sub = "", note = "", files = [], accept, cancel = "ביטול" }) {
     const kept = files.slice(), added = [];
     const text = h("textarea", { class: "field-input", rows: "4", maxlength: "2000", placeholder: "למשל: נתמקד במשוואות" });
     text.value = note || "";
@@ -149,7 +149,7 @@ export async function noteAndFilesSheet({ title, sub = "", note = "", files = []
     });
     draw();
 
-    const ok = await formSheet(sub ? `${title}\n${sub}` : title, h("div", { style: "display:flex;flex-direction:column;gap:8px" }, text, listEl, err, addBtn, picker), accept);
+    const ok = await formSheet(sub ? `${title}\n${sub}` : title, h("div", { style: "display:flex;flex-direction:column;gap:8px" }, text, listEl, err, addBtn, picker), accept, cancel);
     return ok ? { note: text.value.trim(), kept, added } : null;
 }
 

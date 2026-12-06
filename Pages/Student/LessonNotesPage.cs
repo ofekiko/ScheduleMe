@@ -16,7 +16,11 @@ public class LessonNotesPage : ContentPage
         Title = "סיכומים ושיעורי בית";
         FlowDirection = FlowDirection.RightToLeft;
         BackgroundColor = Theme.Page;
-        Content = new Grid { Children = { new ScrollView { Content = _list }, _popups } };
+        NavigationPage.SetHasNavigationBar(this, false);
+        var layout = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) } };
+        layout.Add(StudentMenu.TopBar(this, "סיכומים ושיעורי בית", _popups), 0, 0);
+        layout.Add(new ScrollView { Content = _list }, 0, 1);
+        Content = new Grid { Children = { layout, _popups } };
     }
 
     protected override async void OnAppearing()

@@ -1,0 +1,160 @@
+using Firebase.Database.Query;
+using OfekTutor.Controls;
+
+namespace OfekTutor;
+
+/// <summary>
+/// קביעת שיעור בשני מסכים:
+/// 1. "קביעת שיעור" - בחלון אחד: לאיזה ילד (בחשבון משפחתי), משך, מקצוע, פרונטלי/אונליין. מסומן מראש מה שנבחר בפעם הקודמת.
+/// 2. הערות וקבצים ו"קבע את השיעור" ("חזרה" מחזיר למסך 1).
+/// אחרי הקביעה - "הוספה ליומן שלי".
+/// </summary>
+public partial class StudentCalendarPage
+{
+    internal record BookingChoice(string? KidId, string? KidName, int Duration, string Subject, bool Online);
+
+    private static readonly string[] Subjects = { "מתמטיקה", "מדעי המחשב" };
+
+    /// <summary>מה שהתלמיד בחר בקביעה האחרונה (/Students/{uid}/LastBooking).</summary>
+    private class LastBookingModel
+    {
+        public int Duration { get; set; }
+        public string? Subject { get; set; }
+        public bool Online { get; set; }
+    }
+
+    private async Task<LastBookingModel?> LoadLastBooking()
+    {
+        try
+        {
+            string? uid = FirebaseService.CurrentUid;
+            return uid == null ? null : await FirebaseService.Db.Child("Students").Child(uid).Child("LastBooking").OnceSingleAsync<LastBookingModel>();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Booking.LoadLast", ex);
+            return null;
+        }
+    }
+
+    private static async Task SaveLastBooking(BookingChoice c)
+    {
+        try
+        {
+            string? uid = FirebaseService.CurrentUid;
+            if (uid == null) return;
+            await FirebaseService.Db.Child("Students").Child(uid).Child("LastBooking")
+                .PutAsync(new Dictionary<string, object> { ["Duration"] = c.Duration, ["Subject"] = c.Subject, ["Online"] = c.Online });
+        }
+        catch (Exception ex) { AppLog.Error("Booking.SaveLast", ex); }
+    }
+
+    /// <summary>האורכים שנכנסים לפני השיעור הבא (ובשישי - עד הסוף). תמיד לפחות שעה (השרת יסביר אם לא).</summary>
+    private List<int> AvailableLengths(DateTime date, string slotTimeStr)
+    {
+        var rules = ScheduleRules.Current;
+        var slotStart = TimeSpan.Parse(slotTimeStr);
+        var lengths = new[] { 60, 90, 120 }
+            .Where(m => Fits(_busyToday, slotStart, m, rules.BreakMinutes))
+            .Where(m => date.DayOfWeek != DayOfWeek.Friday || slotStart.TotalMinutes + m + rules.BreakMinutes <= rules.FridayEnd)
+            .ToList();
+        return lengths.Count == 0 ? new List<int> { 60 } : lengths;
+    }
+
+    /// <summary>שורת "כפתורי בחירה": אחד מסומן בכחול, לחיצה מחליפה.</summary>
+    private static View ChoiceRow<T>(IEnumerable<(string Text, T Value)> options, Func<T> get, Action<T> set)
+    {
+        var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        var chips = new List<(Border Chip, Label Label, T Value)>();
+        void Paint()
+        {
+            foreach (var (chip, label, value) in chips)
+            {
+                bool on = EqualityComparer<T>.Default.Equals(value, get());
+                chip.BackgroundColor = on ? Theme.Primary : Theme.Surface;
+                chip.Stroke = on ? Theme.Primary : Theme.Line;
+                label.TextColor = on ? Theme.OnPrimary : Theme.Text;
+                label.FontAttributes = on ? FontAttributes.Bold : FontAttributes.None;
+            }
+        }
+        foreach (var (text, value) in options)
+        {
+            var label = new Label { Text = text, FontSize = 15, HorizontalTextAlignment = TextAlignment.Center };
+            var chip = new Border
+            {
+                StrokeThickness = 1,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+                Padding = new Thickness(14, 9),
+                Margin = new Thickness(0, 0, 8, 8),
+                Content = label
+            };
+            var v = value;
+            chip.OnTap(() => { set(v); Paint(); });
+            chips.Add((chip, label, value));
+            row.Children.Add(chip);
+        }
+        Paint();
+        return row;
+    }
+
+    /// <summary>מסך 1: הכל בחלון אחד. null אם ביטלו.</summary>
+    private async Task<BookingChoice?> AskBookingOptions(DateTime date, string slotTimeStr, List<KeyValuePair<string, KidModel>> kids, List<int> lengths, BookingChoice current)
+    {
+        string? kidId = current.KidId;
+        int duration = current.Duration;
+        string subject = current.Subject;
+        bool online = current.Online;
+
+        var content = new VerticalStackLayout { Spacing = 2 };
+        content.Children.Add(new Label
+        {
+            Text = $"{date.ToString("dddd d/M", Hebrew)} · {slotTimeStr}",
+            FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 6)
+        });
+        if (kids.Count > 1)
+        {
+            content.Children.Add(Theme.SectionLabel("עבור מי השיעור"));
+            content.Children.Add(ChoiceRow(kids.Select(k => (k.Value.FullName, (string?)k.Key)), () => kidId, v => kidId = v));
+        }
+        content.Children.Add(Theme.SectionLabel("משך"));
+        content.Children.Add(ChoiceRow(lengths.Select(m => (DurationText(m), m)), () => duration, v => duration = v));
+        content.Children.Add(Theme.SectionLabel("מקצוע"));
+        content.Children.Add(ChoiceRow(Subjects.Select(s => (s, s)), () => subject, v => subject = v));
+        if (ScheduleRules.Current.OnlineEnabled)
+        {
+            content.Children.Add(Theme.SectionLabel("איפה"));
+            content.Children.Add(ChoiceRow(new[] { ("פרונטלי (אופק מגיע אליך)", false), ("אונליין (גוגל מיט)", true) }, () => online, v => online = v));
+        }
+
+        const string next = "המשך";
+        string? action = await Popups.ShowDetailsSheet("קביעת שיעור", content, "ביטול", new PopupAction(next, Theme.Primary, Colors.White));
+        if (action != next) return null;
+        string? kidName = kids.FirstOrDefault(k => k.Key == kidId).Value?.FullName;
+        return new BookingChoice(kidId, kidName, duration, subject, ScheduleRules.Current.OnlineEnabled && online);
+    }
+
+    /// <summary>מה לסמן מראש: מה שנבחר בפעם הקודמת (אם עדיין אפשרי), אחרת שעה · מתמטיקה · פרונטלי.</summary>
+    private async Task<BookingChoice> DefaultChoice(List<KeyValuePair<string, KidModel>> kids, List<int> lengths)
+    {
+        var last = await LoadLastBooking();
+        int duration = last != null && lengths.Contains(last.Duration) ? last.Duration : lengths[0];
+        string subject = last?.Subject != null && Subjects.Contains(last.Subject) ? last.Subject : Subjects[0];
+        bool online = last?.Online == true && ScheduleRules.Current.OnlineEnabled;
+        var kid = kids.FirstOrDefault();
+        return new BookingChoice(kid.Key, kid.Value?.FullName, duration, subject, online);
+    }
+
+    /// <summary>"השיעור נקבע" עם כפתור "הוספה ליומן שלי".</summary>
+    private async Task ShowBooked(ScheduleEntry booked, string message)
+    {
+        const string addToCalendar = "📅 הוספה ליומן שלי";
+        string? action = await Popups.ShowDetailsSheet("✅ השיעור נקבע", message, "מעולה", new PopupAction(addToCalendar));
+        if (action != addToCalendar) return;
+        try { await CalendarExport.Add(booked); }
+        catch (Exception ex)
+        {
+            AppLog.Error("Booking.AddToCalendar", ex);
+            await Popups.ShowAlert("לא הצלחנו לפתוח את היומן", "אפשר להוסיף את השיעור ליומן ידנית.", "הבנתי");
+        }
+    }
+}

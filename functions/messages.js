@@ -1,0 +1,62 @@
+// ==========================================
+// הודעות: הודעות של המורה לכל התלמידים + היסטוריית ההתראות של כל תלמיד
+// ==========================================
+// /Broadcasts/{id}: { Text, At } - המורה כותב ומוחק ישירות (החוקים מתירים רק לו); כל משתמש מחובר קורא.
+//   כשנוספת הודעה - כל תלמיד מקבל פוש, ומי שאין לו התראות (או כיבה אותן) מקבל מייל.
+// /Inbox/{uid}/{id}: { Title, Body, At } - כל התראה שנשלחה לתלמיד (notify.sendPush רושם אותה). רק השרת כותב.
+// /Students/{uid}/MessagesSeenAt - מתי התלמיד פתח את "הודעות" בפעם האחרונה (בשביל הנקודה האדומה).
+// הודעות והתראות ישנות מחודש נמחקות בניקוי היומי.
+
+const functions = require("firebase-functions/v1");
+const regional = functions.region("europe-west1");
+const admin = require("firebase-admin");
+const notify = require("./notify");
+
+const KEEP_DAYS = 31;
+const MAX_TEXT = 1000;
+
+/** נשלח לכל התלמידים כשהמורה מוסיף הודעה. */
+exports.onBroadcastCreated = regional.database.ref("/Broadcasts/{id}").onCreate(async snap => {
+    const msg = snap.val() || {};
+    const text = String(msg.Text || "").trim().slice(0, MAX_TEXT);
+    if (!text) return null;
+    const students = (await admin.database().ref("Students").once("value")).val() || {};
+    const title = "הודעה חדשה מאופק";
+    let pushed = 0, emailed = 0;
+    await Promise.all(Object.entries(students).map(async ([uid, student]) => {
+        if (!student || !student.Email) return;
+        try {
+            const sent = await notify.sendPush(uid, student, title, text, { log: false, link: "/#/messages" });
+            if (sent) { pushed++; return; }
+            if (student.WantsEmails === false) return;
+            await notify.queueEmail({
+                to: student.Email,
+                subject: title,
+                body: notify.studentEmail(student.FullName || "", [text, "", `אפשר לראות את כל ההודעות באפליקציה או באתר: ${notify.SITE_URL}`])
+            });
+            emailed++;
+        } catch (e) {
+            console.error(`Broadcast to ${student.Email} failed:`, e);
+        }
+    }));
+    console.log(`Broadcast ${snap.key}: push ${pushed}, email ${emailed}`);
+    return null;
+});
+
+/** ניקוי יומי: הודעות והתראות ישנות מ-KEEP_DAYS. */
+async function cleanupMessages(now = Date.now()) {
+    const cutoff = now - KEEP_DAYS * 24 * 60 * 60 * 1000;
+    const db = admin.database();
+    const updates = {};
+    const broadcasts = (await db.ref("Broadcasts").once("value")).val() || {};
+    for (const [id, m] of Object.entries(broadcasts)) if (!m || !(m.At >= cutoff)) updates[`Broadcasts/${id}`] = null;
+    const inbox = (await db.ref("Inbox").once("value")).val() || {};
+    for (const [uid, items] of Object.entries(inbox)) {
+        for (const [id, m] of Object.entries(items || {})) if (!m || !(m.At >= cutoff)) updates[`Inbox/${uid}/${id}`] = null;
+    }
+    if (Object.keys(updates).length) await db.ref().update(updates);
+    return Object.keys(updates).length;
+}
+
+exports.cleanupMessages = cleanupMessages;
+exports.KEEP_DAYS = KEEP_DAYS;

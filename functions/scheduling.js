@@ -1723,6 +1723,9 @@ exports.cleanupOldLessonFiles = regional.pubsub.schedule("every day 03:30").time
     for (const v of RULES.vacations || []) if (v.To < today) endedVacations[v.id] = null;
     if (Object.keys(endedVacations).length) await db.ref("Vacations").update(endedVacations);
 
+    // הודעות והתראות ישנות מחודש
+    try { await require("./messages").cleanupMessages(); } catch (e) { console.error("cleanupMessages", e); }
+
     // שיעורים ישנים (חוץ ממה שעוד לא שולם)
     try { await cleanupOldLessons(today); } catch (e) { console.error("cleanupOldLessons", e); }
 

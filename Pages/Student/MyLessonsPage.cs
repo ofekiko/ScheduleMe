@@ -19,7 +19,11 @@ public class MyLessonsPage : ContentPage
         BackgroundColor = Theme.Page;
         _refresh = new RefreshView { Content = new ScrollView { Content = _list }, RefreshColor = Theme.Primary };
         _refresh.Refreshing += async (s, e) => { await Load(); _refresh.IsRefreshing = false; };
-        Content = new Grid { Children = { _refresh, _popups } };
+        NavigationPage.SetHasNavigationBar(this, false);
+        var layout = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) } };
+        layout.Add(StudentMenu.TopBar(this, "השיעורים שלי", _popups), 0, 0);
+        layout.Add(_refresh, 0, 1);
+        Content = new Grid { Children = { layout, _popups } };
     }
 
     protected override async void OnAppearing()

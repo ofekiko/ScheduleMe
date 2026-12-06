@@ -48,6 +48,10 @@ exports.adminVacations = vacations.adminVacations;
 exports.adminVacationPreview = vacations.adminVacationPreview;
 exports.adminAddVacation = vacations.adminAddVacation;
 exports.adminDeleteVacation = vacations.adminDeleteVacation;
+// הודעות לכל התלמידים
+const messages = require("./messages");
+exports.onBroadcastCreated = messages.onBroadcastCreated;
+
 const accounts = require("./accounts");
 exports.deleteMyAccount = accounts.deleteMyAccount;
 
