@@ -16,7 +16,7 @@
     <ContentView.Resources>
         <!-- חלון במרכז: הגובה לפי התוכן (לא נמתח למסך) -->
         <Style x:Key="PopupCard" TargetType="Border">
-            <Setter Property="BackgroundColor" Value="White" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#151D33}" />
             <Setter Property="StrokeThickness" Value="0" />
             <Setter Property="StrokeShape" Value="RoundRectangle 16" />
             <Setter Property="Padding" Value="22,20" />
@@ -28,17 +28,17 @@
         </Style>
         <Style x:Key="PopupTitle" TargetType="Label">
             <Setter Property="FontSize" Value="19" />
-            <Setter Property="TextColor" Value="#1E293B" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" />
             <Setter Property="HorizontalTextAlignment" Value="Start" />
         </Style>
         <Style x:Key="PopupMessage" TargetType="Label">
             <Setter Property="FontSize" Value="16" />
-            <Setter Property="TextColor" Value="#475569" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#475569, Dark=#CBD5E1}" />
             <Setter Property="HorizontalTextAlignment" Value="Start" />
             <Setter Property="LineBreakMode" Value="WordWrap" />
         </Style>
         <Style x:Key="PrimaryButton" TargetType="Button">
-            <Setter Property="BackgroundColor" Value="#4F46E5" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#4F46E5, Dark=#6366F1}" />
             <Setter Property="TextColor" Value="White" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="FontSize" Value="16" />
@@ -46,8 +46,8 @@
         </Style>
         <Style x:Key="SecondaryButton" TargetType="Button">
             <Setter Property="BackgroundColor" Value="Transparent" />
-            <Setter Property="TextColor" Value="#4338CA" />
-            <Setter Property="BorderColor" Value="#A5B4FC" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#4338CA, Dark=#A5B4FC}" />
+            <Setter Property="BorderColor" Value="{AppThemeBinding Light=#A5B4FC, Dark=#475BB5}" />
             <Setter Property="BorderWidth" Value="1.5" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="FontSize" Value="16" />
@@ -56,8 +56,8 @@
         <!-- ביטול / סגור בגיליון: מסגרת אפורה שקטה -->
         <Style x:Key="QuietButton" TargetType="Button">
             <Setter Property="BackgroundColor" Value="Transparent" />
-            <Setter Property="TextColor" Value="#334155" />
-            <Setter Property="BorderColor" Value="#CBD5E1" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#334155, Dark=#E2E8F0}" />
+            <Setter Property="BorderColor" Value="{AppThemeBinding Light=#CBD5E1, Dark=#334155}" />
             <Setter Property="BorderWidth" Value="1" />
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="FontSize" Value="16" />
@@ -67,7 +67,7 @@
 
     <Grid x:Name="RootGrid">
         <!-- רקע מחשיך; לחיצה עליו סוגרת את החלון -->
-        <BoxView x:Name="Overlay" BackgroundColor="#1E293B" Opacity="0.45">
+        <BoxView x:Name="Overlay" BackgroundColor="{AppThemeBinding Light=#1E293B, Dark=#000000}" Opacity="0.45">
             <BoxView.GestureRecognizers>
                 <TapGestureRecognizer Tapped="Overlay_Tapped" />
             </BoxView.GestureRecognizers>
@@ -103,8 +103,8 @@
             <VerticalStackLayout Spacing="12">
                 <Label x:Name="PromptTitleLabel" Style="{StaticResource PopupTitle}" />
                 <Label x:Name="PromptMessageLabel" Style="{StaticResource PopupMessage}" FontSize="15" />
-                <Border Stroke="#E2E8F0" StrokeThickness="1" StrokeShape="RoundRectangle 10" BackgroundColor="#FFFFFF" Padding="10,0">
-                    <Entry x:Name="PromptEntry" Placeholder="הקלד כאן..." TextColor="#1E293B" PlaceholderColor="#94A3B8" FontSize="16" BackgroundColor="Transparent" />
+                <Border Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#26314D}" StrokeThickness="1" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151D33}" Padding="10,0">
+                    <Entry x:Name="PromptEntry" Placeholder="הקלד כאן..." TextColor="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" PlaceholderColor="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" FontSize="16" BackgroundColor="Transparent" />
                 </Border>
                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,6,0,0">
                     <Button x:Name="PromptOkButton" Grid.Column="0" Style="{StaticResource PrimaryButton}" Clicked="PromptOk_Clicked" />
@@ -114,14 +114,14 @@
         </Border>
 
         <!-- Action Sheet: גיליון אפשרויות שעולה מלמטה -->
-        <Border x:Name="ActionSheetPopup" BackgroundColor="#FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
+        <Border x:Name="ActionSheetPopup" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151D33}" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
                 Padding="16,8,16,16" VerticalOptions="End" HorizontalOptions="Fill" MaximumWidthRequest="600" IsVisible="False">
             <VerticalStackLayout x:Name="ActionSheetStack" Spacing="4">
                 <!-- אזור הגרירה: גרירה למטה סוגרת את הגיליון -->
                 <VerticalStackLayout x:Name="ActionSheetGrab" Padding="0,4,0,0" BackgroundColor="Transparent">
-                    <Border WidthRequest="40" HeightRequest="4" StrokeThickness="0" BackgroundColor="#CBD5E1" StrokeShape="RoundRectangle 2" HorizontalOptions="Center" Margin="0,0,0,10" />
+                    <Border WidthRequest="40" HeightRequest="4" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#CBD5E1, Dark=#334155}" StrokeShape="RoundRectangle 2" HorizontalOptions="Center" Margin="0,0,0,10" />
                     <Label x:Name="ActionSheetTitleLabel" Style="{StaticResource PopupTitle}" FontSize="17" HorizontalTextAlignment="Center" Margin="4,0,4,0" />
-                    <Label x:Name="ActionSheetSubtitleLabel" FontSize="14" TextColor="#64748B" HorizontalTextAlignment="Center" Margin="4,2,4,0" />
+                    <Label x:Name="ActionSheetSubtitleLabel" FontSize="14" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" HorizontalTextAlignment="Center" Margin="4,2,4,0" />
                 </VerticalStackLayout>
                 <ScrollView x:Name="ActionSheetScroll" MaximumHeightRequest="600">
                     <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="8" Margin="0,12,0,0" />
@@ -132,17 +132,17 @@
 
         <!-- מסך טעינה: חוסם את המסך בזמן שפעולה מתבצעת בשרת (קביעה, ביטול, העברה...) -->
         <Grid x:Name="BusyLayer" IsVisible="False">
-            <BoxView BackgroundColor="#1E1B4B" Opacity="0.42">
+            <BoxView BackgroundColor="{AppThemeBinding Light=#1E1B4B, Dark=#000000}" Opacity="0.42">
                 <BoxView.GestureRecognizers>
                     <!-- בולע לחיצות: אי אפשר ללחוץ על שום דבר עד שהפעולה מסתיימת -->
                     <TapGestureRecognizer />
                 </BoxView.GestureRecognizers>
             </BoxView>
-            <Border BackgroundColor="#E6FFFFFF" Stroke="#FFFFFF" StrokeThickness="1" StrokeShape="RoundRectangle 20" Padding="28,20"
+            <Border BackgroundColor="{AppThemeBinding Light=#E6FFFFFF, Dark=#E6151D33}" Stroke="{AppThemeBinding Light=#FFFFFF, Dark=#26FFFFFF}" StrokeThickness="1" StrokeShape="RoundRectangle 20" Padding="28,20"
                     HorizontalOptions="Center" VerticalOptions="Center" MinimumWidthRequest="160">
                 <VerticalStackLayout Spacing="10">
                     <controls:GradientSpinner />
-                    <Label x:Name="BusyLabel" Text="רגע..." FontSize="15" TextColor="#312E81" HorizontalTextAlignment="Center" />
+                    <Label x:Name="BusyLabel" Text="רגע..." FontSize="15" TextColor="{AppThemeBinding Light=#312E81, Dark=#C7D2FE}" HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
             </Border>
         </Grid>

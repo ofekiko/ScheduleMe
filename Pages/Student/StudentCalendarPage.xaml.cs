@@ -293,8 +293,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         await EnsureWeekLoaded(_currentSelectedDate);
     }
 
-    private static readonly Color VacationBg = Color.FromArgb("#F1F5F9");
-    private static readonly Color VacationText = Color.FromArgb("#64748B");
+    private static Color VacationBg => Theme.VacationBg;
+    private static Color VacationText => Theme.TextMuted;
 
     /// <summary>יום חסום (חופשה של המורה): רק "לא ניתן לקבוע שיעורים" וממתי אפשר שוב - בלי סיבה ובלי ההערה.</summary>
     private static View VacationDay(Vacation v)
@@ -450,7 +450,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         {
             ("בוקר", "wb_sunny", Color.FromArgb("#F59E0B"), TimeSpan.Zero, new TimeSpan(12, 0, 0)),
             ("צהריים", "light_mode", Color.FromArgb("#6366F1"), new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
-            ("ערב", "dark_mode", Color.FromArgb("#3730A3"), new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
+            ("ערב", "dark_mode", Color.FromArgb(Theme.Dark ? "#A5B4FC" : "#3730A3"), new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
         };
         int moveMinutes = 60; // גם בהעברה: כל זמן שנכנס בו שיעור של שעה (את האורך בוחרים מחדש אחרי הלחיצה)
         var columns = new Grid { ColumnSpacing = 8, Margin = new Thickness(0, 8, 0, 0) };
@@ -561,7 +561,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     /// <summary>שעה בעמודה: ממלאת את רוחב העמודה.</summary>
     private static Border SlotChip(string text, bool selected = false) => new()
     {
-        BackgroundColor = selected ? Theme.Primary : Colors.White,
+        BackgroundColor = selected ? Theme.Primary : Theme.Surface,
         Stroke = selected ? Theme.Primary : Theme.ChipBorder,
         StrokeThickness = 1.2,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
@@ -1035,7 +1035,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     private static void PaintChoice(Border chip, bool on)
     {
-        chip.BackgroundColor = on ? Theme.ButtonBg : Colors.White;
+        chip.BackgroundColor = on ? Theme.ButtonBg : Theme.Surface;
         chip.Stroke = on ? Theme.Primary : Theme.Line;
         if (chip.Content is Label label)
         {

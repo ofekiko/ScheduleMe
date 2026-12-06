@@ -31,10 +31,10 @@ public partial class SettingsPage : ContentPage
     {
         Placeholder = "meet.google.com/abc-defg-hij",
         Keyboard = Keyboard.Url,
-        TextColor = Color.FromArgb("#1E293B"),
-        PlaceholderColor = Color.FromArgb("#94A3B8")
+        TextColor = Theme.Text,
+        PlaceholderColor = Theme.TextFaint
     };
-    private readonly DatePicker _startDate = new() { Format = "dd/MM/yyyy", TextColor = Color.FromArgb("#1E293B") };
+    private readonly DatePicker _startDate = new() { Format = "dd/MM/yyyy", TextColor = Theme.Text };
 
     public SettingsPage()
     {
@@ -195,7 +195,7 @@ public partial class SettingsPage : ContentPage
                 new Label { Text = label, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted },
                 new Border
                 {
-                    BackgroundColor = Colors.White,
+                    BackgroundColor = Theme.Surface,
                     Stroke = Theme.Line,
                     StrokeThickness = 1,
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },

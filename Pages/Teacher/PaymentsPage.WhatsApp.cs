@@ -11,8 +11,8 @@ namespace OfekTutor;
 public partial class PaymentsPage
 {
     private static readonly Color WhatsAppGreen = Color.FromArgb("#25D366");
-    private static readonly Color WhatsAppSoft = Color.FromArgb("#E7F8EE");
-    private static readonly Color WhatsAppText = Color.FromArgb("#128C4B");
+    private static Color WhatsAppSoft => Theme.Dark ? Color.FromRgba(37, 211, 102, 0.14) : Color.FromArgb("#E7F8EE");
+    private static Color WhatsAppText => Theme.Dark ? Color.FromArgb("#4ADE80") : Color.FromArgb("#128C4B");
     private const int MaxListedLessons = 8;
 
     // הטלפון של כל תלמיד (uid -> טלפון), לתזכורות. נטען יחד עם החובות.
@@ -111,7 +111,7 @@ public partial class PaymentsPage
         var editor = new Editor
         {
             Text = DebtMessage(name, unpaid), AutoSize = EditorAutoSizeOption.TextChanges,
-            FontSize = Theme.FontSmall, TextColor = Theme.Text, BackgroundColor = Colors.White, MaximumHeightRequest = 320
+            FontSize = Theme.FontSmall, TextColor = Theme.Text, BackgroundColor = Theme.Surface, MaximumHeightRequest = 320
         };
         var content = new VerticalStackLayout
         {
@@ -125,7 +125,7 @@ public partial class PaymentsPage
                 },
                 new Border
                 {
-                    Stroke = Theme.Line, StrokeThickness = 1, BackgroundColor = Colors.White,
+                    Stroke = Theme.Line, StrokeThickness = 1, BackgroundColor = Theme.Surface,
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                     Padding = new Thickness(8, 4), Content = editor
                 },

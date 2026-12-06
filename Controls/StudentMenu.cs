@@ -58,7 +58,7 @@ public static class StudentMenu
         if (page.Content is not Grid root) return;
         PopupHost.DismissAll();
 
-        var dim = new BoxView { Color = Color.FromArgb("#1E293B"), Opacity = 0 };
+        var dim = new BoxView { Color = Theme.Dim, Opacity = 0 };
         var panel = new Border
         {
             WidthRequest = PanelWidth, HorizontalOptions = LayoutOptions.Start, // RTL: מימין

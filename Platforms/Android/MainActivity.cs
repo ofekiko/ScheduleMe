@@ -13,14 +13,8 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnCreate(savedInstanceState);
 
-        // סרגל המצב (שעון, סוללה): רקע אוף-וויט עם אייקונים כהים, שיהיו קריאים על הרקע הבהיר של האפליקציה
-        if (Window != null)
-        {
-#pragma warning disable CA1422 // SetStatusBarColor - עדיין עובד בגרסאות שבהן הסרגל לא שקוף
-            Window.SetStatusBarColor(Android.Graphics.Color.ParseColor("#FBFAF7"));
-#pragma warning restore CA1422
-            AndroidX.Core.View.WindowCompat.GetInsetsController(Window, Window.DecorView).AppearanceLightStatusBars = true;
-        }
+        _current = this;
+        ApplySystemBars();
 
         // יצירת ערוץ ההתראות (חובה כדי שאנדרואיד לא יזרוק את ההתראה לפח)
         CreateNotificationChannel();
@@ -30,6 +24,26 @@ public class MainActivity : MauiAppCompatActivity
         {
             FirebaseCloudMessagingImplementation.OnNewIntent(Intent);
         }
+    }
+
+    private static MainActivity? _current;
+
+    /// <summary>
+    /// סרגל המצב (שעון, סוללה) לפי המצב: בהיר - רקע לבנדר עם אייקונים כהים; כהה - כחול לילה עם אייקונים בהירים.
+    /// נקרא בפתיחה ושוב כשהגדרת הטלפון משתנה (App.Rebuild).
+    /// </summary>
+    public static void ApplySystemBars()
+    {
+        var window = _current?.Window;
+        if (window == null) return;
+        bool dark = OfekTutor.Theme.Dark;
+#pragma warning disable CA1422 // SetStatusBarColor / SetNavigationBarColor - עדיין עובד בגרסאות שבהן הסרגל לא שקוף
+        window.SetStatusBarColor(Android.Graphics.Color.ParseColor(dark ? "#16234A" : "#E0E7FF"));
+        window.SetNavigationBarColor(Android.Graphics.Color.ParseColor(dark ? "#0F1A33" : "#F3EEFF"));
+#pragma warning restore CA1422
+        var insets = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
+        insets.AppearanceLightStatusBars = !dark;
+        insets.AppearanceLightNavigationBars = !dark;
     }
 
     // זיהוי החלקה הצידה בכל המסך (לפני שכפתור או גלילה תופסים את המגע) - בשביל מעבר ימים ביומן

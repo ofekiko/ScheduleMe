@@ -504,3 +504,74 @@ main { padding-top: 16px; }
 .spinner.small { width: 40px; height: 40px; margin: 0 auto 10px; }
 .busy-card { padding: 20px 28px; min-width: 160px; }
 .busy-text { font-size: 15px; color: var(--primary-text); }
+/* ================= מצב כהה: כחול לילה עם הילות כחולה וסגולה, זכוכית כהה (לפי הגדרת המכשיר) ================= */
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --primary: #6366F1; --primary-dark: #A5B4FC; --primary-text: #C7D2FE; --primary-soft: rgba(99, 102, 241, .14); --chip-border: rgba(147, 197, 253, .28);
+        --page: #0B1222; --surface: #151D33; --text: #F1F5F9; --muted: #94A3B8; --faint: #64748B; --line: rgba(255, 255, 255, .1);
+        --taken-bg: rgba(255, 255, 255, .05); --danger: #F87171; --danger-text: #FCA5A5; --danger-soft: rgba(248, 113, 113, .14);
+        --warning: #FBBF24; --warning-soft: rgba(251, 191, 36, .14); --success: #34D399;
+        --violet: #8B5CF6; --tab-selected: rgba(96, 165, 250, .18);
+        --glass: rgba(255, 255, 255, .07); --glass-bar: rgba(15, 23, 42, .75); --glass-stroke: rgba(255, 255, 255, .14);
+        --glass-strong: rgba(21, 29, 51, .88); --soft-stroke: rgba(255, 255, 255, .12);
+        --card-shadow: 0 8px 22px rgba(0, 0, 0, .35);
+        --hero: linear-gradient(135deg, #3B82F6, #8B5CF6); --hero-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+        --shade: rgba(0, 0, 0, .55); --pop-shadow: 0 24px 48px rgba(0, 0, 0, .55); --btn-shadow: 0 6px 16px rgba(99, 102, 241, .4);
+    }
+    body { background: radial-gradient(circle at 15% 0%, #1E3A8A 0, transparent 50%), radial-gradient(circle at 100% 100%, #4C1D95 0, transparent 50%), var(--page);
+        background-attachment: fixed; }
+    a { color: #93C5FD; }
+
+    /* סרגלים */
+    .topbar, .top-stack { background: var(--glass-bar); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+    .tabs-inner { box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+    .tab.active, .menu-btn, .topbar .back { color: #93C5FD; }
+    .menu-btn:hover, .topbar .back:hover, .menu-item:hover { background: rgba(96, 165, 250, .26); }
+    .menu-dot { border-color: #0F172A; }
+
+    /* כרטיס בולט: זכוכית כהה, הכפתור הראשי בהדרגה, השעה בתכלת */
+    .hero-card { background: var(--glass); border: 1px solid var(--glass-stroke); box-shadow: var(--card-shadow); color: var(--text);
+        -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+    .hero-label { color: var(--muted); }
+    .hero-tag { background: rgba(56, 189, 248, .16); color: #7DD3FC; }
+    .hero-card .meta, .hero-card .meta-row { color: var(--muted); }
+    .hero-card .meta-row > :nth-child(2) { color: #38BDF8; }
+    .hero-btn { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); color: var(--text); }
+    .hero-btn.main { background: var(--hero); color: #fff; border-color: transparent; box-shadow: var(--btn-shadow); }
+
+    /* צבעים קבועים שהיו בהירים */
+    .meta, .next-card .meta-row { color: #7DD3FC; }
+    .day { box-shadow: none; }
+    .day.vac { background: rgba(255, 255, 255, .04); color: var(--faint); }
+    .slot.taken { background: rgba(255, 255, 255, .05); color: #475569; }
+    .slot-col .slot, .choice { background: var(--glass); border-color: var(--soft-stroke); }
+    .slot-col:nth-child(3) .slot-col-title > :first-child { color: #A5B4FC; }
+    .mp-day.off { color: #334155; }
+    .btn.secondary { border-color: rgba(147, 197, 253, .3); }
+    .btn.quiet { color: #E2E8F0; }
+    .btn.wa { background: rgba(37, 211, 102, .14); color: #4ADE80; }
+    .btn.join { background: rgba(52, 211, 153, .14); }
+    .field-input:focus { background: #1A2440; box-shadow: 0 0 0 3px rgba(99, 102, 241, .3); }
+    .dialog-msg { color: var(--muted); }
+    .toast { background: #1E2A4A; border: 1px solid var(--glass-stroke); box-shadow: 0 10px 24px rgba(0, 0, 0, .5); }
+
+    /* גיליון ותפריט צד */
+    .sheet { background: linear-gradient(180deg, rgba(21, 29, 51, .94), rgba(11, 18, 34, .96)); box-shadow: 0 -12px 36px rgba(0, 0, 0, .5); }
+    .handle { background: #334155; }
+    .sheet-row .sheet-btn { box-shadow: none; }
+    .sheet-row .sheet-icon .icon { color: #93C5FD; }
+    .sheet-row.danger .sheet-btn { background: rgba(248, 113, 113, .12); border-color: rgba(248, 113, 113, .3); }
+    .drawer { background: linear-gradient(180deg, rgba(21, 29, 51, .96), rgba(11, 18, 34, .97)); box-shadow: 0 0 40px rgba(0, 0, 0, .5); }
+    .drawer-line, .divider { background: rgba(255, 255, 255, .1); }
+
+    /* קופסאות והודעות */
+    .vac-card { background: rgba(255, 255, 255, .05); color: var(--muted); }
+    .vac-title { color: var(--text); }
+    .detail-list, .box.hw, .box.mine, .file-row, .kid { box-shadow: none; }
+    .banner.info, .box.note { background: rgba(99, 102, 241, .14); }
+    .banner.warn, .wait-cta-btn { background: rgba(251, 191, 36, .12); border-color: rgba(251, 191, 36, .3); }
+    .msg.teacher { background: linear-gradient(135deg, rgba(59, 130, 246, .16), rgba(139, 92, 246, .16)); }
+    .empty .icon { color: #475BB5; }
+    .spinner, .spinner.small { background: conic-gradient(from 0deg, rgba(139, 92, 246, 0), #8B5CF6 55%, #3B82F6); }
+}

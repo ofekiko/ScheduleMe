@@ -12,7 +12,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     protected AppTabs()
     {
         FlowDirection = FlowDirection.RightToLeft;
-        BarBackgroundColor = Colors.White;
+        BarBackgroundColor = Theme.Surface;
         SelectedTabColor = Theme.Primary;
         UnselectedTabColor = Theme.Slate;
         On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetToolbarPlacement(ToolbarPlacement.Bottom);
@@ -102,15 +102,16 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         int Px(double dp) => (int)Math.Round(dp * d);
 
         var bg = new Android.Graphics.Drawables.GradientDrawable();
-        bg.SetColor(Android.Graphics.Color.Argb(240, 255, 255, 255));
+        bool dark = Theme.Dark;
+        bg.SetColor(dark ? Android.Graphics.Color.Argb(235, 15, 23, 42) : Android.Graphics.Color.Argb(240, 255, 255, 255));
         bg.SetCornerRadius(Px(18));
-        bg.SetStroke(Px(1), Android.Graphics.Color.Argb(255, 255, 255, 255));
+        bg.SetStroke(Px(1), dark ? Android.Graphics.Color.Argb(38, 255, 255, 255) : Android.Graphics.Color.Argb(255, 255, 255, 255));
         bar.Background = bg;
         bar.Elevation = Px(8);
         if (OperatingSystem.IsAndroidVersionAtLeast(28))
         {
-            bar.SetOutlineSpotShadowColor(Android.Graphics.Color.Argb(110, 49, 46, 129));
-            bar.SetOutlineAmbientShadowColor(Android.Graphics.Color.Argb(60, 49, 46, 129));
+            bar.SetOutlineSpotShadowColor(dark ? Android.Graphics.Color.Argb(200, 0, 0, 0) : Android.Graphics.Color.Argb(110, 49, 46, 129));
+            bar.SetOutlineAmbientShadowColor(dark ? Android.Graphics.Color.Argb(120, 0, 0, 0) : Android.Graphics.Color.Argb(60, 49, 46, 129));
         }
 
         if (bar.LayoutParameters is Android.Views.ViewGroup.MarginLayoutParams lp && lp.LeftMargin != Px(12))
@@ -120,7 +121,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         }
 
         bar.ItemActiveIndicatorEnabled = true;
-        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor("#E0E7FF"));
+        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(dark ? "#1F3358" : "#E0E7FF"));
         bar.ItemActiveIndicatorWidth = Px(60);
         bar.ItemActiveIndicatorHeight = Px(32);
         bar.ItemActiveIndicatorShapeAppearance = Google.Android.Material.Shape.ShapeAppearanceModel.InvokeBuilder()
@@ -129,7 +130,9 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         if (bar.Parent is Android.Views.View parent)
             parent.Background = new Android.Graphics.Drawables.GradientDrawable(
                 Android.Graphics.Drawables.GradientDrawable.Orientation.RightLeft!,
-                new int[] { Android.Graphics.Color.ParseColor("#F3EEFF"), Android.Graphics.Color.ParseColor("#FAE8FF") });
+                dark
+                    ? new int[] { Android.Graphics.Color.ParseColor("#0F1A33"), Android.Graphics.Color.ParseColor("#22163F") }
+                    : new int[] { Android.Graphics.Color.ParseColor("#F3EEFF"), Android.Graphics.Color.ParseColor("#FAE8FF") });
 
         // טקסט הטאבים ב-Rubik (אנדרואיד לא לוקח את הפונט של MAUI לבד)
         var fonts = Microsoft.Maui.Controls.Application.Current?.Handler?.MauiContext?.Services.GetService<IFontManager>();
@@ -201,6 +204,8 @@ public class StudentTabs : AppTabs
 {
     private const int CalendarTab = 1, NotesTab = 3;
     public StudentCalendarPage Calendar { get; }
+    public string StudentName { get; }
+    public string StudentEmail { get; }
 
     /// <summary>מ"השיעורים שלי" / מסך הבית: עובר לטאב היומן ופותח בו את השיעור.</summary>
     public async Task OpenInCalendar(ScheduleEntry lesson)
@@ -216,6 +221,8 @@ public class StudentTabs : AppTabs
 
     public StudentTabs(string studentName, string studentEmail)
     {
+        StudentName = studentName ?? "";
+        StudentEmail = studentEmail ?? "";
         MessagesState.StudentName = studentName ?? "";
         Calendar = new StudentCalendarPage(studentName, studentEmail);
         AddTab(new StudentHomePage(studentName), "בית", "home");

@@ -9,14 +9,14 @@ namespace OfekTutor;
 /// </summary>
 public partial class SettingsPage
 {
-    private static readonly Color VacationText = Color.FromArgb("#92400E");
+    private static Color VacationText => Theme.Warning;
     private readonly VerticalStackLayout _vacationsList = new() { Spacing = 8 };
 
     private View VacationsSection()
     {
         var add = new Border
         {
-            Stroke = Color.FromArgb("#A5B4FC"),
+            Stroke = Theme.SoftBorder,
             StrokeThickness = 1.5,
             StrokeDashArray = new DoubleCollection { 4, 3 },
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
@@ -62,7 +62,7 @@ public partial class SettingsPage
             int days = (v.ToDate - v.FromDate).Days + 1;
             var remove = new Border
             {
-                WidthRequest = 30, HeightRequest = 30, StrokeThickness = 0, BackgroundColor = Colors.White,
+                WidthRequest = 30, HeightRequest = 30, StrokeThickness = 0, BackgroundColor = Theme.Surface,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(), VerticalOptions = LayoutOptions.Center,
                 Content = Theme.Icon("close", VacationText, 18)
             };

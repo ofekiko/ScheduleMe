@@ -181,7 +181,7 @@ public class StudentHomePage : ContentPage
     private View NextLessonCard(ScheduleEntry l)
     {
         DateTime date = DateTime.Parse(l.DateString);
-        var faded = Color.FromRgba(255, 255, 255, 0.85);
+        var faded = Theme.HeroFaded;
 
         var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
         head.Add(new Label { Text = "השיעור הבא שלך", FontSize = Theme.FontSmall, TextColor = faded, VerticalOptions = LayoutOptions.Center }, 0, 0);
@@ -191,6 +191,8 @@ public class StudentHomePage : ContentPage
         void AddMeta(string icon, string text) { var m = Theme.Meta(icon, text, faded); m.Margin = new Thickness(0, 0, 12, 2); meta.Children.Add(m); }
         AddMeta("event", DayTag(date));
         AddMeta("schedule", TimeRange(l));
+        if (meta.Children.LastOrDefault() is HorizontalStackLayout timeMeta)   // השעה בתכלת במצב כהה
+            foreach (var c in timeMeta.Children) { if (c is Label tl) tl.TextColor = Theme.HeroTime; }
         AddMeta(l.IsOnline ? "videocam" : "home", l.IsOnline ? "אונליין" : "פרונטלי");
         if (l.IsRecurring) AddMeta("repeat", "קבוע");
         if (l.FileCount > 0) AddMeta("attach_file", $"{l.FileCount} קבצים");
@@ -212,7 +214,7 @@ public class StudentHomePage : ContentPage
             Children =
             {
                 head,
-                new Label { Text = LessonName(l), FontSize = 22, TextColor = Colors.White },
+                new Label { Text = LessonName(l), FontSize = 22, TextColor = Theme.HeroText },
                 meta,
                 row
             }

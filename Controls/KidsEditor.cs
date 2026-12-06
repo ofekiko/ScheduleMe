@@ -81,16 +81,16 @@ public class KidsEditor : ContentView
 
     private void AddRow(string id, KidModel kid)
     {
-        var name = new Entry { Placeholder = "שם הילד/ה", Text = kid.FullName, TextColor = Color.FromArgb("#1E293B"), PlaceholderColor = Color.FromArgb("#94A3B8") };
-        var grade = new Picker { Title = "כיתה", ItemsSource = Grades, SelectedItem = kid.Grade, TextColor = Color.FromArgb("#1E293B"), TitleColor = Color.FromArgb("#94A3B8") };
-        var units = new Picker { Title = "יחידות לימוד", ItemsSource = UnitOptions, SelectedItem = kid.Units, TextColor = Color.FromArgb("#1E293B"), TitleColor = Color.FromArgb("#94A3B8") };
+        var name = new Entry { Placeholder = "שם הילד/ה", Text = kid.FullName, TextColor = Theme.Text, PlaceholderColor = Theme.TextFaint };
+        var grade = new Picker { Title = "כיתה", ItemsSource = Grades, SelectedItem = kid.Grade, TextColor = Theme.Text, TitleColor = Theme.TextFaint };
+        var units = new Picker { Title = "יחידות לימוד", ItemsSource = UnitOptions, SelectedItem = kid.Units, TextColor = Theme.Text, TitleColor = Theme.TextFaint };
 
         var remove = new Button
         {
             Text = "הסרה",
             FontSize = 13,
             BackgroundColor = Colors.Transparent,
-            TextColor = Color.FromArgb("#DC2626"),
+            TextColor = Theme.Danger,
             Padding = new Thickness(8, 0),
             HorizontalOptions = LayoutOptions.End
         };
@@ -98,7 +98,7 @@ public class KidsEditor : ContentView
         // כל שדה במסגרת משלו, כמו בשאר הטפסים
         static View Field(string icon, View input) => new Border
         {
-            BackgroundColor = Colors.White,
+            BackgroundColor = Theme.Surface,
             Stroke = Theme.Line,
             StrokeThickness = 1,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },

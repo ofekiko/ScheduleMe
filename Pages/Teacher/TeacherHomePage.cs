@@ -195,13 +195,16 @@ public class TeacherHomePage : ContentPage
     /// <summary>הכרטיס הבולט: הדרגה אינדיגו-סגול, השיעור הבא, וכפתורים (פרטים · ניווט/הצטרפות · הודעה).</summary>
     private View NextLessonCard(ScheduleEntry l)
     {
-        var faded = Color.FromRgba(255, 255, 255, 0.85);
+        var faded = Theme.HeroFaded;
         var head = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) } };
         head.Add(new Label { Text = "השיעור הבא", FontSize = Theme.FontSmall, TextColor = faded, VerticalOptions = LayoutOptions.Center }, 0, 0);
         head.Add(Theme.HeroTag(When(l)), 1, 0);
 
-        var info = new List<string> { LessonDetailsView.TimeRange(l), l.IsOnline ? "אונליין" : "פרונטלי" };
+        var info = new List<string> { l.IsOnline ? "אונליין" : "פרונטלי" };
         if (l.IsRecurring) info.Add("שיעור קבוע");
+        var infoText = new FormattedString();
+        infoText.Spans.Add(new Span { Text = LessonDetailsView.TimeRange(l), TextColor = Theme.HeroTime });
+        infoText.Spans.Add(new Span { Text = " · " + string.Join(" · ", info), TextColor = faded });
 
         async void Run(Func<Task> action, string name) { try { await action(); } catch (Exception ex) { AppLog.Error($"TeacherHome.{name}", ex); } }
         var buttons = new Grid { ColumnSpacing = 8 };
@@ -220,8 +223,8 @@ public class TeacherHomePage : ContentPage
             Children =
             {
                 head,
-                new Label { Text = Name(l), FontSize = 22, TextColor = Colors.White, Margin = new Thickness(0, 2, 0, 0) },
-                new Label { Text = string.Join(" · ", info), FontSize = Theme.FontSmall, TextColor = faded },
+                new Label { Text = Name(l), FontSize = 22, TextColor = Theme.HeroText, Margin = new Thickness(0, 2, 0, 0) },
+                new Label { FormattedText = infoText, FontSize = Theme.FontSmall },
                 new ContentView { Content = buttons, Margin = new Thickness(0, 6, 0, 0) }
             }
         });

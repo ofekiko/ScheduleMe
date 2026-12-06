@@ -50,7 +50,7 @@ public static class DayPickerSheet
                     {
                         Text = d.ToString(), FontSize = 15,
                         FontAttributes = isToday || isSelected ? FontAttributes.None : FontAttributes.None,
-                        TextColor = isSelected ? Theme.OnPrimary : off ? Color.FromArgb("#CBD5E1") : isToday ? Theme.Primary : Theme.Text,
+                        TextColor = isSelected ? Theme.OnPrimary : off ? Theme.Disabled : isToday ? Theme.Primary : Theme.Text,
                         HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center
                     }
                 };

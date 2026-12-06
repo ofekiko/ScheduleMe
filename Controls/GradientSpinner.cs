@@ -33,8 +33,8 @@ public class GradientSpinner : GraphicsView
 
     private sealed class Ring : IDrawable
     {
-        private static readonly Color Violet = Color.FromArgb("#7C3AED");
-        private static readonly Color Indigo = Color.FromArgb("#4F46E5");
+        private static Color Violet => Theme.HeroEnd;    // בהיר #7C3AED, כהה #8B5CF6
+        private static Color Indigo => Theme.HeroStart;  // בהיר #4F46E5, כהה #3B82F6
 
         public void Draw(ICanvas canvas, RectF rect)
         {

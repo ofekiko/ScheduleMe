@@ -8,16 +8,23 @@ public class AppNavigationPage : NavigationPage
 {
     public AppNavigationPage(Page root) : base(root)
     {
-        BarBackgroundColor = Theme.Page;
-        // אותם צבעים כמו החלק העליון של הדרגת הרקע, כדי שהסרגל ימשיך את המסך
-        BarBackground = new LinearGradientBrush(new GradientStopCollection
-        {
-            new GradientStop(Color.FromArgb("#E0E7FF"), 0f),
-            new GradientStop(Color.FromArgb("#F4F2FF"), 1f)
-        }, new Point(1, 0), new Point(0, 0));
-        BarTextColor = Theme.Text;
+        ApplyTheme();
         CenterTitle(root);
         Pushed += (s, e) => CenterTitle(e.Page);
+    }
+
+    /// <summary>צבעי הסרגל לפי המצב (בהיר / כהה): כמו החלק העליון של הדרגת הרקע, כדי שהסרגל ימשיך את המסך.</summary>
+    public void ApplyTheme()
+    {
+        BarBackgroundColor = Theme.Page;
+        BarBackground = new LinearGradientBrush(new GradientStopCollection
+        {
+            new GradientStop(Color.FromArgb(Theme.Dark ? "#16234A" : "#E0E7FF"), 0f),
+            new GradientStop(Color.FromArgb(Theme.Dark ? "#0E1630" : "#F4F2FF"), 1f)
+        }, new Point(1, 0), new Point(0, 0));
+        BarTextColor = Theme.Text;
+        foreach (var p in Navigation.NavigationStack)
+            if (GetTitleView(p) is Label l) l.TextColor = Theme.Text;
     }
 
     /// <summary>כותרת ממורכזת למסך - גם בתוך NavigationPage וגם בתוך ה-Shell (הרשמה, פרטיות ממסך הכניסה).</summary>

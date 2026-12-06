@@ -102,7 +102,7 @@ public class LessonNoteEditorPage : ContentPage
     /// <summary>שדה טקסט במסגרת לבנה.</summary>
     private static View Framed(View input) => new Border
     {
-        BackgroundColor = Colors.White,
+        BackgroundColor = Theme.Surface,
         Stroke = Theme.Line,
         StrokeThickness = 1,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },

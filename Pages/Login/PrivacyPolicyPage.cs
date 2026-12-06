@@ -75,13 +75,13 @@ public class PrivacyPolicyPage : ContentPage
         BackgroundColor = Theme.Page;
 
         var stack = new VerticalStackLayout { Padding = 25, Spacing = 8 };
-        stack.Children.Add(new Label { Text = "מדיניות פרטיות", FontSize = 24, FontAttributes = FontAttributes.None, TextColor = Color.FromArgb("#1E293B") });
-        stack.Children.Add(new Label { Text = $"עודכן לאחרונה: {LastUpdated}", FontSize = 13, TextColor = Color.FromArgb("#64748B") });
+        stack.Children.Add(new Label { Text = "מדיניות פרטיות", FontSize = 24, FontAttributes = FontAttributes.None, TextColor = Theme.Text });
+        stack.Children.Add(new Label { Text = $"עודכן לאחרונה: {LastUpdated}", FontSize = 13, TextColor = Theme.TextMuted });
 
         foreach (var (title, body) in Sections)
         {
-            stack.Children.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.None, TextColor = Color.FromArgb("#1E293B"), Margin = new Thickness(0, 12, 0, 0) });
-            stack.Children.Add(new Label { Text = body, FontSize = 15, TextColor = Color.FromArgb("#475569"), LineBreakMode = LineBreakMode.WordWrap });
+            stack.Children.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.None, TextColor = Theme.Text, Margin = new Thickness(0, 12, 0, 0) });
+            stack.Children.Add(new Label { Text = body, FontSize = 15, TextColor = Theme.TextBody, LineBreakMode = LineBreakMode.WordWrap });
         }
 
         Content = new ScrollView { Content = stack };
