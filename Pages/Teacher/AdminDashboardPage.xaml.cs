@@ -93,13 +93,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     /// <summary>"דצמבר 2026" בראש היומן.</summary>
     private void UpdateWeekDisplay()
     {
-        DateTime start = WeekStart(_currentSelectedDate);
-        CurrentWeekLabel.Text = IsraelTime.WeekRangeText(start);
-        // בשבוע הנוכחי: "השבוע" (סתם תווית); בשבוע אחר: כפתור "חזרה להיום"
-        bool thisWeek = start == WeekStart(IsraelTime.Today);
-        TodayChipLabel.Text = thisWeek ? "השבוע" : "חזרה להיום";
-        TodayChipLabel.TextColor = thisWeek ? Color.FromArgb("#6B7280") : Color.FromArgb("#1D4ED8");
-        TodayChip.BackgroundColor = thisWeek ? Colors.Transparent : Color.FromArgb("#EFF6FF");
+        CurrentMonthLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
     }
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה.</summary>
@@ -162,15 +156,12 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         GenerateTimeSlots(); // אותו שבוע - כבר טעון
     }
 
-    private void OnTodayTapped(object? sender, TappedEventArgs e)
+    /// <summary>כפתור לוח השנה שליד שם החודש: בחירת כל יום (גם עבר - כדי לראות שיעורים שהיו).</summary>
+    private async void OnPickDateTapped(object? sender, TappedEventArgs e)
     {
-        if (WeekStart(_currentSelectedDate) != WeekStart(IsraelTime.Today)) OnTodayClicked(sender, e);
-    }
-
-    /// <summary>כפתור "היום" - חזרה ליום הנוכחי.</summary>
-    private async void OnTodayClicked(object? sender, EventArgs e)
-    {
-        _currentSelectedDate = IsraelTime.Today;
+        var picked = await DayPickerSheet.Pick(Popups, _currentSelectedDate, _ => true);
+        if (picked is not DateTime chosen) return;
+        _currentSelectedDate = chosen;
         UpdateWeekDisplay();
         GenerateDaysBar();
         await EnsureWeekLoaded(_currentSelectedDate);
