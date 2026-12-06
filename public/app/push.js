@@ -4,7 +4,7 @@
 // והשרת (notify.sendPush) שולח לכל הטוקנים + לאפליקציה.
 // באייפון: רק אחרי "הוספה למסך הבית" (iOS 16.4 ומעלה) - Safari רגיל לא תומך.
 // ==========================================
-import { app, auth, savePushToken, removePushToken } from "./firebase.js";
+import { app, auth, savePushToken, removePushToken, logClientError } from "./firebase.js";
 import { h, icon, alertBox, toast } from "./ui.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
@@ -15,16 +15,35 @@ const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const browserSupports = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
+/** מחכה שה-service worker יהיה פעיל: בפעם הראשונה הוא עוד בהתקנה, ובקשת טוקן לפני זה נכשלת. */
+function whenActive(registration) {
+    if (registration.active) return Promise.resolve(registration);
+    const worker = registration.installing || registration.waiting;
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("service worker did not activate")), 15000);
+        worker?.addEventListener("statechange", () => {
+            if (worker.state === "activated") { clearTimeout(timer); resolve(registration); }
+        });
+        if (!worker) navigator.serviceWorker.ready.then(r => { clearTimeout(timer); resolve(r); });
+    });
+}
+
 let messagingPromise = null;
-/** הספרייה של פיירבייס נטענת רק כשצריך (ורק בדפדפן שתומך). */
+/** הספרייה של פיירבייס נטענת רק כשצריך (ורק בדפדפן שתומך). כישלון לא נשמר - בפעם הבאה מנסים שוב. */
 function messaging() {
     messagingPromise ??= (async () => {
         const m = await import(SDK);
         if (!(await m.isSupported())) return null;
-        const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+        const registration = await whenActive(await navigator.serviceWorker.register("/firebase-messaging-sw.js"));
         return { m, messaging: m.getMessaging(app), registration };
-    })().catch(e => { console.warn("push unavailable", e); return null; });
+    })().catch(e => { console.warn("push unavailable", e); messagingPromise = null; throw e; });
     return messagingPromise;
+}
+
+/** שגיאה בהפעלת התראות נשמרת ב-/ClientErrors (המורה רואה בסיכום היומי), כדי שאפשר יהיה לדעת מה קרה. */
+function reportPushError(where, e) {
+    const message = String((e && (e.code || e.message)) || e).slice(0, 1000);
+    logClientError(`web.${where}`, `${message} | ${navigator.userAgent}`);
 }
 
 /**
@@ -49,7 +68,15 @@ async function idFor(token) {
 async function register() {
     const ctx = await messaging();
     if (!ctx) return false;
-    const token = await ctx.m.getToken(ctx.messaging, { serviceWorkerRegistration: ctx.registration });
+    const ask = () => ctx.m.getToken(ctx.messaging, { serviceWorkerRegistration: ctx.registration });
+    let token;
+    try {
+        token = await ask();
+    } catch (e) {
+        // הפעם הראשונה בדפדפן לפעמים נכשלת (ההרשמה לשירות ההתראות עוד לא הסתיימה) - ניסיון נוסף אחרי רגע
+        await new Promise(r => setTimeout(r, 1500));
+        token = await ask();
+    }
     if (!token) return false;
     const uid = auth.currentUser.uid;
     const id = await idFor(token);
@@ -67,8 +94,17 @@ function deviceName() {
     return `${browser} · ${os}`;
 }
 
-/** לחיצה על "הפעלת התראות": בקשת הרשאה מהדפדפן ושמירת הטוקן. מחזיר true אם הצליח. */
-export async function enablePush() {
+let enabling = null;
+/**
+ * לחיצה על "הפעלת התראות": בקשת הרשאה מהדפדפן ושמירת הטוקן. מחזיר true אם הצליח.
+ * לחיצות נוספות בזמן שזה רץ מחכות לאותה פעולה (ולא מפעילות שוב - אחרת "ההתראות הופעלו" קופץ כמה פעמים).
+ */
+export function enablePush() {
+    enabling ??= doEnablePush().finally(() => { enabling = null; });
+    return enabling;
+}
+
+async function doEnablePush() {
     const state = pushState();
     if (state === "ios-install") { await iosHelp(); return false; }
     if (state === "unsupported") { await alertBox("הדפדפן לא תומך", "הדפדפן הזה לא תומך בהתראות. אפשר לנסות ב-Chrome, או להמשיך לקבל עדכונים במייל."); return false; }
@@ -81,7 +117,8 @@ export async function enablePush() {
         return true;
     } catch (e) {
         console.warn("enablePush", e);
-        await alertBox("לא הצלחנו להפעיל", "משהו השתבש בהפעלת ההתראות. נסו שוב מאוחר יותר.");
+        reportPushError("enablePush", e);
+        await alertBox("לא הצלחנו להפעיל", "משהו השתבש בהפעלת ההתראות. נסו שוב בעוד כמה שניות.");
         return false;
     }
 }
@@ -110,7 +147,7 @@ export async function forgetPush() {
     if (!id) return;
     localStorage.removeItem(tokenKey(uid));
     await removePushToken(uid, id).catch(() => {});
-    const ctx = messagingPromise && await messagingPromise;
+    const ctx = messagingPromise && await messagingPromise.catch(() => null);
     if (ctx) await ctx.m.deleteToken(ctx.messaging).catch(() => {});
 }
 
@@ -122,6 +159,16 @@ function iosHelp() {
         "3. פותחים את ScheduleMe מהמסך הבית ולוחצים שוב על \"הפעלת התראות\"");
 }
 
+/** בזמן ההפעלה הכפתור מושבת וכתוב עליו "מפעיל..." - שיהיה ברור שמשהו קורה. */
+async function busyClick(button, fn) {
+    if (button.disabled) return;
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = "מפעיל...";
+    try { await fn(); }
+    finally { button.disabled = false; button.textContent = label; }
+}
+
 /** הבאנר בראש היומן: מוצג עד שמפעילים או סוגרים אותו (ולא כשאי אפשר בכלל). */
 export function pushBanner() {
     const state = pushState();
@@ -131,7 +178,7 @@ export function pushBanner() {
         h("div", { class: "push-text" },
             h("b", {}, "רוצה תזכורות לשיעורים?"),
             h("span", {}, "נשלח התראה יום לפני, ואם שיעור בוטל או שהתפנה מקום שחיכית לו.")),
-        h("button", { class: "push-on", onclick: async () => { if (await enablePush()) el.remove(); } }, "הפעלה"),
+        h("button", { class: "push-on", onclick: e => busyClick(e.currentTarget, async () => { if (await enablePush()) el.remove(); }) }, "הפעלה"),
         h("button", { class: "push-x", "aria-label": "סגירה", onclick: () => { localStorage.setItem(DISMISS_KEY, "1"); el.remove(); } }, icon("close")));
     return el;
 }
@@ -145,7 +192,7 @@ export function pushRow() {
         status.textContent = { on: "פעילות בדפדפן הזה ✓", off: "לא פעילות בדפדפן הזה", denied: "חסומות בדפדפן", "ios-install": "דורש הוספה למסך הבית", unsupported: "הדפדפן לא תומך" }[s];
         btn.style.display = s === "on" || s === "unsupported" ? "none" : "";
     };
-    btn.addEventListener("click", async () => { await enablePush(); paint(); });
+    btn.addEventListener("click", () => busyClick(btn, async () => { await enablePush(); paint(); }));
     paint();
     return h("div", { class: "switch-row" }, h("span", {}, "התראות בדפדפן", h("br"), status), btn);
 }

@@ -62,6 +62,13 @@ export const saveProfile = changes => update(ref(db, `Students/${auth.currentUse
 export const savePushToken = (uid, id, data) => set(ref(db, `Students/${uid}/WebPush/${id}`), data);
 export const removePushToken = (uid, id) => remove(ref(db, `Students/${uid}/WebPush/${id}`));
 
+/** דיווח תקלה ל-/ClientErrors (החוקים מאפשרים רק להוסיף; המורה מקבל סיכום יומי). */
+export const logClientError = (where, message) => {
+    const uid = auth.currentUser && auth.currentUser.uid;
+    if (!uid) return;
+    push(ref(db, "ClientErrors"), { At: Date.now(), Where: String(where).slice(0, 200), Message: String(message).slice(0, 4000), Uid: uid }).catch(() => {});
+};
+
 /** הערה לשיעור: נשמרת ישירות בשיעור (החוקים מאפשרים לתלמיד לעדכן רק את ההערה שלו). */
 export function saveLessonNote(lesson, text) {
     const path = lesson.IsRecurring ? `RecurringLessons/${lesson.RecurringId}/StudentNotes` : `Lessons/${lesson.Id}/StudentNotes`;
