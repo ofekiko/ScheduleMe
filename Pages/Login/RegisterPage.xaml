@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
     מסך ההרשמה: כרטיסים לפי נושא (מי נרשם, פרטים, לימודים / ילדים, סיסמה, הודעות).
-    הצבעים כמו ב-Theme.cs: כחול #4F46E5, אוף-וויט #FFFFFF, רקע #F5F3FF.
+    הצבעים כמו ב-Theme.cs: כחול #2563EB, לבן #FFFFFF, רקע #F6F8FC.
 -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:OfekTutor.Controls"
              x:Class="OfekTutor.RegisterPage"
              FlowDirection="RightToLeft"
-             BackgroundColor="{AppThemeBinding Light=#F5F3FF, Dark=#0B1222}"
+             BackgroundColor="{AppThemeBinding Light=#F6F8FC, Dark=#0B1222}"
              Title="הרשמה">
 
     <ContentPage.Resources>
@@ -31,7 +31,7 @@
         </Style>
         <Style x:Key="CardTitle" TargetType="Label">
             <Setter Property="FontSize" Value="17" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
             <Setter Property="Margin" Value="0,0,0,4" />
         </Style>
         <Style x:Key="FieldLabel" TargetType="Label">
@@ -47,14 +47,14 @@
         </Style>
         <Style TargetType="Entry">
             <Setter Property="FontSize" Value="16" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
             <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" />
             <Setter Property="BackgroundColor" Value="Transparent" />
             <Setter Property="VerticalOptions" Value="Center" />
         </Style>
         <Style TargetType="Picker">
             <Setter Property="FontSize" Value="16" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
             <Setter Property="TitleColor" Value="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" />
             <Setter Property="BackgroundColor" Value="Transparent" />
             <Setter Property="VerticalOptions" Value="Center" />
@@ -68,19 +68,19 @@
                 <!-- כותרת -->
                 <VerticalStackLayout Spacing="4" Margin="0,0,0,6">
                     <Image Source="logo_mark.png" WidthRequest="60" HeightRequest="60" HorizontalOptions="Center" />
-                    <Label Text="הרשמה ל-ScheduleMe" FontSize="24" TextColor="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" HorizontalOptions="Center" Margin="0,8,0,0" />
+                    <Label Text="הרשמה ל-ScheduleMe" FontSize="24" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" HorizontalOptions="Center" Margin="0,8,0,0" />
                     <Label Text="כמה פרטים ואפשר להתחיל לקבוע שיעורים" FontSize="15" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" HorizontalOptions="Center" />
                 </VerticalStackLayout>
 
                 <!-- חשבון משפחתי -->
                 <Border Style="{StaticResource Card}">
                     <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
-                        <Label Grid.Column="0" Text="family_restroom" Style="{StaticResource Icon}" TextColor="{AppThemeBinding Light=#4F46E5, Dark=#A5B4FC}" FontSize="24" />
+                        <Label Grid.Column="0" Text="family_restroom" Style="{StaticResource Icon}" TextColor="{AppThemeBinding Light=#2563EB, Dark=#A5B4FC}" FontSize="24" />
                         <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
-                            <Label Text="אני הורה ורושם/ת ילד/ים" FontSize="16" TextColor="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" />
+                            <Label Text="אני הורה ורושם/ת ילד/ים" FontSize="16" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
                             <Label Text="אפשר לרשום כמה ילדים בחשבון אחד" FontSize="13" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" />
                         </VerticalStackLayout>
-                        <Switch x:Name="ParentSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#4F46E5, Dark=#6366F1}" ThumbColor="White" Toggled="OnParentToggled" VerticalOptions="Center" />
+                        <Switch x:Name="ParentSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" ThumbColor="White" Toggled="OnParentToggled" VerticalOptions="Center" />
                     </Grid>
                 </Border>
 
@@ -201,19 +201,19 @@
                         <Label Text="הודעות" Style="{StaticResource CardTitle}" />
                         <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
                             <Label Grid.Column="0" Text="notifications" Style="{StaticResource Icon}" />
-                            <Label Grid.Column="1" Text="התראות על שיעורים (תזכורות ושינויים)" FontSize="15" TextColor="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" VerticalOptions="Center" />
-                            <Switch x:Name="NotificationsSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#4F46E5, Dark=#6366F1}" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="התראות על שיעורים (תזכורות ושינויים)" FontSize="15" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" VerticalOptions="Center" />
+                            <Switch x:Name="NotificationsSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
                         </Grid>
                         <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
                             <Label Grid.Column="0" Text="mail" Style="{StaticResource Icon}" />
-                            <Label Grid.Column="1" Text="מיילים על קביעה וביטול של שיעורים" FontSize="15" TextColor="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" VerticalOptions="Center" />
-                            <Switch x:Name="EmailsSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#4F46E5, Dark=#6366F1}" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="מיילים על קביעה וביטול של שיעורים" FontSize="15" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" VerticalOptions="Center" />
+                            <Switch x:Name="EmailsSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
                         </Grid>
                         <Label Text="אפשר לשנות את זה אחר כך בפרופיל." FontSize="13" TextColor="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" />
                     </VerticalStackLayout>
                 </Border>
 
-                <Button Text="הרשמה" FontSize="17" BackgroundColor="{AppThemeBinding Light=#4F46E5, Dark=#6366F1}" TextColor="#FFFFFF"
+                <Button Text="הרשמה" FontSize="17" BackgroundColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" TextColor="#FFFFFF"
                         CornerRadius="12" HeightRequest="52" Margin="0,6,0,0" Clicked="OnLoginClicked" />
 
                 <Button Text="ההרשמה מהווה הסכמה למדיניות הפרטיות (לקריאה)" FontSize="13" BackgroundColor="Transparent"

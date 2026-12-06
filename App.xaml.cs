@@ -32,16 +32,16 @@ public partial class App : Application
 		var app = Current;
 		if (app == null || app.Windows.Count == 0) return;
 		var window = app.Windows[0];
-		bool dark = Theme.Dark;
+		string key = Theme.Key;
 		try
 		{
 			switch (window.Page)
 			{
-				case StudentTabs st when st.BuiltDark != dark:
+				case StudentTabs st when st.BuiltKey != key:
 					Controls.PopupHost.DismissAll();
 					window.Page = Same(st, new StudentTabs(st.StudentName, st.StudentEmail));
 					break;
-				case TeacherTabs tt when tt.BuiltDark != dark:
+				case TeacherTabs tt when tt.BuiltKey != key:
 					Controls.PopupHost.DismissAll();
 					window.Page = Same(tt, new TeacherTabs());
 					break;

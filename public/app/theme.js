@@ -1,21 +1,26 @@
-// מראה: אוטומטי (לפי המכשיר) / בהיר / כהה. נטען לפני הציור כדי שלא יהבהב מסך בהיר.
-// הבחירה נשמרת בדפדפן (localStorage). מצב כהה = המחלקה dark על <html> (ב-app.css).
+// מראה: בהיר / כהה / כחול 1 / כחול 2. כל עוד לא נבחר כלום - בהיר או כהה לפי המכשיר.
+// נטען לפני הציור כדי שלא יהבהב מסך בהיר. הבחירה נשמרת בדפדפן (localStorage).
+// הערכה = מחלקה על <html>: dark / blue1 / blue2 (ב-app.css). menu.js משתמש ב-window.appearance.
 (function () {
     var KEY = "appearance";
     var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    var COLORS = { light: "#EEF3FC", dark: "#0B1222", blue1: "#DCE7FB", blue2: "#F8F2E6" };
     function pref() { try { return localStorage.getItem(KEY) || "auto"; } catch (e) { return "auto"; } }
+    function effective() { var p = pref(); return p === "auto" || !COLORS[p] ? (mq.matches ? "dark" : "light") : p; }
     function apply() {
-        var p = pref();
-        var dark = p === "dark" || (p !== "light" && mq.matches);
+        var e = effective();
         var root = document.documentElement;
-        root.classList.toggle("dark", dark);
-        root.style.colorScheme = dark ? "dark" : "light";
+        root.classList.toggle("dark", e === "dark");
+        root.classList.toggle("blue1", e === "blue1");
+        root.classList.toggle("blue2", e === "blue2");
+        root.style.colorScheme = e === "dark" ? "dark" : "light";
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", dark ? "#0B1222" : "#EEF0FF");
+        if (meta) meta.setAttribute("content", COLORS[e]);
     }
     if (mq.addEventListener) mq.addEventListener("change", apply); else if (mq.addListener) mq.addListener(apply);
     window.appearance = {
         get: pref,
+        effective: effective,
         set: function (v) { try { localStorage.setItem(KEY, v); } catch (e) { } apply(); }
     };
     apply();

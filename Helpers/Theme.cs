@@ -29,42 +29,49 @@ public static class Theme
         }
     }
 
+    /// <summary>ערכת צבעים בהירה נוספת: 0 = בהיר רגיל (או כהה), 1 = כחול 1 (תכלת וכחול לילה), 2 = כחול 2 (קרם וכחול לילה).</summary>
+    public static int Blue => Dark ? 0 : Appearance.BlueStyle;
+    /// <summary>מפתח הערכה הנוכחית - App בונה את המסכים מחדש כשהוא משתנה.</summary>
+    public static string Key => Dark ? "dark" : "light" + Blue;
+    /// <summary>בכחול 1 / כחול 2 הכרטיס הבולט כחול לילה עם טקסט לבן.</summary>
+    public static bool HeroOnNavy => Blue > 0;
+
     private static Color C(string hex) => Color.FromArgb(hex);
     // צבע 0-255 עם שקיפות 0-1. (Color.FromRgba עם מספרים שלמים ושקיפות עשרונית מפרש את הצבע כ-0-1, כלומר לבן)
     private static Color A(int r, int g, int b, float a) => new(r / 255f, g / 255f, b / 255f, a);
 
-    /// <summary>זוג צבעים: אותו אובייקט בכל קריאה (כדי שהשוואה בין צבעים תעבוד).</summary>
-    private sealed class Pair(Color light, Color dark)
+    /// <summary>צבע לכל ערכה (בהיר, כהה, כחול 1, כחול 2): אותו אובייקט בכל קריאה (כדי שהשוואה בין צבעים תעבוד).</summary>
+    private sealed class Pair(Color light, Color dark, Color? blue1 = null, Color? blue2 = null)
     {
-        public Color Value => Dark ? dark : light;
+        public Color Value => Dark ? dark : Blue switch { 1 => blue1 ?? light, 2 => blue2 ?? light, _ => light };
     }
 
     // ---------------- צבעים ----------------
-    private static readonly Pair _primary = new(C("#4F46E5"), C("#6366F1"));      // נבחר / לחוץ, כפתור ראשי, טאב פעיל
-    private static readonly Pair _primaryDark = new(C("#4338CA"), C("#A5B4FC"));
-    private static readonly Pair _violet = new(C("#7C3AED"), C("#8B5CF6"));       // סוף ההדרגה, שיעורי אונליין
-    private static readonly Pair _heroStart = new(C("#4F46E5"), C("#3B82F6"));    // ההדרגה של הכפתורים והכרטיס הבולט
-    private static readonly Pair _heroEnd = new(C("#7C3AED"), C("#8B5CF6"));
-    private static readonly Pair _buttonBg = new(C("#EEF2FF"), A(99, 102, 241, 0.16f));
-    private static readonly Pair _buttonText = new(C("#4338CA"), C("#A5B4FC"));
-    private static readonly Pair _chipBorder = new(C("#C7D2FE"), A(147, 197, 253, 0.28f));
-    private static readonly Pair _tabSelected = new(C("#E0E7FF"), A(96, 165, 250, 0.18f));
-    private static readonly Pair _slate = new(C("#64748B"), C("#94A3B8"));
-    private static readonly Pair _primaryText = new(C("#312E81"), C("#C7D2FE"));
-    private static readonly Pair _primarySoft = new(C("#EEF2FF"), A(99, 102, 241, 0.14f));
-    private static readonly Pair _cardMeta = new(C("#4F46E5"), C("#7DD3FC"));
-    private static readonly Pair _page = new(C("#F5F3FF"), C("#0B1222"));
-    private static readonly Pair _surface = new(C("#FFFFFF"), C("#151D33"));
-    private static readonly Pair _glass = new(A(255, 255, 255, 0.62f), A(255, 255, 255, 0.07f));
-    private static readonly Pair _glassBar = new(A(255, 255, 255, 0.72f), A(15, 23, 42, 0.75f));
-    private static readonly Pair _glassStroke = new(A(255, 255, 255, 0.9f), A(255, 255, 255, 0.14f));
-    private static readonly Pair _text = new(C("#1E293B"), C("#F1F5F9"));
+    private static readonly Pair _primary = new(C("#2563EB"), C("#6366F1"), null, C("#1F2D5C"));      // נבחר / לחוץ, כפתור ראשי, טאב פעיל
+    private static readonly Pair _primaryDark = new(C("#1D4ED8"), C("#A5B4FC"), null, C("#1F2D5C"));
+    private static readonly Pair _violet = new(C("#8B5CF6"), C("#8B5CF6"));       // סוף ההדרגה, שיעורי אונליין
+    private static readonly Pair _heroStart = new(C("#3B82F6"), C("#3B82F6"), C("#2563EB"), C("#1F2D5C"));    // ההדרגה של הכפתורים והכרטיס הבולט
+    private static readonly Pair _heroEnd = new(C("#8B5CF6"), C("#8B5CF6"), C("#60A5FA"), C("#3B4F8C"));
+    private static readonly Pair _buttonBg = new(C("#EEF4FF"), A(99, 102, 241, 0.16f), null, C("#EFE7D8"));
+    private static readonly Pair _buttonText = new(C("#1D4ED8"), C("#A5B4FC"), null, C("#1F2D5C"));
+    private static readonly Pair _chipBorder = new(C("#BFD3FE"), A(147, 197, 253, 0.28f), null, C("#E2D6C0"));
+    private static readonly Pair _tabSelected = new(C("#E0EAFF"), A(96, 165, 250, 0.18f), C("#DCE7FF"), C("#EFE7D8"));
+    private static readonly Pair _slate = new(C("#64748B"), C("#94A3B8"), null, C("#7C7365"));
+    private static readonly Pair _primaryText = new(C("#1E3A8A"), C("#C7D2FE"), C("#1E2A5A"), C("#1F2D5C"));
+    private static readonly Pair _primarySoft = new(C("#EEF4FF"), A(99, 102, 241, 0.14f), null, C("#F1EADC"));
+    private static readonly Pair _cardMeta = new(C("#2563EB"), C("#7DD3FC"), null, C("#1F2D5C"));
+    private static readonly Pair _page = new(C("#F6F8FC"), C("#0B1222"), C("#EEF3FB"), C("#F5EFE3"));
+    private static readonly Pair _surface = new(C("#FFFFFF"), C("#151D33"), null, C("#FFFCF6"));
+    private static readonly Pair _glass = new(A(255, 255, 255, 0.75f), A(255, 255, 255, 0.07f), A(255, 255, 255, 0.88f), A(255, 252, 246, 0.9f));
+    private static readonly Pair _glassBar = new(A(255, 255, 255, 0.8f), A(15, 23, 42, 0.75f), A(255, 255, 255, 0.92f), A(255, 252, 246, 0.94f));
+    private static readonly Pair _glassStroke = new(A(255, 255, 255, 0.9f), A(255, 255, 255, 0.14f), null, C("#EADFCB"));
+    private static readonly Pair _text = new(C("#0F172A"), C("#F1F5F9"), C("#0F1A3A"), C("#1C2541"));
     private static readonly Pair _textBody = new(C("#475569"), C("#CBD5E1"));
-    private static readonly Pair _textMuted = new(C("#64748B"), C("#94A3B8"));
-    private static readonly Pair _textFaint = new(C("#94A3B8"), C("#64748B"));
-    private static readonly Pair _disabled = new(C("#CBD5E1"), C("#334155"));
-    private static readonly Pair _line = new(C("#E2E8F0"), A(255, 255, 255, 0.1f));
-    private static readonly Pair _takenBg = new(C("#EEEDF5"), A(255, 255, 255, 0.05f));
+    private static readonly Pair _textMuted = new(C("#64748B"), C("#94A3B8"), null, C("#78716C"));
+    private static readonly Pair _textFaint = new(C("#94A3B8"), C("#64748B"), null, C("#A8A29E"));
+    private static readonly Pair _disabled = new(C("#CBD5E1"), C("#334155"), null, C("#D6CCBA"));
+    private static readonly Pair _line = new(C("#E2E8F0"), A(255, 255, 255, 0.1f), null, C("#E9E0CF"));
+    private static readonly Pair _takenBg = new(C("#EEF1F6"), A(255, 255, 255, 0.05f), null, C("#EEE7DA"));
     private static readonly Pair _takenText = new(C("#94A3B8"), C("#475569"));
     private static readonly Pair _dim = new(C("#1E293B"), C("#000000"));
     private static readonly Pair _danger = new(C("#DC2626"), C("#F87171"));
@@ -117,13 +124,16 @@ public static class Theme
     public static Color BlockSoft => _blockSoft.Value;
     public static Color VacationBg => _vacationBg.Value;
     /// <summary>טקסט משני בכרטיס הבולט (בהיר: לבן שקוף על ההדרגה; כהה: אפור-כחול על הזכוכית).</summary>
-    public static Color HeroFaded => Dark ? C("#94A3B8") : A(255, 255, 255, 0.85f);
+    public static Color HeroFaded => Dark ? C("#94A3B8") : HeroOnNavy ? A(255, 255, 255, 0.75f) : C("#64748B");
     /// <summary>שעת השיעור בכרטיס הבולט (כהה: תכלת, כמו במוקאפ).</summary>
-    public static Color HeroTime => Dark ? C("#38BDF8") : A(255, 255, 255, 0.85f);
+    public static Color HeroTime => Dark ? C("#38BDF8") : HeroOnNavy ? A(255, 255, 255, 0.92f) : C("#0284C7");
     /// <summary>הכותרת בכרטיס הבולט.</summary>
-    public static Color HeroText => Dark ? C("#F1F5F9") : Colors.White;
+    public static Color HeroText => HeroOnNavy ? Colors.White : Text;
+    /// <summary>הטאב הנבחר בסרגל התחתון: הרקע והאייקון (בכחול 2 - כחול לילה מלא עם אייקון לבן).</summary>
+    public static Color TabIndicator => Blue == 2 ? C("#1F2D5C") : TabSelected;
+    public static Color TabIconSelected => Blue == 2 ? Colors.White : Primary;
     /// <summary>מסגרת של כפתור משני / שדה בפוקוס.</summary>
-    public static Color SoftBorder => Dark ? C("#475BB5") : C("#A5B4FC");
+    public static Color SoftBorder => Dark ? C("#475BB5") : C("#93B4FD");
 
     // ---------------- הדרגות וצללים ----------------
     /// <summary>
@@ -137,12 +147,37 @@ public static class Theme
                 new GradientStop(C("#0B1222"), 0.5f),
                 new GradientStop(C("#2A1650"), 1f)
             }, new Point(0, 0), new Point(1, 1))
-        : new(new GradientStopCollection
+        : Blue switch
+        {
+            // כחול 1: תכלת למעלה, לבן למטה
+            1 => new(new GradientStopCollection
             {
-                new GradientStop(C("#E0E7FF"), 0f),
-                new GradientStop(C("#F5F3FF"), 0.45f),
-                new GradientStop(C("#FAE8FF"), 1f)
-            }, new Point(1, 0), new Point(0, 1));
+                new GradientStop(C("#DCE7FB"), 0f),
+                new GradientStop(C("#EEF3FB"), 0.5f),
+                new GradientStop(C("#FFFFFF"), 1f)
+            }, new Point(0, 0), new Point(0, 1)),
+            // כחול 2: קרם
+            2 => new(new GradientStopCollection
+            {
+                new GradientStop(C("#F8F2E6"), 0f),
+                new GradientStop(C("#F4ECDD"), 0.5f),
+                new GradientStop(C("#EFE5D2"), 1f)
+            }, new Point(0, 0), new Point(0, 1)),
+            _ => new(new GradientStopCollection
+            {
+                new GradientStop(C("#DBEAFE"), 0f),
+                new GradientStop(C("#F6F8FC"), 0.45f),
+                new GradientStop(C("#EDE9FE"), 1f)
+            }, new Point(1, 0), new Point(0, 1))
+        };
+
+    /// <summary>הרקע של הכרטיס הבולט: זכוכית (בהיר / כהה) או כחול לילה (כחול 1 / כחול 2).</summary>
+    public static Brush HeroCardBrush => Blue switch
+    {
+        1 => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#1E2A5A"), 0f), new GradientStop(C("#2A3B7C"), 1f) }, new Point(1, 0), new Point(0, 1)),
+        2 => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#1F2D5C"), 0f), new GradientStop(C("#283A70"), 1f) }, new Point(1, 0), new Point(0, 1)),
+        _ => new SolidColorBrush(Glass)
+    };
 
     /// <summary>הדרגת הכפתורים והכרטיס הבולט: אינדיגו -> סגול (בכהה: כחול -> סגול).</summary>
     public static LinearGradientBrush HeroBrush => new(new GradientStopCollection
@@ -153,11 +188,13 @@ public static class Theme
 
     public static Shadow CardShadow => Dark
         ? new() { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.35f, Radius = 20, Offset = new Point(0, 8) }
-        : new() { Brush = new SolidColorBrush(C("#1E2963")), Opacity = 0.08f, Radius = 18, Offset = new Point(0, 6) };
+        : new() { Brush = new SolidColorBrush(C("#0F172A")), Opacity = 0.07f, Radius = 16, Offset = new Point(0, 6) };
     public static Shadow HeroShadow => Dark
         ? new() { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.45f, Radius = 24, Offset = new Point(0, 10) }
-        : new() { Brush = new SolidColorBrush(C("#5B21B6")), Opacity = 0.28f, Radius = 22, Offset = new Point(0, 10) };
-    public static Shadow ButtonShadow => new() { Brush = new SolidColorBrush(C("#6366F1")), Opacity = Dark ? 0.4f : 0.28f, Radius = 14, Offset = new Point(0, 6) };
+        : HeroOnNavy
+            ? new() { Brush = new SolidColorBrush(C("#1E2A5A")), Opacity = 0.25f, Radius = 20, Offset = new Point(0, 8) }
+            : new() { Brush = new SolidColorBrush(C("#0F172A")), Opacity = 0.08f, Radius = 18, Offset = new Point(0, 6) };
+    public static Shadow ButtonShadow => new() { Brush = new SolidColorBrush(C(Dark ? "#6366F1" : "#3B82F6")), Opacity = Dark ? 0.4f : 0.3f, Radius = 14, Offset = new Point(0, 6) };
     // ---------------- גדלים ----------------
     public const double FontBody = 16;
     public const double FontSmall = 14;
@@ -205,10 +242,10 @@ public static class Theme
     /// <summary>כרטיס בולט (השיעור הבא): הדרגה אינדיגו-סגול, טקסט לבן, צל סגול.</summary>
     public static Border HeroCard(View content, Thickness? padding = null) => new()
     {
-        // כהה: זכוכית כהה עם מסגרת דקה (ההדרגה עוברת לכפתור הראשי)
-        Background = Dark ? new SolidColorBrush(Glass) : HeroBrush,
-        Stroke = Dark ? GlassStroke : Colors.Transparent,
-        StrokeThickness = Dark ? 1 : 0,
+        // זכוכית (לבנה בבהיר, כהה בכהה) עם מסגרת דקה; ההדרגה כחול-סגול בכפתור הראשי
+        Background = HeroCardBrush,
+        Stroke = HeroOnNavy ? Colors.Transparent : GlassStroke,
+        StrokeThickness = HeroOnNavy ? 0 : 1,
         StrokeShape = new RoundRectangle { CornerRadius = 18 },
         Shadow = HeroShadow,
         Padding = padding ?? new Thickness(18, 16),
@@ -218,14 +255,16 @@ public static class Theme
     /// <summary>כפתור קטן בכרטיס הבולט: לבן מלא (ראשי) או לבן שקוף עם מסגרת לבנה.</summary>
     public static Border HeroButton(string text, string icon, bool primary, Action onTap)
     {
-        Color fg = primary && !Dark ? ButtonText : Colors.White;
+        // ראשי: הדרגה כחול-סגול (בהיר / כהה), כחול מלא (כחול 1), קרם (כחול 2). משני: אפור בהיר / זכוכית / מסגרת לבנה על הכחול
+        bool outline = !primary && (Dark || HeroOnNavy);
+        Color fg = primary ? (Blue == 2 ? C("#1F2D5C") : Colors.White) : (Dark || HeroOnNavy) ? Colors.White : C("#334155");
         var b = new Border
         {
             Background = primary
-                ? (Dark ? HeroBrush : new SolidColorBrush(Colors.White))
-                : new SolidColorBrush(Color.FromRgba(255, 255, 255, Dark ? 0.08 : 0.18)),
-            Stroke = primary ? Colors.Transparent : Color.FromRgba(255, 255, 255, Dark ? 0.16 : 0.45),
-            StrokeThickness = primary ? 0 : 1,
+                ? Blue switch { 1 => new SolidColorBrush(C("#2F6BFF")), 2 => new SolidColorBrush(C("#F6EFE0")), _ => HeroBrush }
+                : new SolidColorBrush(Dark ? Color.FromRgba(255, 255, 255, 0.08) : HeroOnNavy ? Colors.Transparent : C("#F1F5F9")),
+            Stroke = outline ? Color.FromRgba(255, 255, 255, Dark ? 0.16 : 0.35) : Colors.Transparent,
+            StrokeThickness = outline ? 1 : 0,
             StrokeShape = new RoundRectangle { CornerRadius = 12 },
             Padding = new Thickness(8, 9),
             Content = new HorizontalStackLayout
@@ -250,13 +289,13 @@ public static class Theme
         if (end != null) grid.Add(end, 2, 0);
         return new Border
         {
-            BackgroundColor = Dark ? GlassBar : Color.FromRgba(255, 255, 255, 0.8),
+            BackgroundColor = GlassBar,
             Stroke = GlassStroke,
             StrokeThickness = 1,
             StrokeShape = new RoundRectangle { CornerRadius = 18 },
             Shadow = Dark
                 ? new Shadow { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.4f, Radius = 24, Offset = new Point(0, 8) }
-                : new Shadow { Brush = new SolidColorBrush(PrimaryText), Opacity = 0.12f, Radius = 24, Offset = new Point(0, 8) },
+                : new Shadow { Brush = new SolidColorBrush(C("#0F172A")), Opacity = 0.08f, Radius = 20, Offset = new Point(0, 6) },
             Padding = new Thickness(8, 6),
             Margin = new Thickness(12, 10, 12, 0),
             Content = grid
@@ -293,12 +332,12 @@ public static class Theme
     /// <summary>תגית קטנה על הכרטיס הבולט ("בעוד יומיים").</summary>
     public static Border HeroTag(string text) => new()
     {
-        BackgroundColor = Dark ? A(56, 189, 248, 0.16f) : Color.FromRgba(255, 255, 255, 0.2),
+        BackgroundColor = Dark ? A(56, 189, 248, 0.16f) : Blue switch { 1 => C("#DCE7FF"), 2 => A(255, 255, 255, 0.16f), _ => C("#E0F2FE") },
         StrokeThickness = 0,
         StrokeShape = new RoundRectangle { CornerRadius = 10 },
         Padding = new Thickness(9, 3),
         HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center,
-        Content = new Label { Text = text, FontSize = FontCaption, TextColor = Dark ? C("#7DD3FC") : Colors.White }
+        Content = new Label { Text = text, FontSize = FontCaption, TextColor = Dark ? C("#7DD3FC") : Blue switch { 1 => C("#1E2A5A"), 2 => C("#F6EFE0"), _ => C("#0284C7") } }
     };
 
     /// <summary>כותרת קטנה מעל קבוצה ("השיעורים שלי", "בוקר").</summary>

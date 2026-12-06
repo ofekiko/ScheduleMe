@@ -35,25 +35,29 @@ const isStandalone = () => window.matchMedia("(display-mode: standalone)").match
 
 // מראה: אוטומטי (לפי המכשיר) / בהיר / כהה - נשמר בדפדפן (theme.js)
 function appearancePicker() {
-    const options = [["auto", "אוטומטי"], ["light", "בהיר"], ["dark", "כהה"]];
-    const current = () => { try { return localStorage.getItem("appearance") || "auto"; } catch (e) { return "auto"; } };
+    const options = [["light", "בהיר"], ["dark", "כהה"], ["blue1", "כחול 1"], ["blue2", "כחול 2"]];
+    const classes = ["dark", "blue1", "blue2"];
+    const effective = () => {
+        let p = "auto";
+        try { p = localStorage.getItem("appearance") || "auto"; } catch (e) { }
+        if (!options.some(o => o[0] === p)) p = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        return p;
+    };
     // מחיל בעצמו (גם אם theme.js לא נטען, למשל דף ישן שנשאר פתוח)
     const apply = value => {
+        if (window.appearance) { window.appearance.set(value); return; }
         try { localStorage.setItem("appearance", value); } catch (e) { }
-        const dark = value === "dark" || (value !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.classList.toggle("dark", dark);
-        document.documentElement.style.colorScheme = dark ? "dark" : "light";
-        const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", dark ? "#0B1222" : "#EEF0FF");
+        classes.forEach(c => document.documentElement.classList.toggle(c, c === value));
+        document.documentElement.style.colorScheme = value === "dark" ? "dark" : "light";
     };
     const buttons = options.map(([value, text]) => h("button", {
-        type: "button", "aria-pressed": String(current() === value),
+        type: "button", "aria-pressed": String(effective() === value),
         onclick: () => {
             apply(value);
             buttons.forEach((b, i) => { const on = options[i][0] === value; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
         }
     }, text));
-    buttons.forEach((b, i) => b.classList.toggle("on", options[i][0] === current()));
+    buttons.forEach((b, i) => b.classList.toggle("on", options[i][0] === effective()));
     return h("div", { class: "appearance" },
         h("div", { class: "appearance-label" }, "מראה"),
         h("div", { class: "seg", role: "group", "aria-label": "מראה" }, buttons));

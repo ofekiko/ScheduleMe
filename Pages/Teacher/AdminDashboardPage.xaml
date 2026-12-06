@@ -4,7 +4,7 @@
              xmlns:controls="clr-namespace:OfekTutor.Controls"
              x:Class="OfekTutor.AdminDashboardPage"
              FlowDirection="RightToLeft"
-             BackgroundColor="{AppThemeBinding Light=#F5F3FF, Dark=#0B1222}"
+             BackgroundColor="{AppThemeBinding Light=#F6F8FC, Dark=#0B1222}"
              NavigationPage.HasNavigationBar="False"
              Title="יומן">
 
@@ -13,27 +13,27 @@
             <!-- ראש היומן, שתי שורות: (☰) החודש ⌄ (פותח בחירת יום) "היום" · סרגל הימים עם חצים לשבוע קודם/הבא -->
             <!-- סרגל עליון צף: מלבן לבן מעוגל עם צל (כמו סרגל הטאבים) -->
             <Border Grid.Row="0" Margin="12,10,12,0" BackgroundColor="{AppThemeBinding Light=#CCFFFFFF, Dark=#BF0F172A}" Stroke="{AppThemeBinding Light=#E6FFFFFF, Dark=#26FFFFFF}" StrokeThickness="1" StrokeShape="RoundRectangle 18">
-                <Border.Shadow><Shadow Brush="{AppThemeBinding Light=#312E81, Dark=#000000}" Opacity="0.12" Radius="24" Offset="0,8" /></Border.Shadow>
+                <Border.Shadow><Shadow Brush="{AppThemeBinding Light=#1E3A8A, Dark=#000000}" Opacity="0.12" Radius="24" Offset="0,8" /></Border.Shadow>
             <VerticalStackLayout x:Name="CalendarHeader" BackgroundColor="Transparent" Padding="0,0,0,10" Spacing="6">
                 <Grid x:Name="TopRow" ColumnDefinitions="64,*,64" Padding="10,6" HeightRequest="52">
                     <HorizontalStackLayout Grid.Column="1" Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
                         <HorizontalStackLayout.GestureRecognizers><TapGestureRecognizer Tapped="OnPickDateTapped" /></HorizontalStackLayout.GestureRecognizers>
-                        <Label x:Name="CurrentMonthLabel" FontSize="17" TextColor="{AppThemeBinding Light=#312E81, Dark=#C7D2FE}" VerticalOptions="Center" />
-                        <Label Text="expand_more" FontFamily="MaterialIcons" FontSize="24" TextColor="{AppThemeBinding Light=#4338CA, Dark=#A5B4FC}" VerticalOptions="Center" />
+                        <Label x:Name="CurrentMonthLabel" FontSize="17" TextColor="{AppThemeBinding Light=#1E3A8A, Dark=#C7D2FE}" VerticalOptions="Center" />
+                        <Label Text="expand_more" FontFamily="MaterialIcons" FontSize="24" TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}" VerticalOptions="Center" />
                     </HorizontalStackLayout>
                     <!-- "היום" - רק כשנמצאים בשבוע אחר -->
-                    <Border x:Name="TodayChip" Grid.Column="2" IsVisible="False" BackgroundColor="{AppThemeBinding Light=#E0E7FF, Dark=#1E2A4A}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="12,6" HorizontalOptions="End" VerticalOptions="Center">
+                    <Border x:Name="TodayChip" Grid.Column="2" IsVisible="False" BackgroundColor="{AppThemeBinding Light=#E0EAFF, Dark=#1E2A4A}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="12,6" HorizontalOptions="End" VerticalOptions="Center">
                         <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnTodayTapped" /></Border.GestureRecognizers>
-                        <Label Text="היום" FontSize="13" TextColor="{AppThemeBinding Light=#4338CA, Dark=#A5B4FC}" />
+                        <Label Text="היום" FontSize="13" TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}" />
                     </Border>
                 </Grid>
                 <!-- בעברית "קודם" מימין: chevron_right = שבוע קודם -->
                 <Grid ColumnDefinitions="30,*,30" Padding="4,0">
-                    <Label Grid.Column="0" Text="chevron_right" FontFamily="MaterialIcons" FontSize="26" TextColor="{AppThemeBinding Light=#4338CA, Dark=#A5B4FC}" HorizontalOptions="Center" VerticalOptions="Center">
+                    <Label Grid.Column="0" Text="chevron_right" FontFamily="MaterialIcons" FontSize="26" TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}" HorizontalOptions="Center" VerticalOptions="Center">
                         <Label.GestureRecognizers><TapGestureRecognizer Tapped="OnPreviousWeekClicked" /></Label.GestureRecognizers>
                     </Label>
                     <Grid x:Name="DaysGrid" Grid.Column="1" ColumnDefinitions="*,*,*,*,*,*,*" />
-                    <Label Grid.Column="2" Text="chevron_left" FontFamily="MaterialIcons" FontSize="26" TextColor="{AppThemeBinding Light=#4338CA, Dark=#A5B4FC}" HorizontalOptions="Center" VerticalOptions="Center">
+                    <Label Grid.Column="2" Text="chevron_left" FontFamily="MaterialIcons" FontSize="26" TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}" HorizontalOptions="Center" VerticalOptions="Center">
                         <Label.GestureRecognizers><TapGestureRecognizer Tapped="OnNextWeekClicked" /></Label.GestureRecognizers>
                     </Label>
                 </Grid>
@@ -41,12 +41,12 @@
             </Border>
 
             <!-- מצב העברת שיעור: מוצג רק בזמן שבוחרים זמן חדש לשיעור -->
-            <Border Grid.Row="1" x:Name="MoveBanner" IsVisible="False" BackgroundColor="{AppThemeBinding Light=#EEF2FF, Dark=#1E2A4A}" StrokeThickness="0" Margin="16,12,16,0" Padding="12,10">
+            <Border Grid.Row="1" x:Name="MoveBanner" IsVisible="False" BackgroundColor="{AppThemeBinding Light=#EEF4FF, Dark=#1E2A4A}" StrokeThickness="0" Margin="16,12,16,0" Padding="12,10">
                 <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                 <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
-                    <Label Grid.Column="0" Text="swap_horiz" FontFamily="MaterialIcons" FontSize="22" TextColor="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" VerticalOptions="Center" />
-                    <Label x:Name="MoveBannerLabel" Grid.Column="1" FontSize="14" TextColor="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" VerticalOptions="Center" LineBreakMode="WordWrap" />
-                    <Button Grid.Column="2" Text="ביטול" Clicked="OnCancelMoveClicked" BackgroundColor="{AppThemeBinding Light=#EEF2FF, Dark=#1E2A4A}" TextColor="{AppThemeBinding Light=#4338CA, Dark=#A5B4FC}"
+                    <Label Grid.Column="0" Text="swap_horiz" FontFamily="MaterialIcons" FontSize="22" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" VerticalOptions="Center" />
+                    <Label x:Name="MoveBannerLabel" Grid.Column="1" FontSize="14" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" VerticalOptions="Center" LineBreakMode="WordWrap" />
+                    <Button Grid.Column="2" Text="ביטול" Clicked="OnCancelMoveClicked" BackgroundColor="{AppThemeBinding Light=#EEF4FF, Dark=#1E2A4A}" TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}"
                             CornerRadius="10" Padding="14,0" HeightRequest="36" VerticalOptions="Center" />
                 </Grid>
             </Border>

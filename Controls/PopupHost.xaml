@@ -28,7 +28,7 @@
         </Style>
         <Style x:Key="PopupTitle" TargetType="Label">
             <Setter Property="FontSize" Value="19" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
             <Setter Property="HorizontalTextAlignment" Value="Start" />
         </Style>
         <Style x:Key="PopupMessage" TargetType="Label">
@@ -38,7 +38,7 @@
             <Setter Property="LineBreakMode" Value="WordWrap" />
         </Style>
         <Style x:Key="PrimaryButton" TargetType="Button">
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#4F46E5, Dark=#6366F1}" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" />
             <Setter Property="TextColor" Value="White" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="FontSize" Value="16" />
@@ -46,8 +46,8 @@
         </Style>
         <Style x:Key="SecondaryButton" TargetType="Button">
             <Setter Property="BackgroundColor" Value="Transparent" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#4338CA, Dark=#A5B4FC}" />
-            <Setter Property="BorderColor" Value="{AppThemeBinding Light=#A5B4FC, Dark=#475BB5}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}" />
+            <Setter Property="BorderColor" Value="{AppThemeBinding Light=#93B4FD, Dark=#475BB5}" />
             <Setter Property="BorderWidth" Value="1.5" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="FontSize" Value="16" />
@@ -67,7 +67,7 @@
 
     <Grid x:Name="RootGrid">
         <!-- רקע מחשיך; לחיצה עליו סוגרת את החלון -->
-        <BoxView x:Name="Overlay" BackgroundColor="{AppThemeBinding Light=#1E293B, Dark=#000000}" Opacity="0.45">
+        <BoxView x:Name="Overlay" BackgroundColor="{AppThemeBinding Light=#0F172A, Dark=#000000}" Opacity="0.45">
             <BoxView.GestureRecognizers>
                 <TapGestureRecognizer Tapped="Overlay_Tapped" />
             </BoxView.GestureRecognizers>
@@ -104,7 +104,7 @@
                 <Label x:Name="PromptTitleLabel" Style="{StaticResource PopupTitle}" />
                 <Label x:Name="PromptMessageLabel" Style="{StaticResource PopupMessage}" FontSize="15" />
                 <Border Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#26314D}" StrokeThickness="1" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151D33}" Padding="10,0">
-                    <Entry x:Name="PromptEntry" Placeholder="הקלד כאן..." TextColor="{AppThemeBinding Light=#1E293B, Dark=#F1F5F9}" PlaceholderColor="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" FontSize="16" BackgroundColor="Transparent" />
+                    <Entry x:Name="PromptEntry" Placeholder="הקלד כאן..." TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" PlaceholderColor="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" FontSize="16" BackgroundColor="Transparent" />
                 </Border>
                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,6,0,0">
                     <Button x:Name="PromptOkButton" Grid.Column="0" Style="{StaticResource PrimaryButton}" Clicked="PromptOk_Clicked" />
@@ -132,7 +132,7 @@
 
         <!-- מסך טעינה: חוסם את המסך בזמן שפעולה מתבצעת בשרת (קביעה, ביטול, העברה...) -->
         <Grid x:Name="BusyLayer" IsVisible="False">
-            <BoxView BackgroundColor="{AppThemeBinding Light=#1E1B4B, Dark=#000000}" Opacity="0.42">
+            <BoxView BackgroundColor="{AppThemeBinding Light=#0F172A, Dark=#000000}" Opacity="0.42">
                 <BoxView.GestureRecognizers>
                     <!-- בולע לחיצות: אי אפשר ללחוץ על שום דבר עד שהפעולה מסתיימת -->
                     <TapGestureRecognizer />
@@ -142,7 +142,7 @@
                     HorizontalOptions="Center" VerticalOptions="Center" MinimumWidthRequest="160">
                 <VerticalStackLayout Spacing="10">
                     <controls:GradientSpinner />
-                    <Label x:Name="BusyLabel" Text="רגע..." FontSize="15" TextColor="{AppThemeBinding Light=#312E81, Dark=#C7D2FE}" HorizontalTextAlignment="Center" />
+                    <Label x:Name="BusyLabel" Text="רגע..." FontSize="15" TextColor="{AppThemeBinding Light=#1E3A8A, Dark=#C7D2FE}" HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
             </Border>
         </Grid>

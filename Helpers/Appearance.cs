@@ -3,15 +3,20 @@ using Microsoft.Maui.Controls.Shapes;
 namespace OfekTutor;
 
 /// <summary>
-/// בחירת המראה: אוטומטי (לפי הטלפון), בהיר או כהה. נשמר במכשיר.
+/// בחירת המראה: בהיר, כהה, כחול 1 או כחול 2. נשמר במכשיר.
+/// כל עוד לא נבחר כלום - אוטומטי: בהיר או כהה לפי הגדרת הטלפון.
 /// שינוי הבחירה מחליף את UserAppTheme, ו-App בונה את המסכים מחדש בצבעים החדשים.
 /// </summary>
 public static class Appearance
 {
     private const string Key = "appearance";
-    public const string Auto = "auto", Light = "light", Dark = "dark";
+    public const string Auto = "auto", Light = "light", Dark = "dark", Blue1 = "blue1", Blue2 = "blue2";
 
-    public static string Current => Preferences.Default.Get(Key, Auto);
+    private static string? _current;
+    public static string Current => _current ??= Preferences.Default.Get(Key, Auto);
+
+    /// <summary>1 = כחול 1, 2 = כחול 2, אחרת 0.</summary>
+    public static int BlueStyle => Current switch { Blue1 => 1, Blue2 => 2, _ => 0 };
 
     /// <summary>מחיל את הבחירה השמורה (בפתיחת האפליקציה ואחרי שינוי).</summary>
     public static void Apply(Application? app = null)
@@ -20,7 +25,7 @@ public static class Appearance
         if (app == null) return;
         app.UserAppTheme = Current switch
         {
-            Light => AppTheme.Light,
+            Light or Blue1 or Blue2 => AppTheme.Light,
             Dark => AppTheme.Dark,
             _ => AppTheme.Unspecified
         };
@@ -30,14 +35,18 @@ public static class Appearance
     {
         if (value == Current) return;
         Preferences.Default.Set(Key, value);
+        _current = value;
         Apply();
         App.CheckTheme();   // בונה מחדש מיד, גם אם האירוע של MAUI לא הגיע
     }
 
-    /// <summary>שורת "מראה": שלושה כפתורים צמודים, הנבחר בהדרגה.</summary>
+    /// <summary>מה מסומן בשורה: הבחירה, ובאוטומטי - בהיר או כהה לפי הטלפון.</summary>
+    private static string Effective => Current == Auto ? (Theme.Dark ? Dark : Light) : Current;
+
+    /// <summary>שורת "מראה": ארבעה כפתורים צמודים, הנבחר מלא.</summary>
     public static View Picker()
     {
-        var options = new[] { (Auto, "אוטומטי"), (Light, "בהיר"), (Dark, "כהה") };
+        var options = new[] { (Light, "בהיר"), (Dark, "כהה"), (Blue1, "כחול 1"), (Blue2, "כחול 2") };
         var grid = new Grid { ColumnSpacing = 4 };
         var segments = new List<(string value, Border box, Label label)>();
 
@@ -45,7 +54,7 @@ public static class Appearance
         {
             foreach (var (value, box, label) in segments)
             {
-                bool on = value == Current;
+                bool on = value == Effective;
                 box.Background = on ? Theme.HeroBrush : new SolidColorBrush(Colors.Transparent);
                 label.TextColor = on ? Colors.White : Theme.ButtonText;
             }
@@ -55,7 +64,7 @@ public static class Appearance
         {
             var (value, text) = options[i];
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            var label = new Label { Text = text, FontSize = 14, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
+            var label = new Label { Text = text, FontSize = 13, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
             var box = new Border
             {
                 StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 9 },

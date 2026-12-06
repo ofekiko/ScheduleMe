@@ -10,7 +10,7 @@ public class AppNavigationPage : NavigationPage
     {
         ApplyTheme();
         CenterTitle(root);
-        Pushed += (s, e) => CenterTitle(e.Page);
+        Pushed += (s, e) => { CenterTitle(e.Page); PaintPage(e.Page); };
     }
 
     /// <summary>צבעי הסרגל לפי המצב (בהיר / כהה): כמו החלק העליון של הדרגת הרקע, כדי שהסרגל ימשיך את המסך.</summary>
@@ -19,12 +19,22 @@ public class AppNavigationPage : NavigationPage
         BarBackgroundColor = Theme.Page;
         BarBackground = new LinearGradientBrush(new GradientStopCollection
         {
-            new GradientStop(Color.FromArgb(Theme.Dark ? "#16234A" : "#E0E7FF"), 0f),
-            new GradientStop(Color.FromArgb(Theme.Dark ? "#0E1630" : "#F4F2FF"), 1f)
+            new GradientStop(Color.FromArgb(Theme.Dark ? "#16234A" : Theme.Blue switch { 1 => "#DCE7FB", 2 => "#F8F2E6", _ => "#E3EDFF" }), 0f),
+            new GradientStop(Color.FromArgb(Theme.Dark ? "#0E1630" : Theme.Blue switch { 1 => "#E6EEFB", 2 => "#F5EEE1", _ => "#F3F6FC" }), 1f)
         }, new Point(1, 0), new Point(0, 0));
         BarTextColor = Theme.Text;
         foreach (var p in Navigation.NavigationStack)
+        {
             if (GetTitleView(p) is Label l) l.TextColor = Theme.Text;
+            PaintPage(p);
+        }
+    }
+
+    /// <summary>הרקע של מסך: בכחול 1 / כחול 2 הרקע מהקוד (הסגנון ב-Styles.xaml יודע רק בהיר / כהה).</summary>
+    private static void PaintPage(Page p)
+    {
+        if (Theme.Blue > 0) p.Background = Theme.PageBrush;
+        else p.ClearValue(VisualElement.BackgroundProperty);
     }
 
     /// <summary>כותרת ממורכזת למסך - גם בתוך NavigationPage וגם בתוך ה-Shell (הרשמה, פרטיות ממסך הכניסה).</summary>

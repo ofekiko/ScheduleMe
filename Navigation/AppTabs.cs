@@ -10,13 +10,13 @@ namespace OfekTutor;
 public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 {
     /// <summary>באיזה מצב (כהה / בהיר) המסכים נבנו - App.CheckTheme בונה מחדש אם המצב השתנה.</summary>
-    public bool BuiltDark { get; } = Theme.Dark;
+    public string BuiltKey { get; } = Theme.Key;
 
     protected AppTabs()
     {
         FlowDirection = FlowDirection.RightToLeft;
         // אם המצב השתנה בזמן שהטאבים נבנו (למשל בפתיחה, לפני שהטלפון דיווח שהוא כהה)
-        Appearing += (s, e) => { if (BuiltDark != Theme.Dark) App.CheckTheme(); };
+        Appearing += (s, e) => { if (BuiltKey != Theme.Key) App.CheckTheme(); };
         BarBackgroundColor = Theme.Surface;
         SelectedTabColor = Theme.Primary;
         UnselectedTabColor = Theme.Slate;
@@ -108,15 +108,16 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 
         var bg = new Android.Graphics.Drawables.GradientDrawable();
         bool dark = Theme.Dark;
-        bg.SetColor(dark ? Android.Graphics.Color.Argb(235, 15, 23, 42) : Android.Graphics.Color.Argb(240, 255, 255, 255));
+        int blue = Theme.Blue;
+        bg.SetColor(dark ? Android.Graphics.Color.Argb(235, 15, 23, 42) : blue == 2 ? Android.Graphics.Color.Argb(245, 255, 252, 246) : Android.Graphics.Color.Argb(240, 255, 255, 255));
         bg.SetCornerRadius(Px(18));
         bg.SetStroke(Px(1), dark ? Android.Graphics.Color.Argb(38, 255, 255, 255) : Android.Graphics.Color.Argb(255, 255, 255, 255));
         bar.Background = bg;
         bar.Elevation = Px(8);
         if (OperatingSystem.IsAndroidVersionAtLeast(28))
         {
-            bar.SetOutlineSpotShadowColor(dark ? Android.Graphics.Color.Argb(200, 0, 0, 0) : Android.Graphics.Color.Argb(110, 49, 46, 129));
-            bar.SetOutlineAmbientShadowColor(dark ? Android.Graphics.Color.Argb(120, 0, 0, 0) : Android.Graphics.Color.Argb(60, 49, 46, 129));
+            bar.SetOutlineSpotShadowColor(dark ? Android.Graphics.Color.Argb(200, 0, 0, 0) : Android.Graphics.Color.Argb(70, 15, 23, 42));
+            bar.SetOutlineAmbientShadowColor(dark ? Android.Graphics.Color.Argb(120, 0, 0, 0) : Android.Graphics.Color.Argb(40, 15, 23, 42));
         }
 
         if (bar.LayoutParameters is Android.Views.ViewGroup.MarginLayoutParams lp && lp.LeftMargin != Px(12))
@@ -126,7 +127,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         }
 
         bar.ItemActiveIndicatorEnabled = true;
-        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(dark ? "#1F3358" : "#E0E7FF"));
+        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(dark ? "#1F3358" : blue == 1 ? "#DCE7FF" : blue == 2 ? "#1F2D5C" : "#E0EAFF"));
         bar.ItemActiveIndicatorWidth = Px(60);
         bar.ItemActiveIndicatorHeight = Px(32);
         bar.ItemActiveIndicatorShapeAppearance = Google.Android.Material.Shape.ShapeAppearanceModel.InvokeBuilder()
@@ -137,7 +138,9 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
                 Android.Graphics.Drawables.GradientDrawable.Orientation.RightLeft!,
                 dark
                     ? new int[] { Android.Graphics.Color.ParseColor("#0F1A33"), Android.Graphics.Color.ParseColor("#22163F") }
-                    : new int[] { Android.Graphics.Color.ParseColor("#F3EEFF"), Android.Graphics.Color.ParseColor("#FAE8FF") });
+                    : blue == 1 ? new int[] { Android.Graphics.Color.ParseColor("#F7FAFE"), Android.Graphics.Color.ParseColor("#FFFFFF") }
+                    : blue == 2 ? new int[] { Android.Graphics.Color.ParseColor("#F1E8D8"), Android.Graphics.Color.ParseColor("#EFE5D2") }
+                    : new int[] { Android.Graphics.Color.ParseColor("#F1F5FD"), Android.Graphics.Color.ParseColor("#F1EEFD") });
 
         // טקסט הטאבים ב-Rubik (אנדרואיד לא לוקח את הפונט של MAUI לבד)
         var fonts = Microsoft.Maui.Controls.Application.Current?.Handler?.MauiContext?.Services.GetService<IFontManager>();
@@ -159,7 +162,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     private void PaintIcons()
     {
         foreach (var (page, icon) in _icons)
-            page.IconImageSource = Theme.IconSource(icon, page == CurrentPage ? Theme.Primary : Theme.Slate);
+            page.IconImageSource = Theme.IconSource(icon, page == CurrentPage ? Theme.TabIconSelected : Theme.Slate);
     }
 
     protected override void OnAppearing()

@@ -54,7 +54,7 @@ public partial class SettingsPage : ContentPage
 
                 // מראה - נשמר מיד במכשיר הזה
                 Section("contrast", "מראה", Appearance.Picker(),
-                    new Label { Text = "אוטומטי - לפי הגדרת הטלפון.", FontSize = 12, TextColor = Theme.TextFaint }),
+                    new Label { Text = "כל עוד לא בוחרים - בהיר או כהה לפי הגדרת הטלפון. נשמר רק בטלפון הזה.", FontSize = 12, TextColor = Theme.TextFaint }),
 
                 Section("calendar_month", "היומן",
                     Field("הפסקה אחרי כל שיעור (דקות)", "timer", _breakPicker,

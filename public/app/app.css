@@ -2,24 +2,28 @@
 @font-face { font-family: "MaterialIcons"; src: url("fonts/MaterialIconsOutlined-Regular.otf") format("opentype"); font-display: block; }
 
 :root {
-    --primary: #4F46E5; --primary-dark: #4338CA; --primary-text: #312E81; --primary-soft: #EEF2FF; --chip-border: #C7D2FE;
-    --page: #F5F3FF; --surface: #FFFFFF; --text: #1E293B; --muted: #64748B; --faint: #94A3B8; --line: #E2E8F0;
-    --taken-bg: #EEEDF5; --danger: #DC2626; --danger-text: #B91C1C; --danger-soft: #FEF2F2;
+    --primary: #2563EB; --primary-dark: #1D4ED8; --primary-text: #1E3A8A; --primary-soft: #EEF4FF; --chip-border: #BFD3FE;
+    --page: #F6F8FC; --surface: #FFFFFF; --text: #0F172A; --muted: #64748B; --faint: #94A3B8; --line: #E2E8F0;
+    --taken-bg: #EEF1F6; --danger: #DC2626; --danger-text: #B91C1C; --danger-soft: #FEF2F2;
     --warning: #92400E; --warning-soft: #FEF3C7; --success: #047857;
     --radius: 16px;
     /* אינדיגו-סגול: כרטיסי "זכוכית" על רקע לבנדר בהדרגה (כמו Theme.cs באפליקציה) */
-    --violet: #7C3AED; --tab-selected: #E0E7FF;
-    --glass: rgba(255, 255, 255, .62); --glass-bar: rgba(255, 255, 255, .72); --glass-stroke: rgba(255, 255, 255, .9);
-    --card-shadow: 0 6px 18px rgba(30, 41, 99, .08);
-    --hero: linear-gradient(135deg, #4F46E5, #7C3AED); --hero-shadow: 0 10px 22px rgba(91, 33, 182, .28);
+    --violet: #8B5CF6; --tab-selected: #E0EAFF;
+    --glass: rgba(255, 255, 255, .75); --glass-bar: rgba(255, 255, 255, .8); --glass-stroke: rgba(255, 255, 255, .9);
+    --card-shadow: 0 6px 16px rgba(15, 23, 42, .07);
+    --hero: linear-gradient(135deg, #3B82F6, #8B5CF6); --hero-shadow: 0 6px 16px rgba(15, 23, 42, .08);
+    /* הכרטיס הבולט: זכוכית לבנה (בכחול 1 / כחול 2 - כחול לילה) */
+    --hero-card: var(--glass); --hero-card-border: 1px solid var(--glass-stroke); --hero-text: var(--text); --hero-faded: #64748B; --hero-time: #0284C7;
+    --hero-tag-bg: #E0F2FE; --hero-tag-text: #0284C7;
+    --hero-main-bg: var(--hero); --hero-main-text: #fff; --hero-sec-bg: #F1F5F9; --hero-sec-text: #334155; --hero-sec-border: transparent;
+    --tab-indicator: var(--tab-selected); --tab-icon-on: var(--primary);
 }
 @font-face { font-family: "Rubik"; src: url("fonts/Rubik-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Rubik"; src: url("fonts/Rubik-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--page); color: var(--text); }
 body { font-family: "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; font-size: 16px; line-height: 1.45; min-height: 100vh;
-    background: radial-gradient(circle at 85% 0%, #C7D2FE 0, transparent 45%), radial-gradient(circle at 0% 55%, #F5D0FE 0, transparent 40%),
-        radial-gradient(circle at 100% 100%, #E0E7FF 0, transparent 50%), var(--page);
+    background: radial-gradient(circle at 15% 0%, #DBEAFE 0, transparent 50%), radial-gradient(circle at 100% 100%, #EDE9FE 0, transparent 50%), var(--page);
     background-attachment: fixed; }
 body.no-scroll { overflow: hidden; }
 button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
@@ -42,10 +46,11 @@ main { flex: 1; padding: 14px 16px calc(104px + env(safe-area-inset-bottom)); }
     padding: 0 12px calc(10px + env(safe-area-inset-bottom)); }
 .tabs-inner { display: flex; width: 100%; max-width: 536px; gap: 4px; padding: 6px; pointer-events: auto; border-radius: 18px;
     background: var(--glass-bar); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-    border: 1px solid var(--glass-stroke); box-shadow: 0 8px 24px rgba(49, 46, 129, .14); }
+    border: 1px solid var(--glass-stroke); box-shadow: 0 8px 24px rgba(15, 23, 42, .14); }
 .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px 7px; color: var(--muted); font-size: 12px; border-radius: 13px; }
 .tab .icon { font-size: 24px; }
 .tab.active { color: var(--primary); background: var(--tab-selected); font-weight: 400; }
+.tab.active .icon { color: var(--tab-icon-on); }
 
 /* ---------------- כרטיסים וכותרות ---------------- */
 .section-label { color: var(--muted); font-size: 13px; margin: 14px 2px 6px; }
@@ -59,7 +64,7 @@ main { flex: 1; padding: 14px 16px calc(104px + env(safe-area-inset-bottom)); }
 .lesson-card.past .lc-title { color: var(--text); }
 .lesson-card .lc-time { font-weight: 400; color: var(--primary-text); align-self: center; }
 .meta-row { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
-.meta { display: inline-flex; align-items: center; gap: 3px; color: #6366F1; font-size: 13px; }
+.meta { display: inline-flex; align-items: center; gap: 3px; color: #3B82F6; font-size: 13px; }
 .meta .icon { font-size: 15px; }
 .lesson-card.past .meta { color: var(--muted); }
 .empty { text-align: center; color: var(--muted); margin-top: 60px; }
@@ -102,8 +107,8 @@ main { flex: 1; padding: 14px 16px calc(104px + env(safe-area-inset-bottom)); }
 .slot-col { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 11px 7px; display: flex; flex-direction: column; gap: 7px; }
 .slot-col-title { display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 400; font-size: 15px; margin-bottom: 3px; }
 .slot-col:nth-child(1) .slot-col-title > :first-child { color: #F59E0B; }
-.slot-col:nth-child(2) .slot-col-title > :first-child { color: #6366F1; }
-.slot-col:nth-child(3) .slot-col-title > :first-child { color: #3730A3; }
+.slot-col:nth-child(2) .slot-col-title > :first-child { color: #3B82F6; }
+.slot-col:nth-child(3) .slot-col-title > :first-child { color: #1E40AF; }
 .slot-col-title > :first-child { font-size: 18px; }
 .slot-col .slot { background: #fff; color: var(--text); padding: 9px 0; }
 .slot-col .slot.here { background: var(--primary); color: #fff; }
@@ -136,7 +141,7 @@ textarea.field-input { resize: vertical; }
 .switch-row input { width: 44px; height: 24px; accent-color: var(--primary); }
 .btn { display: block; width: 100%; border-radius: 12px; padding: 13px; font-size: 16px; text-align: center; }
 .btn.primary { background: var(--primary); color: #fff; font-weight: 400; }
-.btn.secondary { background: transparent; color: var(--primary-dark); border: 1.5px solid #A5B4FC; }
+.btn.secondary { background: transparent; color: var(--primary-dark); border: 1.5px solid #93B4FD; }
 .btn.quiet { background: transparent; color: #334155; border: 1px solid #CBD5E1; }
 .btn.danger { background: var(--danger); color: #fff; font-weight: 400; }
 .btn.link { color: var(--primary); padding: 8px; }
@@ -288,7 +293,7 @@ html, body { overflow-x: clip; }
 .day-tag { background: var(--primary-soft); color: var(--primary-dark); border-radius: 10px; padding: 3px 10px; font-size: 13px; font-weight: 400; white-space: nowrap; }
 .day-tag.soon { background: var(--primary); color: #fff; }
 .next-title { font-size: 17px; }
-.next-card .meta-row { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #6366F1; }
+.next-card .meta-row { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #3B82F6; }
 .next-actions .btn { font-size: 15px; }
 .btn.wa { background: #E7F8EE; color: #1F9D55; font-weight: 400; }
 .btn.join { background: #ECFDF5; color: var(--success); font-weight: 400; }
@@ -329,17 +334,19 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
 .home-hw .meta, .box.hw .meta { color: var(--muted); }
 
 /* ---------------- מסך הבית: כרטיס בולט (אינדיגו-סגול) + שני כרטיסים קטנים ---------------- */
-.hero-card { background: var(--hero); color: #fff; border-radius: 18px; padding: 16px 18px; box-shadow: var(--hero-shadow); display: flex; flex-direction: column; gap: 6px; }
-.hero-label { font-size: 14px; color: rgba(255, 255, 255, .85); }
-.hero-tag { background: rgba(255, 255, 255, .2); color: #fff; border-radius: 10px; padding: 3px 9px; font-size: 13px; white-space: nowrap; }
+.hero-card { background: var(--hero-card); border: var(--hero-card-border); color: var(--hero-text); border-radius: 18px; padding: 16px 18px; box-shadow: var(--hero-shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); display: flex; flex-direction: column; gap: 6px; }
+.hero-label { font-size: 14px; color: var(--hero-faded); }
+.hero-tag { background: var(--hero-tag-bg); color: var(--hero-tag-text); border-radius: 10px; padding: 3px 9px; font-size: 13px; white-space: nowrap; }
 .hero-title { font-size: 22px; }
 .hero-card .meta-row { margin-top: 0; }
-.hero-card .meta, .hero-card .meta-row { color: rgba(255, 255, 255, .85); }
+.hero-card .meta, .hero-card .meta-row { color: var(--hero-faded); }
+.hero-card .meta-row > :nth-child(2) { color: var(--hero-time); }
 .hero-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
 .hero-btn { display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 12px; padding: 9px 6px; font-size: 14px;
-    color: #fff; background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .45); }
+    color: var(--hero-sec-text); background: var(--hero-sec-bg); border: 1px solid var(--hero-sec-border); }
 .hero-btn .icon { font-size: 17px; }
-.hero-btn.main { background: #fff; color: #4338CA; border-color: transparent; }
+.hero-btn.main { background: var(--hero-main-bg); color: var(--hero-main-text); border-color: transparent; box-shadow: var(--btn-shadow); }
 .hero-card > .hero-btn.main { margin-top: 2px; }
 .hero-btn:active { opacity: .75; }
 .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -357,15 +364,15 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
    ===================================================================== */
 :root {
     --glass-strong: rgba(255, 255, 255, .86);
-    --shade: rgba(30, 27, 75, .42);
-    --soft-stroke: #E0E7FF;
-    --pop-shadow: 0 24px 48px rgba(30, 27, 75, .22);
-    --btn-shadow: 0 6px 14px rgba(79, 70, 229, .28);
+    --shade: rgba(15, 23, 42, .42);
+    --soft-stroke: #E0EAFF;
+    --pop-shadow: 0 24px 48px rgba(15, 23, 42, .22);
+    --btn-shadow: 0 6px 14px rgba(59, 130, 246, .28);
 }
 
 /* ---- כפתורים ---- */
 .btn.primary, .push-on, .btn.primary.small { background: var(--hero); color: #fff; box-shadow: var(--btn-shadow); }
-.btn.secondary { background: var(--glass); color: var(--primary-dark); border: 1px solid #C7D2FE; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.btn.secondary { background: var(--glass); color: var(--primary-dark); border: 1px solid #BFD3FE; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .btn.quiet { background: var(--glass); color: #334155; border: 1px solid var(--glass-stroke); box-shadow: var(--card-shadow); }
 .btn.danger { background: linear-gradient(135deg, #DC2626, #E11D48); box-shadow: 0 6px 14px rgba(220, 38, 38, .25); }
 .btn:active, .hero-btn:active, .menu-item:active, .sheet-btn:active { transform: scale(.98); }
@@ -374,7 +381,7 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
 
 /* ---- שדות ---- */
 .field-input { background: var(--glass-strong); border: 1px solid var(--soft-stroke); border-radius: 14px; }
-.field-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, .14); background: #fff; }
+.field-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, .14); background: #fff; }
 .switch-row input { accent-color: var(--primary); }
 
 /* ---- חלונות קופצים ---- */
@@ -386,48 +393,48 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
 .busy { background: var(--shade); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .busy-card { background: var(--glass-strong); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
     border: 1px solid var(--glass-stroke); border-radius: 20px; box-shadow: var(--pop-shadow); }
-.toast { background: #312E81; border-radius: 14px; box-shadow: 0 10px 24px rgba(49, 46, 129, .3); }
+.toast { background: #1E3A8A; border-radius: 14px; box-shadow: 0 10px 24px rgba(15, 23, 42, .3); }
 
 /* ---- גיליון מלמטה ---- */
-.sheet { background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(245, 243, 255, .94));
+.sheet { background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(246, 248, 252, .94));
     -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
-    border: 1px solid var(--glass-stroke); border-bottom: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -12px 36px rgba(30, 27, 75, .18); }
-.handle { background: #C7D2FE; width: 44px; }
+    border: 1px solid var(--glass-stroke); border-bottom: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -12px 36px rgba(15, 23, 42, .18); }
+.handle { background: #BFD3FE; width: 44px; }
 .sheet-title { font-size: 18px; color: var(--text); }
 .sheet-row .sheet-btn { background: var(--glass-strong); color: var(--primary-text); border: 1px solid var(--glass-stroke);
-    box-shadow: 0 3px 10px rgba(30, 41, 99, .06); border-radius: 16px; }
+    box-shadow: 0 3px 10px rgba(15, 23, 42, .06); border-radius: 16px; }
 .sheet-row .sheet-icon:not(:empty) { width: 30px; height: 30px; border-radius: 10px; background: var(--tab-selected); align-items: center; }
 .sheet-row .sheet-icon .icon { font-size: 19px; }
 .sheet-row.danger .sheet-btn { background: rgba(254, 242, 242, .9); border-color: #FECACA; }
 .sheet-row.danger .sheet-icon:not(:empty) { background: var(--danger-soft); }
 .chip { background: var(--glass-strong); border: 1px solid var(--soft-stroke); color: var(--primary-dark); border-radius: 14px; }
 .sheet-cancel { border-radius: 16px; }
-.detail-list { background: var(--glass-strong); border: 1px solid var(--glass-stroke); border-radius: 16px; box-shadow: 0 3px 10px rgba(30, 41, 99, .05); }
+.detail-list { background: var(--glass-strong); border: 1px solid var(--glass-stroke); border-radius: 16px; box-shadow: 0 3px 10px rgba(15, 23, 42, .05); }
 .detail-row .icon { color: var(--primary); }
 
 /* ---- תפריט צד ---- */
 .drawer-shade.open { background: var(--shade); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.drawer { background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(245, 243, 255, .93));
+.drawer { background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(246, 248, 252, .93));
     -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-inline-end: 1px solid var(--glass-stroke);
-    box-shadow: 0 0 40px rgba(30, 27, 75, .2); border-radius: 0 0 0 0; }
+    box-shadow: 0 0 40px rgba(15, 23, 42, .2); border-radius: 0 0 0 0; }
 .drawer-head { margin: calc(env(safe-area-inset-top) + 12px) 12px 8px; padding: 18px 16px; border-radius: 18px;
     background: var(--hero); color: #fff; box-shadow: var(--hero-shadow); }
 .drawer-avatar { background: rgba(255, 255, 255, .22); color: #fff; border: 1px solid rgba(255, 255, 255, .45); }
 .drawer-name { color: #fff; }
 .drawer-mail { color: rgba(255, 255, 255, .8); }
-.drawer-line { background: rgba(79, 70, 229, .1); margin: 6px 18px; }
+.drawer-line { background: rgba(59, 130, 246, .1); margin: 6px 18px; }
 .menu-item { margin: 2px 10px; width: calc(100% - 20px); border-radius: 14px; padding: 12px 12px; }
 .menu-item .icon { color: var(--primary); width: 34px; height: 34px; border-radius: 11px; background: var(--tab-selected);
     display: inline-flex; align-items: center; justify-content: center; font-size: 20px; }
-.menu-item:hover { background: rgba(224, 231, 255, .6); }
+.menu-item:hover { background: rgba(224, 234, 255, .6); }
 .menu-item.danger .icon { background: var(--danger-soft); }
 .menu-dot { border-color: #fff; }
-.menu-btn:hover, .topbar .back:hover { background: rgba(224, 231, 255, .6); }
+.menu-btn:hover, .topbar .back:hover { background: rgba(224, 234, 255, .6); }
 
 /* ---- יומן ---- */
 .cal-chip.today, .round-btn { background: var(--tab-selected); color: var(--primary-dark); }
 .week-arrow, .cal-month .icon { color: var(--primary); }
-.day { background: var(--glass); border: 1px solid var(--glass-stroke); color: var(--primary-text); box-shadow: 0 2px 8px rgba(30, 41, 99, .05); }
+.day { background: var(--glass); border: 1px solid var(--glass-stroke); color: var(--primary-text); box-shadow: 0 2px 8px rgba(15, 23, 42, .05); }
 .day.sel, .day.sel.past { background: var(--hero); color: #fff; border-color: transparent; box-shadow: var(--btn-shadow); }
 .day.past, .day.sat { background: transparent; border-color: transparent; box-shadow: none; }
 .day.vac { background: rgba(241, 245, 249, .7); border-color: transparent; box-shadow: none; }
@@ -454,23 +461,23 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
 
 /* ---- הודעות, באנרים, תיבות ---- */
 .banner { border-radius: 14px; }
-.banner.info { background: rgba(224, 231, 255, .75); color: var(--primary-text); border: 1px solid var(--glass-stroke); }
+.banner.info { background: rgba(224, 234, 255, .75); color: var(--primary-text); border: 1px solid var(--glass-stroke); }
 .banner.warn { background: rgba(254, 243, 199, .85); border: 1px solid #FDE68A; }
 .push-banner { background: var(--glass); border: 1px solid var(--glass-stroke); box-shadow: var(--card-shadow); color: var(--text);
     -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .push-icon { background: var(--hero); color: #fff; }
 .push-text { color: var(--muted); }
 .push-text b { color: var(--text); }
-.msg.teacher { background: linear-gradient(135deg, rgba(224, 231, 255, .85), rgba(237, 233, 254, .85)); border-color: var(--glass-stroke); }
+.msg.teacher { background: linear-gradient(135deg, rgba(224, 234, 255, .85), rgba(237, 233, 254, .85)); border-color: var(--glass-stroke); }
 .msg-head .icon { color: var(--primary); }
 .box { border-radius: 14px; }
-.box.note { background: rgba(224, 231, 255, .7); border: 1px solid var(--glass-stroke); }
-.box.hw, .box.mine, .file-row, .kid { background: var(--glass-strong); border: 1px solid var(--glass-stroke); box-shadow: 0 3px 10px rgba(30, 41, 99, .05); }
+.box.note { background: rgba(224, 234, 255, .7); border: 1px solid var(--glass-stroke); }
+.box.hw, .box.mine, .file-row, .kid { background: var(--glass-strong); border: 1px solid var(--glass-stroke); box-shadow: 0 3px 10px rgba(15, 23, 42, .05); }
 .file-row, .kid { border-radius: 14px; }
 .tag { background: var(--tab-selected); }
-.divider { background: rgba(79, 70, 229, .12); }
+.divider { background: rgba(59, 130, 246, .12); }
 .list-row .icon { color: var(--primary); }
-.empty .icon { color: #A5B4FC; }
+.empty .icon { color: #93B4FD; }
 .spinner { border-color: var(--tab-selected); border-top-color: var(--primary); }
 
 /* ---- כניסה והרשמה ---- */
@@ -481,7 +488,7 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
 .topbar, .top-stack { position: sticky; top: calc(env(safe-area-inset-top) + 10px); z-index: 5;
     margin: calc(env(safe-area-inset-top) + 10px) 12px 0; border-radius: 18px;
     background: rgba(255, 255, 255, .8); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-    border: 1px solid var(--glass-stroke); box-shadow: 0 8px 24px rgba(49, 46, 129, .12); }
+    border: 1px solid var(--glass-stroke); box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
 .topbar { padding: 8px 10px; grid-template-columns: 44px 1fr 44px; }
 .topbar h1 { font-size: 17px; color: var(--primary-text); }
 .top-stack .topbar, .top-stack .cal-head { position: static; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent;
@@ -490,23 +497,25 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
 .menu-btn, .topbar .back { width: 36px; height: 36px; border-radius: 11px; background: var(--tab-selected); color: var(--primary); }
 .menu-btn .icon { font-size: 22px; }
 .topbar .back .icon { font-size: 22px; }
-.menu-btn:hover, .topbar .back:hover { background: #C7D2FE; }
+.menu-btn:hover, .topbar .back:hover { background: #BFD3FE; }
 .menu-dot { top: -3px; inset-inline-end: -3px; }
 .top-avatar { width: 36px; height: 36px; border-radius: 11px; justify-self: end; background: var(--hero); color: #fff; font-size: 16px;
-    display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(79, 70, 229, .25); }
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(59, 130, 246, .25); }
 .top-avatar .icon { font-size: 20px; }
 main { padding-top: 16px; }
 /* ---------------- טעינה: טבעת בהדרגה אינדיגו-סגול (בחלון הטעינה ובמסכים) ---------------- */
-.spinner, .spinner.small { border: 0; border-radius: 50%; background: conic-gradient(from 0deg, rgba(124, 58, 237, 0), #7C3AED 55%, #4F46E5);
+.spinner, .spinner.small { border: 0; border-radius: 50%; background: conic-gradient(from 0deg, rgba(139, 92, 246, 0), #8B5CF6 55%, #2563EB);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
     mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
     animation: spin .9s linear infinite; }
 .spinner.small { width: 40px; height: 40px; margin: 0 auto 10px; }
 .busy-card { padding: 20px 28px; min-width: 160px; }
 .busy-text { font-size: 15px; color: var(--primary-text); }
-/* ================= מצב כהה: כחול לילה עם הילות כחולה וסגולה, זכוכית כהה. פעיל כשעל <html> יש dark (theme.js: אוטומטי / בהיר / כהה) ================= */
+/* ================= מצב כהה: כחול לילה עם הילות כחולה וסגולה, זכוכית כהה. פעיל כשעל <html> יש dark (theme.js: בהיר / כהה / כחול 1 / כחול 2) ================= */
 html.dark {
     color-scheme: dark;
+    --hero-faded: #94A3B8; --hero-time: #38BDF8; --hero-tag-bg: rgba(56, 189, 248, .16); --hero-tag-text: #7DD3FC;
+    --hero-sec-bg: rgba(255, 255, 255, .08); --hero-sec-text: #F1F5F9; --hero-sec-border: rgba(255, 255, 255, .16);
     --primary: #6366F1; --primary-dark: #A5B4FC; --primary-text: #C7D2FE; --primary-soft: rgba(99, 102, 241, .14); --chip-border: rgba(147, 197, 253, .28);
     --page: #0B1222; --surface: #151D33; --text: #F1F5F9; --muted: #94A3B8; --faint: #64748B; --line: rgba(255, 255, 255, .1);
     --taken-bg: rgba(255, 255, 255, .05); --danger: #F87171; --danger-text: #FCA5A5; --danger-soft: rgba(248, 113, 113, .14);
@@ -577,6 +586,37 @@ html.dark .spinner, html.dark .spinner.small { background: conic-gradient(from 0
 /* בחירת המראה בתפריט הצד */
 .appearance { padding: 6px 18px 10px; }
 .appearance-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
-.seg button { padding: 8px 0; border-radius: 9px; font-size: 14px; color: var(--primary-dark); }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
+.seg button { padding: 8px 0; border-radius: 9px; font-size: 13px; color: var(--primary-dark); }
 .seg button.on { background: var(--hero); color: #fff; box-shadow: var(--btn-shadow); }
+
+/* ================= כחול 1: רקע תכלת, כרטיס בולט כחול לילה, כפתור כחול מלא ================= */
+html.blue1 {
+    --primary: #2563EB; --primary-text: #1E2A5A; --text: #0F1A3A; --page: #EEF3FB; --tab-selected: #DCE7FF;
+    --glass: rgba(255, 255, 255, .88); --glass-bar: rgba(255, 255, 255, .92);
+    --hero: linear-gradient(135deg, #2563EB, #60A5FA);
+    --hero-card: linear-gradient(135deg, #1E2A5A, #2A3B7C); --hero-card-border: 0; --hero-shadow: 0 8px 20px rgba(30, 42, 90, .25);
+    --hero-text: #fff; --hero-faded: rgba(255, 255, 255, .75); --hero-time: rgba(255, 255, 255, .92);
+    --hero-tag-bg: #DCE7FF; --hero-tag-text: #1E2A5A;
+    --hero-main-bg: #2F6BFF; --hero-main-text: #fff; --hero-sec-bg: transparent; --hero-sec-text: #fff; --hero-sec-border: rgba(255, 255, 255, .35);
+}
+html.blue1 body { background: linear-gradient(180deg, #DCE7FB 0%, #EEF3FB 50%, #FFFFFF 100%) fixed; }
+
+/* ================= כחול 2: רקע קרם, כחול לילה, כפתור קרם ================= */
+html.blue2 {
+    --primary: #1F2D5C; --primary-dark: #1F2D5C; --primary-text: #1F2D5C; --primary-soft: #F1EADC; --chip-border: #E2D6C0;
+    --page: #F5EFE3; --surface: #FFFCF6; --text: #1C2541; --muted: #78716C; --faint: #A8A29E; --line: #E9E0CF; --taken-bg: #EEE7DA;
+    --tab-selected: #EFE7D8; --soft-stroke: #E9E0CF;
+    --glass: rgba(255, 252, 246, .9); --glass-bar: rgba(255, 252, 246, .94); --glass-stroke: #EADFCB; --glass-strong: rgba(255, 252, 246, .96);
+    --card-shadow: 0 6px 16px rgba(68, 51, 26, .06);
+    --hero: linear-gradient(135deg, #1F2D5C, #3B4F8C); --btn-shadow: 0 6px 14px rgba(31, 45, 92, .25);
+    --hero-card: linear-gradient(135deg, #1F2D5C, #283A70); --hero-card-border: 0; --hero-shadow: 0 8px 20px rgba(31, 45, 92, .25);
+    --hero-text: #fff; --hero-faded: rgba(255, 255, 255, .75); --hero-time: rgba(255, 255, 255, .92);
+    --hero-tag-bg: rgba(255, 255, 255, .16); --hero-tag-text: #F6EFE0;
+    --hero-main-bg: #F6EFE0; --hero-main-text: #1F2D5C; --hero-sec-bg: transparent; --hero-sec-text: #fff; --hero-sec-border: rgba(255, 255, 255, .3);
+    --tab-icon-on: #fff;
+}
+html.blue2 body { background: linear-gradient(180deg, #F8F2E6 0%, #F4ECDD 50%, #EFE5D2 100%) fixed; }
+html.blue2 .tab.active { background: transparent; color: var(--primary); }
+html.blue2 .tab.active .icon { background: #1F2D5C; color: #fff; border-radius: 14px; padding: 4px 14px; }
+html.blue2 a { color: #1F2D5C; text-decoration: underline; }

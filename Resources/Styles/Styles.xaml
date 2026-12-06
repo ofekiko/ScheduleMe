@@ -403,13 +403,13 @@
     <!-- רקע כל המסכים: הדרגת לבנדר (כמו Theme.PageBrush). גובר על BackgroundColor שמוגדר בדפים עצמם. -->
     <Style TargetType="Page" ApplyToDerivedTypes="True">
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F5F3FF, Dark=#0B1222}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F6F8FC, Dark=#0B1222}" />
         <Setter Property="Background">
             <!-- כהה: כחול עמוק למעלה, כחול לילה באמצע, סגול כהה למטה -->
             <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
-                <GradientStop Color="{AppThemeBinding Light=#E0E7FF, Dark=#1B2C5E}" Offset="0" />
-                <GradientStop Color="{AppThemeBinding Light=#F5F3FF, Dark=#0B1222}" Offset="0.45" />
-                <GradientStop Color="{AppThemeBinding Light=#FAE8FF, Dark=#2A1650}" Offset="1" />
+                <GradientStop Color="{AppThemeBinding Light=#DBEAFE, Dark=#1B2C5E}" Offset="0" />
+                <GradientStop Color="{AppThemeBinding Light=#F6F8FC, Dark=#0B1222}" Offset="0.45" />
+                <GradientStop Color="{AppThemeBinding Light=#EDE9FE, Dark=#2A1650}" Offset="1" />
             </LinearGradientBrush>
         </Setter>
     </Style>
@@ -429,7 +429,7 @@
 
     <Style TargetType="NavigationPage">
         <Setter Property="BarBackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark=#16234A}" />
-        <Setter Property="BarTextColor" Value="{AppThemeBinding Light=#4F46E5, Dark=#A5B4FC}" />
+        <Setter Property="BarTextColor" Value="{AppThemeBinding Light=#2563EB, Dark=#A5B4FC}" />
         <Setter Property="IconColor" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark=#F1F5F9}" />
     </Style>
 
