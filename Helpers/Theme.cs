@@ -12,7 +12,22 @@ namespace OfekTutor;
 public static class Theme
 {
     /// <summary>האם הטלפון במצב כהה.</summary>
-    public static bool Dark => Application.Current?.RequestedTheme == AppTheme.Dark;
+    public static bool Dark
+    {
+        get
+        {
+            var app = Application.Current;
+            if (app == null) return false;
+            if (app.UserAppTheme != AppTheme.Unspecified) return app.UserAppTheme == AppTheme.Dark;
+#if ANDROID
+            // אוטומטי: לפי המסך עצמו (הדיווח הכללי של MAUI לפעמים מאחר בפתיחה)
+            var config = Platform.CurrentActivity?.Resources?.Configuration;
+            if (config != null)
+                return (config.UiMode & Android.Content.Res.UiMode.NightMask) == Android.Content.Res.UiMode.NightYes;
+#endif
+            return app.RequestedTheme == AppTheme.Dark;
+        }
+    }
 
     private static Color C(string hex) => Color.FromArgb(hex);
     private static Color A(int r, int g, int b, float a) => Color.FromRgba(r, g, b, a);

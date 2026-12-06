@@ -14,10 +14,11 @@ public static class Appearance
     public static string Current => Preferences.Default.Get(Key, Auto);
 
     /// <summary>מחיל את הבחירה השמורה (בפתיחת האפליקציה ואחרי שינוי).</summary>
-    public static void Apply()
+    public static void Apply(Application? app = null)
     {
-        if (Application.Current == null) return;
-        Application.Current.UserAppTheme = Current switch
+        app ??= Application.Current;
+        if (app == null) return;
+        app.UserAppTheme = Current switch
         {
             Light => AppTheme.Light,
             Dark => AppTheme.Dark,
@@ -30,6 +31,7 @@ public static class Appearance
         if (value == Current) return;
         Preferences.Default.Set(Key, value);
         Apply();
+        App.CheckTheme();   // בונה מחדש מיד, גם אם האירוע של MAUI לא הגיע
     }
 
     /// <summary>שורת "מראה": שלושה כפתורים צמודים, הנבחר בהדרגה.</summary>

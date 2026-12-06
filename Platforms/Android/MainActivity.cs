@@ -28,6 +28,13 @@ public class MainActivity : MauiAppCompatActivity
 
     private static MainActivity? _current;
 
+    // הגדרת הכהה / בהיר של הטלפון השתנתה בזמן שהאפליקציה פתוחה
+    public override void OnConfigurationChanged(Android.Content.Res.Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        App.CheckTheme();
+    }
+
     /// <summary>
     /// סרגל המצב (שעון, סוללה) לפי המצב: בהיר - רקע לבנדר עם אייקונים כהים; כהה - כחול לילה עם אייקונים בהירים.
     /// נקרא בפתיחה ושוב כשהגדרת הטלפון משתנה (App.Rebuild).

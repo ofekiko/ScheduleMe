@@ -9,9 +9,14 @@ namespace OfekTutor;
 /// </summary>
 public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 {
+    /// <summary>באיזה מצב (כהה / בהיר) המסכים נבנו - App.CheckTheme בונה מחדש אם המצב השתנה.</summary>
+    public bool BuiltDark { get; } = Theme.Dark;
+
     protected AppTabs()
     {
         FlowDirection = FlowDirection.RightToLeft;
+        // אם המצב השתנה בזמן שהטאבים נבנו (למשל בפתיחה, לפני שהטלפון דיווח שהוא כהה)
+        Appearing += (s, e) => { if (BuiltDark != Theme.Dark) App.CheckTheme(); };
         BarBackgroundColor = Theme.Surface;
         SelectedTabColor = Theme.Primary;
         UnselectedTabColor = Theme.Slate;
