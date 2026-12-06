@@ -54,6 +54,7 @@ exports.onBroadcastCreated = messages.onBroadcastCreated;
 
 const accounts = require("./accounts");
 exports.deleteMyAccount = accounts.deleteMyAccount;
+exports.onStudentCreated = accounts.onStudentCreated; // מייל למורה על הרשמה חדשה
 
 const auth = new google.auth.GoogleAuth({
     scopes: ['https://www.googleapis.com/auth/calendar']

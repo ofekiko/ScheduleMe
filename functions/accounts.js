@@ -101,4 +101,48 @@ exports.deleteMyAccount = regional.https.onCall(async (data, context) => {
     return { ok: true, futureLessons: plan.futureLessons, recurringStopped: plan.recurringStopped };
 });
 
-exports._internal = { planAccountDeletion };
+// ==========================================
+// הרשמה חדשה: מייל למורה עם השם, הטלפון והאימייל (ובחשבון הורה - שמות הילדים), כדי שיידע שמישהו הצטרף
+// ==========================================
+
+const clean = v => String(v == null ? "" : v).trim();
+
+/** נושא ותוכן המייל על תלמיד/הורה שנרשם. */
+function signupEmail(p) {
+    p = p || {};
+    const name = clean(p.FullName) || "(בלי שם)";
+    const kids = Object.values(p.Kids || {}).map(k => clean(k && k.FullName)).filter(Boolean);
+    const isParent = p.IsParent === true || kids.length > 0;
+    const lines = [
+        `הרשמה חדשה ל-ScheduleMe (${isParent ? "חשבון הורה" : "תלמיד/ה"}):`,
+        "",
+        `שם: ${name}`,
+        `טלפון: ${clean(p.Phone) || "לא צוין"}`,
+        `אימייל: ${clean(p.Email) || "לא צוין"}`
+    ];
+    if (clean(p.Address)) lines.push(`כתובת: ${clean(p.Address)}`);
+    if (isParent) {
+        lines.push(kids.length ? `ילדים: ${kids.join(", ")}` : "ילדים: עוד לא נוספו");
+        for (const k of Object.values(p.Kids || {})) {
+            const kn = clean(k && k.FullName);
+            const extra = [clean(k && k.Grade) && `כיתה ${clean(k.Grade)}`, clean(k && k.Units) && `${clean(k.Units)} יח"ל`].filter(Boolean).join(", ");
+            if (kn && extra) lines.push(`  ${kn}: ${extra}`);
+        }
+    } else {
+        const extra = [clean(p.Grade) && `כיתה ${clean(p.Grade)}`, clean(p.Units) && `${clean(p.Units)} יח"ל`].filter(Boolean).join(", ");
+        if (extra) lines.push(`כיתה ויחידות: ${extra}`);
+    }
+    return { subject: `הרשמה חדשה: ${name}${isParent ? " (הורה)" : ""}`, body: lines.join("\n") };
+}
+
+exports.onStudentCreated = regional.database.ref("/Students/{uid}").onCreate(async snap => {
+    try {
+        const p = snap.val() || {};
+        if (scheduling.isAdminEmail(p.Email)) return; // לא על המורה עצמו
+        await notify.queueEmail(signupEmail(p)); // בלי "to" = למורה
+    } catch (e) {
+        console.error("onStudentCreated", e);
+    }
+});
+
+exports._internal = { planAccountDeletion, signupEmail };

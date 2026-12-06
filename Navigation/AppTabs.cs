@@ -65,12 +65,23 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     {
         if (Handler?.PlatformView is not Android.Views.View root) return;
         var top = root.RootView ?? root;
+        AndroidX.ViewPager2.Widget.ViewPager2? pager = null;
         Walk(top);
 
-        static void Walk(Android.Views.View v)
+        // שינוי הכיוון אחרי שהדפדפן כבר נטען יכול להשאיר אותו על דף אחר מהטאב הנבחר
+        // (האפליקציה נפתחה על "יומן" במקום "בית") - מחזירים אותו לטאב הנבחר
+        int index = Children.IndexOf(CurrentPage);
+        if (pager != null && index >= 0 && pager.CurrentItem != index)
+            pager.SetCurrentItem(index, false);
+
+        void Walk(Android.Views.View v)
         {
-            if (v is AndroidX.ViewPager2.Widget.ViewPager2 ||
-                v is Google.Android.Material.BottomNavigation.BottomNavigationView)
+            if (v is AndroidX.ViewPager2.Widget.ViewPager2 vp)
+            {
+                vp.LayoutDirection = Android.Views.LayoutDirection.Rtl;
+                pager ??= vp;
+            }
+            else if (v is Google.Android.Material.BottomNavigation.BottomNavigationView)
             {
                 v.LayoutDirection = Android.Views.LayoutDirection.Rtl;
             }
@@ -157,6 +168,7 @@ public class StudentTabs : AppTabs
         AddTab(Calendar, "יומן", "calendar_month");
         AddTab(new MyLessonsPage(), "השיעורים שלי", "list_alt");
         AddTab(new LessonNotesPage(), "סיכומים", "menu_book");
+        CurrentPage = Children[0]; // האפליקציה נפתחת תמיד על "בית"
     }
 }
 
