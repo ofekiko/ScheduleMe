@@ -52,6 +52,10 @@ public partial class SettingsPage : ContentPage
                 // חופשות (SettingsPage.Vacations.cs) - נשמרות מיד, בלי "שמור הגדרות"
                 VacationsSection(),
 
+                // מראה - נשמר מיד במכשיר הזה
+                Section("contrast", "מראה", Appearance.Picker(),
+                    new Label { Text = "אוטומטי - לפי הגדרת הטלפון.", FontSize = 12, TextColor = Theme.TextFaint }),
+
                 Section("calendar_month", "היומן",
                     Field("הפסקה אחרי כל שיעור (דקות)", "timer", _breakPicker,
                           "0 = שיעורים צמודים: אחרי שיעור ב-16:00 אפשר לקבוע ב-17:00."),

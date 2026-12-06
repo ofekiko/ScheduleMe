@@ -120,6 +120,12 @@ public static class StudentMenu
                 Item("forum", "הודעות", () => Go(() => page.Navigation.PushAsync(new MessagesPage())), badge: unread),
                 Item("person", "פרופיל", () => Go(() => page.Navigation.PushAsync(new StudentProfilePage(FirebaseService.CurrentEmail ?? "")))),
                 Line(),
+                new VerticalStackLayout
+                {
+                    Spacing = 6, Padding = new Thickness(18, 6, 18, 8),
+                    Children = { new Label { Text = "מראה", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }, Appearance.Picker() }
+                },
+                Line(),
                 Item("support_agent", "צור קשר", () => Go(() => ShowContact(popups))),
                 Item("shield", "פרטיות ואבטחה", () => Go(() => page.Navigation.PushAsync(new PrivacyPolicyPage()))),
                 Line(),

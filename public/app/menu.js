@@ -33,6 +33,23 @@ export function menuButton() {
 const firstName = n => String(n || "").trim().split(/\s+/)[0] || "";
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
+// מראה: אוטומטי (לפי המכשיר) / בהיר / כהה - נשמר בדפדפן (theme.js)
+function appearancePicker() {
+    const options = [["auto", "אוטומטי"], ["light", "בהיר"], ["dark", "כהה"]];
+    const current = () => (window.appearance ? window.appearance.get() : "auto");
+    const buttons = options.map(([value, text]) => h("button", {
+        type: "button", "aria-pressed": String(current() === value),
+        onclick: () => {
+            if (window.appearance) window.appearance.set(value);
+            buttons.forEach((b, i) => { const on = options[i][0] === value; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+        }
+    }, text));
+    buttons.forEach((b, i) => b.classList.toggle("on", options[i][0] === current()));
+    return h("div", { class: "appearance" },
+        h("div", { class: "appearance-label" }, "מראה"),
+        h("div", { class: "seg", role: "group", "aria-label": "מראה" }, buttons));
+}
+
 export function openMenu() {
     const name = (state.profile && state.profile.FullName) || "";
     const item = (ic, text, onclick, opts = {}) => h("button", { class: `menu-item${opts.danger ? " danger" : ""}`, onclick: () => { close(); onclick(); } },
@@ -47,6 +64,8 @@ export function openMenu() {
         h("div", { class: "drawer-line" }),
         item("forum", "הודעות", () => go("messages"), { badge: unread.count }),
         item("person", "פרופיל", () => go("details")),
+        h("div", { class: "drawer-line" }),
+        appearancePicker(),
         h("div", { class: "drawer-line" }),
         item("support_agent", "צור קשר", contact),
         isStandalone() ? null : item("install_mobile", "התקנה במסך הבית", installHelp),
