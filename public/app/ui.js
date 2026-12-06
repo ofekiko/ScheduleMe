@@ -56,7 +56,7 @@ function open(panel, onCancel, isSheet) {
 export function alertBox(title, message, ok = "הבנתי") {
     return new Promise(resolve => {
         let close;
-        const panel = h("div", { class: "dialog" },
+        const panel = h("div", { class: "dialog alert" },
             h("h3", {}, title),
             message ? h("p", { class: "dialog-msg" }, message) : null,
             h("button", { class: "btn primary", onclick: () => { close(); resolve(); } }, ok));

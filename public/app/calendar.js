@@ -533,7 +533,7 @@ export async function onLessonTapped(l) {
         case "online": case "home": return switchOnline(l, action === "online");
         case "details": return showDetails(l);
         case "cancel":
-            if (tooLate(l)) return alertBox("אי אפשר לבטל", `אפשר לבטל שיעור עד ${cal.cancelMinHours} שעות לפני שהוא מתחיל.\nאם קרה משהו, פנו לאופק.`);
+            if (tooLate(l)) return alertBox("מועד הביטול חלף", `ניתן לבטל שיעור עד ${cal.cancelMinHours} שעות לפני תחילתו. לביטול שיעור לאחר מועד זה, יש לפנות לאופק.`, "הבנתי");
             return cancelLesson(l);
     }
 }

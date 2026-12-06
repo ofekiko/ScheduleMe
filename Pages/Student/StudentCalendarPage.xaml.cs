@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -841,8 +841,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         {
             if (TooLateToCancel(lesson))
             {
-                await Popups.ShowAlert("אי אפשר לבטל",
-                    $"אפשר לבטל שיעור עד {_cancelMinHours} שעות לפני שהוא מתחיל.\nאם קרה משהו, צור קשר עם אופק.", "הבנתי");
+                await Popups.ShowAlert("מועד הביטול חלף",
+                    $"ניתן לבטל שיעור עד {_cancelMinHours} שעות לפני תחילתו. לביטול שיעור לאחר מועד זה, יש לפנות לאופק.", "הבנתי");
                 return;
             }
             await HandleStudentCancellation(lesson);

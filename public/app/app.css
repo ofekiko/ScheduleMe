@@ -164,6 +164,9 @@ textarea.field-input { resize: vertical; }
 .overlay.sheet-mode { align-items: flex-end; padding: 0; }
 .dialog { background: var(--surface); border-radius: 16px; padding: 20px 22px; width: 100%; max-width: 380px; max-height: 85vh; overflow: auto; animation: pop .14s ease-out; }
 .dialog h3 { margin: 0 0 8px; font-size: 19px; }
+/* הודעה עם כפתור אחד: כותרת וכפתור במרכז */
+.dialog.alert h3 { text-align: center; }
+.dialog.alert > .btn { display: block; width: 100%; margin: 14px auto 0; }
 .dialog-msg { margin: 0 0 12px; color: #4B5563; white-space: pre-wrap; }
 .sheet { background: var(--surface); width: 100%; max-width: 600px; border-radius: 22px 22px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
     max-height: 88vh; display: flex; flex-direction: column; animation: up .2s ease-out; transition: transform .15s ease-out; }

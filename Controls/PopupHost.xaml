@@ -77,7 +77,7 @@
         <!-- Alert: הודעה עם כפתור אחד -->
         <Border x:Name="AlertPopup" Style="{StaticResource PopupCard}">
             <VerticalStackLayout Spacing="12">
-                <Label x:Name="AlertTitleLabel" Style="{StaticResource PopupTitle}" />
+                <Label x:Name="AlertTitleLabel" Style="{StaticResource PopupTitle}" HorizontalTextAlignment="Center" />
                 <ScrollView MaximumHeightRequest="380">
                     <Label x:Name="AlertMessageLabel" Style="{StaticResource PopupMessage}" />
                 </ScrollView>
