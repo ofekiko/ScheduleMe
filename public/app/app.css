@@ -292,6 +292,11 @@ html, body { overflow-x: clip; }
 .msg-body { color: var(--muted); margin-top: 6px; }
 .msg.teacher { background: var(--primary-soft); border-color: var(--chip-border); color: var(--primary-text); }
 .msg.teacher .icon, .msg.teacher .msg-body { color: var(--primary-text); }
+.msg { transition: opacity .15s; }
+.msg.gone { opacity: 0; }
+.msg-x { width: 30px; height: 30px; margin: -6px -6px -6px 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex: none; }
+.msg-x .icon, .msg.teacher .msg-x .icon { font-size: 18px; color: var(--faint, #9CA3AF); }
+.msg-x:hover { background: rgba(0,0,0,.05); }
 
 /* ---------------- קביעת שיעור (מסך 1) ---------------- */
 .booking-form .choice-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }

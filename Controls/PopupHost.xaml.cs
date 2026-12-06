@@ -213,9 +213,21 @@ public partial class PopupHost : ContentView
             ActionSheetButtonsContainer.Children.Add(BuildRow(action, () => Close(() => tcs.TrySetResult(chosen))));
         }
 
+        FitScrollToScreen();
         Open(ActionSheetPopup, () => tcs.TrySetResult(null));
         _actionSheetTcs = tcs;
         return tcs.Task;
+    }
+
+    /// <summary>
+    /// רשימה ארוכה (למשל בחירת תלמיד) גוללת בתוך הגיליון, כך ש"ביטול" תמיד נשאר על המסך
+    /// ולא נחבא מאחורי סרגל הלשוניות למטה. משאירים מקום לכותרת, ל"ביטול" ולמרווח למעלה.
+    /// </summary>
+    private void FitScrollToScreen()
+    {
+        double h = Height > 0 ? Height : (Window?.Height ?? 800);
+        double reserved = 210 + (ActionSheetSubtitleLabel.IsVisible ? 24 : 0);
+        ActionSheetScroll.MaximumHeightRequest = Math.Clamp(h - reserved, 160, 600);
     }
 
     /// <summary>1-4 אפשרויות קצרות בלי אייקונים ובלי פעולה הרסנית -> צ'יפים בשורה אחת.</summary>

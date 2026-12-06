@@ -353,12 +353,22 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             else
             {
                 bool recurring = action == ActRecurring;
-                string? durationText = await Popups.ShowActionSheet("משך השיעור:", "ביטול", null, "שעה", "שעה וחצי", "שעתיים");
-                if (string.IsNullOrEmpty(durationText)) return;
-                int duration = StudentCalendarPage.DurationFromText(durationText);
-
-                string? subject = await Popups.ShowActionSheet("בחר מקצוע:", "ביטול", null, "מתמטיקה", "מדעי המחשב");
-                if (string.IsNullOrEmpty(subject)) return;
+                // משך ומקצוע בחלון אחד (כמו אצל התלמיד), ואז בחירת התלמיד
+                int duration = 60;
+                string subject = StudentCalendarPage.Subjects[0];
+                var form = new VerticalStackLayout { Spacing = 2 };
+                form.Children.Add(new Label
+                {
+                    Text = $"{targetDate.ToString("dddd d/M", Hebrew)} · {slotTimeStr}{(recurring ? " · כל שבוע" : "")}",
+                    FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 6)
+                });
+                form.Children.Add(StudentCalendarPage.Centered(Theme.SectionLabel("משך")));
+                form.Children.Add(StudentCalendarPage.ChoiceRow(new[] { ("שעה", 60), ("שעה וחצי", 90), ("שעתיים", 120) }, () => duration, v => duration = v));
+                form.Children.Add(StudentCalendarPage.Centered(Theme.SectionLabel("מקצוע")));
+                form.Children.Add(StudentCalendarPage.ChoiceRow(StudentCalendarPage.Subjects.Select(s => (s, s)), () => subject, v => subject = v));
+                const string next = "המשך לבחירת תלמיד";
+                string? go = await Popups.ShowDetailsSheet(recurring ? "שיעור קבוע" : "קביעת שיעור", form, "ביטול", new PopupAction(next, Theme.Primary, Colors.White));
+                if (go != next) return;
 
                 var picked = await PickStudent();
                 if (picked == null) return;

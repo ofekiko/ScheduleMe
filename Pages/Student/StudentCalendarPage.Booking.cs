@@ -1,4 +1,4 @@
-using Firebase.Database.Query;
+﻿using Firebase.Database.Query;
 using OfekTutor.Controls;
 
 namespace OfekTutor;
@@ -13,7 +13,7 @@ public partial class StudentCalendarPage
 {
     internal record BookingChoice(string? KidId, string? KidName, int Duration, string Subject, bool Online);
 
-    private static readonly string[] Subjects = { "מתמטיקה", "מדעי המחשב" };
+    internal static readonly string[] Subjects = { "מתמטיקה", "מדעי המחשב" };
 
     /// <summary>מה שהתלמיד בחר בקביעה האחרונה (/Students/{uid}/LastBooking).</summary>
     private class LastBookingModel
@@ -62,7 +62,7 @@ public partial class StudentCalendarPage
     }
 
     /// <summary>שורת "כפתורי בחירה": אחד מסומן בכחול, לחיצה מחליפה.</summary>
-    private static View ChoiceRow<T>(IEnumerable<(string Text, T Value)> options, Func<T> get, Action<T> set)
+    internal static View ChoiceRow<T>(IEnumerable<(string Text, T Value)> options, Func<T> get, Action<T> set)
     {
         var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Center };
         var chips = new List<(Border Chip, Label Label, T Value)>();
@@ -97,7 +97,7 @@ public partial class StudentCalendarPage
         return row;
     }
 
-    private static View Centered(View v)
+    internal static View Centered(View v)
     {
         if (v is Label l) { l.HorizontalTextAlignment = TextAlignment.Center; l.HorizontalOptions = LayoutOptions.Fill; }
         else v.HorizontalOptions = LayoutOptions.Center;

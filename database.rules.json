@@ -35,6 +35,10 @@
           "Online": { ".validate": "newData.isBoolean()" },
           "$other": { ".validate": false }
         },
+        // הודעות של אופק לכולם שהתלמיד מחק אצלו (ההודעה עצמה נשארת אצל השאר): {broadcastId: true}
+        "HiddenBroadcasts": {
+          "$id": { ".validate": "$id.length <= 40 && newData.val() == true" }
+        },
         "Kids": {
           "$kidId": {
             ".validate": "$kidId.length <= 64",
@@ -162,9 +166,13 @@
     },
 
     "Inbox": {
-      // היסטוריית ההתראות של כל תלמיד: רק הוא קורא, רק השרת כותב (notify.sendPush)
+      // היסטוריית ההתראות של כל תלמיד: רק הוא קורא, רק השרת כותב (notify.sendPush).
+      // התלמיד יכול רק למחוק התראה שלו (ה-X הקטן), לא לכתוב או לשנות.
       "$uid": {
-        ".read": "auth != null && auth.uid == $uid"
+        ".read": "auth != null && auth.uid == $uid",
+        "$id": {
+          ".write": "auth != null && auth.uid == $uid && !newData.exists()"
+        }
       }
     },
 

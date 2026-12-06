@@ -64,14 +64,20 @@ export const saveProfile = changes => update(ref(db, `Students/${auth.currentUse
  */
 export async function loadMessages() {
     const uid = auth.currentUser.uid;
-    const [b, i, seen] = await Promise.all([get(ref(db, "Broadcasts")), get(ref(db, `Inbox/${uid}`)), get(ref(db, `Students/${uid}/MessagesSeenAt`))]);
+    const [b, i, seen, hid] = await Promise.all([get(ref(db, "Broadcasts")), get(ref(db, `Inbox/${uid}`)),
+        get(ref(db, `Students/${uid}/MessagesSeenAt`)), get(ref(db, `Students/${uid}/HiddenBroadcasts`))]);
+    const hidden = hid.val() || {};
     const items = [
-        ...Object.values(b.val() || {}).filter(Boolean).map(m => ({ Title: "הודעה מאופק", Body: m.Text || "", At: m.At || 0, FromTeacher: true })),
-        ...Object.values(i.val() || {}).filter(Boolean).map(m => ({ Title: m.Title || "", Body: m.Body || "", At: m.At || 0, FromTeacher: false }))
+        ...Object.entries(b.val() || {}).filter(([k, m]) => m && !hidden[k]).map(([k, m]) => ({ Key: k, Title: "הודעה מאופק", Body: m.Text || "", At: m.At || 0, FromTeacher: true })),
+        ...Object.entries(i.val() || {}).filter(([, m]) => m).map(([k, m]) => ({ Key: k, Title: m.Title || "", Body: m.Body || "", At: m.At || 0, FromTeacher: false }))
     ].sort((x, y) => y.At - x.At);
     return { items, seenAt: seen.val() || 0 };
 }
-export const markMessagesSeen = () => set(ref(db, `Students/${auth.currentUser.uid}/MessagesSeenAt`), Date.now());
+/** ה-X על הודעה: התראה אישית נמחקת; הודעה של אופק לכולם רק מוסתרת אצל התלמיד הזה. */
+export const deleteMessage = m => m.FromTeacher
+    ? set(ref(db, `Students/${auth.currentUser.uid}/HiddenBroadcasts/${m.Key}`), true)
+    : set(ref(db, `Inbox/${auth.currentUser.uid}/${m.Key}`), null);
+export const markMessagesSeen =() => set(ref(db, `Students/${auth.currentUser.uid}/MessagesSeenAt`), Date.now());
 export const saveLastBooking = b => set(ref(db, `Students/${auth.currentUser.uid}/LastBooking`), b);
 
 /** טוקן התראות של דפדפן (push.js). */

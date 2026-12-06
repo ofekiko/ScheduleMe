@@ -2,7 +2,7 @@
 // תפריט הצד (☰ בראש כל מסך): הודעות · פרופיל · צור קשר · התקנה במסך הבית · פרטיות ואבטחה · התנתקות
 // + מסך "הודעות" והנקודה האדומה של הודעות שלא נקראו
 // ==========================================
-import { auth, loadMessages, markMessagesSeen, TEACHER_PHONE } from "./firebase.js";
+import { auth, loadMessages, markMessagesSeen, deleteMessage, TEACHER_PHONE } from "./firebase.js";
 import { h, icon, confirmBox, sheet, spinner, alertBox } from "./ui.js";
 import { state } from "./state.js";
 import { screen, go, logout } from "./main.js";
@@ -126,7 +126,22 @@ export async function renderMessages() {
         list.replaceChildren(h("div", { class: "empty" }, icon("forum"), h("h2", {}, "אין הודעות"), "כאן יופיעו הודעות מאופק, תזכורות לשיעורים ועדכונים."));
         return;
     }
-    list.replaceChildren(...items.map(m => h("div", { class: `card msg${m.FromTeacher ? " teacher" : ""}` },
-        h("div", { class: "msg-head" }, icon(iconFor(m)), h("b", {}, m.Title), h("span", { class: "msg-when" }, when(m.At))),
-        m.Body ? h("div", { class: "msg-body pre" }, m.Body) : null)));
+    const empty = () => h("div", { class: "empty" }, icon("forum"), h("h2", {}, "אין הודעות"), "כאן יופיעו הודעות מאופק, תזכורות לשיעורים ועדכונים.");
+    list.replaceChildren(...items.map(m => {
+        const card = h("div", { class: `card msg${m.FromTeacher ? " teacher" : ""}` },
+            h("div", { class: "msg-head" }, icon(iconFor(m)), h("b", {}, m.Title), h("span", { class: "msg-when" }, when(m.At)),
+                h("button", { class: "msg-x", "aria-label": "מחיקת ההודעה", onclick: remove }, icon("close"))),
+            m.Body ? h("div", { class: "msg-body pre" }, m.Body) : null);
+        async function remove() {
+            card.classList.add("gone");
+            try {
+                await deleteMessage(m);
+                setTimeout(() => { card.remove(); if (!list.children.length) list.replaceChildren(empty()); }, 150);
+            } catch (e) {
+                card.classList.remove("gone");
+                alertBox("שגיאה", "לא הצלחנו למחוק את ההודעה.");
+            }
+        }
+        return card;
+    }));
 }

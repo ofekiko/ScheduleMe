@@ -1,4 +1,4 @@
-using Firebase.Database.Query;
+﻿using Firebase.Database.Query;
 using OfekTutor.Controls;
 
 namespace OfekTutor;
@@ -10,6 +10,8 @@ public class MessageItem
     public string Body { get; set; } = "";
     public long At { get; set; }
     public bool FromTeacher { get; set; }
+    /// <summary>המפתח ב-/Broadcasts או ב-/Inbox/{uid} (למחיקה).</summary>
+    public string Key { get; set; } = "";
 }
 
 /// <summary>
@@ -31,10 +33,34 @@ public static class MessagesState
         if (uid == null) return new();
         var broadcasts = FirebaseService.Db.Child("Broadcasts").OnceAsync<Raw>();
         var inbox = FirebaseService.Db.Child("Inbox").Child(uid).OnceAsync<Raw>();
-        await Task.WhenAll(broadcasts, inbox);
-        return broadcasts.Result.Where(b => b.Object != null).Select(b => new MessageItem { Title = "הודעה מאופק", Body = b.Object.Text ?? "", At = b.Object.At, FromTeacher = true })
-            .Concat(inbox.Result.Where(i => i.Object != null).Select(i => new MessageItem { Title = i.Object.Title ?? "", Body = i.Object.Body ?? "", At = i.Object.At }))
+        var hidden = HiddenBroadcasts(uid);
+        await Task.WhenAll(broadcasts, inbox, hidden);
+        return broadcasts.Result.Where(b => b.Object != null && !hidden.Result.Contains(b.Key))
+                .Select(b => new MessageItem { Key = b.Key, Title = "הודעה מאופק", Body = b.Object.Text ?? "", At = b.Object.At, FromTeacher = true })
+            .Concat(inbox.Result.Where(i => i.Object != null).Select(i => new MessageItem { Key = i.Key, Title = i.Object.Title ?? "", Body = i.Object.Body ?? "", At = i.Object.At }))
             .OrderByDescending(m => m.At).ToList();
+    }
+
+    /// <summary>הודעות של אופק שהתלמיד מחק אצלו (/Students/{uid}/HiddenBroadcasts).</summary>
+    private static async Task<HashSet<string>> HiddenBroadcasts(string uid)
+    {
+        try
+        {
+            var all = await FirebaseService.Db.Child("Students").Child(uid).Child("HiddenBroadcasts").OnceAsync<bool>();
+            return all.Select(h => h.Key).ToHashSet();
+        }
+        catch { return new(); }
+    }
+
+    /// <summary>ה-X על הודעה: התראה אישית נמחקת מ-/Inbox; הודעה של אופק לכולם רק מוסתרת אצל התלמיד הזה.</summary>
+    public static async Task Delete(MessageItem m)
+    {
+        string? uid = FirebaseService.CurrentUid;
+        if (uid == null || string.IsNullOrEmpty(m.Key)) return;
+        if (m.FromTeacher)
+            await FirebaseService.Db.Child("Students").Child(uid).Child("HiddenBroadcasts").Child(m.Key).PutAsync(true);
+        else
+            await FirebaseService.Db.Child("Inbox").Child(uid).Child(m.Key).DeleteAsync();
     }
 
     private static async Task<long> SeenAt(string uid)
@@ -137,6 +163,23 @@ public class MessagesPage : ContentPage
         foreach (var m in items) _list.Children.Add(Card(m));
     }
 
+    private async Task Remove(MessageItem m, View card)
+    {
+        try
+        {
+            await card.FadeToAsync(0, 150);
+            _list.Children.Remove(card);
+            await MessagesState.Delete(m);
+            if (_list.Children.Count == 0) await Load(); // "אין הודעות"
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("MessagesPage.Delete", ex);
+            await _popups.ShowAlert("שגיאה", "לא הצלחנו למחוק את ההודעה.", "סגור");
+            await Load();
+        }
+    }
+
     /// <summary>"היום 14:05" / "אתמול 20:00" / "יום שלישי 3/12".</summary>
     public static string When(long at)
     {
@@ -156,10 +199,13 @@ public class MessagesPage : ContentPage
         m.Title.Contains("נקבע") ? "event" :
         m.Title.Contains("תזכורת") || m.Title.Contains("מחר") || m.Title.Contains("היום") ? "alarm" : "notifications";
 
-    private static View Card(MessageItem m)
+    private View Card(MessageItem m)
     {
         Color fg = m.FromTeacher ? Theme.PrimaryText : Theme.Text;
-        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
+        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
+        // X קטן למחיקה (אזור הלחיצה גדול מהאייקון)
+        var close = new Grid { WidthRequest = 30, HeightRequest = 30, Margin = new Thickness(0, -6, 0, -6), Children = { Theme.Icon("close", Theme.TextFaint, 18) } };
+        head.Add(close, 3, 0);
         head.Add(Theme.Icon(IconFor(m), m.FromTeacher ? Theme.Primary : Theme.Slate, 20), 0, 0);
         head.Add(new Label { Text = m.Title, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = fg, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation }, 1, 0);
         head.Add(new Label { Text = When(m.At), FontSize = 12, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 2, 0);
@@ -167,6 +213,7 @@ public class MessagesPage : ContentPage
         if (!string.IsNullOrWhiteSpace(m.Body))
             stack.Children.Add(new Label { Text = m.Body, FontSize = Theme.FontBody, TextColor = m.FromTeacher ? Theme.PrimaryText : Theme.TextMuted, LineBreakMode = LineBreakMode.WordWrap });
         var card = Theme.Card(stack, new Thickness(14, 12));
+        close.OnTap(() => _ = Remove(m, card));
         if (m.FromTeacher)
         {
             card.BackgroundColor = Theme.PrimarySoft;
