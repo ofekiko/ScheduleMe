@@ -64,7 +64,7 @@ public partial class StudentCalendarPage
     /// <summary>שורת "כפתורי בחירה": אחד מסומן בכחול, לחיצה מחליפה.</summary>
     private static View ChoiceRow<T>(IEnumerable<(string Text, T Value)> options, Func<T> get, Action<T> set)
     {
-        var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Center };
         var chips = new List<(Border Chip, Label Label, T Value)>();
         void Paint()
         {
@@ -85,7 +85,7 @@ public partial class StudentCalendarPage
                 StrokeThickness = 1,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                 Padding = new Thickness(14, 9),
-                Margin = new Thickness(0, 0, 8, 8),
+                Margin = new Thickness(4, 0, 4, 8),
                 Content = label
             };
             var v = value;
@@ -95,6 +95,13 @@ public partial class StudentCalendarPage
         }
         Paint();
         return row;
+    }
+
+    private static View Centered(View v)
+    {
+        if (v is Label l) { l.HorizontalTextAlignment = TextAlignment.Center; l.HorizontalOptions = LayoutOptions.Fill; }
+        else v.HorizontalOptions = LayoutOptions.Center;
+        return v;
     }
 
     /// <summary>מסך 1: הכל בחלון אחד. null אם ביטלו.</summary>
@@ -113,17 +120,17 @@ public partial class StudentCalendarPage
         });
         if (kids.Count > 1)
         {
-            content.Children.Add(Theme.SectionLabel("עבור מי השיעור"));
+            content.Children.Add(Centered(Theme.SectionLabel("עבור מי השיעור")));
             content.Children.Add(ChoiceRow(kids.Select(k => (k.Value.FullName, (string?)k.Key)), () => kidId, v => kidId = v));
         }
-        content.Children.Add(Theme.SectionLabel("משך"));
+        content.Children.Add(Centered(Theme.SectionLabel("משך")));
         content.Children.Add(ChoiceRow(lengths.Select(m => (DurationText(m), m)), () => duration, v => duration = v));
-        content.Children.Add(Theme.SectionLabel("מקצוע"));
+        content.Children.Add(Centered(Theme.SectionLabel("מקצוע")));
         content.Children.Add(ChoiceRow(Subjects.Select(s => (s, s)), () => subject, v => subject = v));
         if (ScheduleRules.Current.OnlineEnabled)
         {
-            content.Children.Add(Theme.SectionLabel("איפה"));
-            content.Children.Add(ChoiceRow(new[] { ("פרונטלי (אופק מגיע אליך)", false), ("אונליין (גוגל מיט)", true) }, () => online, v => online = v));
+            content.Children.Add(Centered(Theme.SectionLabel("איפה")));
+            content.Children.Add(ChoiceRow(new[] { ("פרונטלי", false), ("אונליין", true) }, () => online, v => online = v));
         }
 
         const string next = "המשך";

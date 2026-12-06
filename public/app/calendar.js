@@ -389,7 +389,7 @@ async function bookingOptions(date, time, kids, lengths, current) {
         label("מקצוע"),
         choiceRow(SUBJECTS.map(s => ({ text: s, value: s })), () => c.subject, v => { c.subject = v; }),
         state.rules.onlineEnabled ? label("איפה") : null,
-        state.rules.onlineEnabled ? choiceRow([{ text: "פרונטלי (אופק מגיע אליך)", value: false }, { text: "אונליין (גוגל מיט)", value: true }], () => c.online, v => { c.online = v; }) : null);
+        state.rules.onlineEnabled ? choiceRow([{ text: "פרונטלי", value: false }, { text: "אונליין", value: true }], () => c.online, v => { c.online = v; }) : null);
     if (!await formSheet("קביעת שיעור", content, "המשך")) return null;
     c.online = !!(state.rules.onlineEnabled && c.online);
     c.kidName = c.kidId ? (Object.fromEntries(kids)[c.kidId] || {}).FullName || null : null;

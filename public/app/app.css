@@ -294,6 +294,6 @@ html, body { overflow-x: clip; }
 .msg.teacher .icon, .msg.teacher .msg-body { color: var(--primary-text); }
 
 /* ---------------- קביעת שיעור (מסך 1) ---------------- */
-.booking-form .choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.booking-form .choice-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .booking-form .choice { flex: 0 1 auto; padding: 9px 16px; }
-.booking-form .choice.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.booking-form .choice.on { background: var(--primary); border-color: var(--primary); color: #fff; }.booking-form .section-label { text-align: center; }
