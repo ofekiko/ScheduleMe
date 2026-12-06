@@ -5,9 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מחיקת חשבון - ScheduleMe</title>
 <style>
-  body { font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; max-width: 720px; margin: 0 auto; padding: 24px; color: #333; line-height: 1.6; }
-  h1 { color: #2B0B98; margin-bottom: 4px; }
-  h2 { font-size: 1.15rem; margin-top: 28px; }
+  @font-face { font-family: "Rubik"; src: url("/app/fonts/Rubik-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  html { min-height: 100%; background: radial-gradient(circle at 85% 0%, #C7D2FE 0, transparent 45%), radial-gradient(circle at 0% 55%, #F5D0FE 0, transparent 40%),
+      radial-gradient(circle at 100% 100%, #E0E7FF 0, transparent 50%), #F5F3FF; background-attachment: fixed; }
+  body { font-family: "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; max-width: 720px; margin: 24px auto; padding: 24px 26px; color: #1E293B; line-height: 1.6;
+      background: rgba(255, 255, 255, .7); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, .9);
+      border-radius: 22px; box-shadow: 0 10px 30px rgba(30, 41, 99, .1); }
+  @media (max-width: 760px) { body { margin: 12px; } }
+  h1, h2, h3, b, strong { font-weight: 400; }
+  h1 { color: #4F46E5; margin-bottom: 4px; }
+  h2 { font-size: 1.15rem; margin-top: 28px; color: #312E81; }
+  a { color: #4F46E5; }
   .updated { color: #64748B; font-size: 0.9rem; }
   ul { padding-right: 20px; }
 </style>
