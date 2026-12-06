@@ -30,7 +30,8 @@ public static class Theme
     }
 
     private static Color C(string hex) => Color.FromArgb(hex);
-    private static Color A(int r, int g, int b, float a) => Color.FromRgba(r, g, b, a);
+    // צבע 0-255 עם שקיפות 0-1. (Color.FromRgba עם מספרים שלמים ושקיפות עשרונית מפרש את הצבע כ-0-1, כלומר לבן)
+    private static Color A(int r, int g, int b, float a) => new(r / 255f, g / 255f, b / 255f, a);
 
     /// <summary>זוג צבעים: אותו אובייקט בכל קריאה (כדי שהשוואה בין צבעים תעבוד).</summary>
     private sealed class Pair(Color light, Color dark)
@@ -292,7 +293,7 @@ public static class Theme
     /// <summary>תגית קטנה על הכרטיס הבולט ("בעוד יומיים").</summary>
     public static Border HeroTag(string text) => new()
     {
-        BackgroundColor = Dark ? Color.FromRgba(56, 189, 248, 0.16) : Color.FromRgba(255, 255, 255, 0.2),
+        BackgroundColor = Dark ? A(56, 189, 248, 0.16f) : Color.FromRgba(255, 255, 255, 0.2),
         StrokeThickness = 0,
         StrokeShape = new RoundRectangle { CornerRadius = 10 },
         Padding = new Thickness(9, 3),

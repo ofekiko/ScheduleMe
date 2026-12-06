@@ -11,7 +11,7 @@ namespace OfekTutor;
 public partial class PaymentsPage
 {
     private static readonly Color WhatsAppGreen = Color.FromArgb("#25D366");
-    private static Color WhatsAppSoft => Theme.Dark ? Color.FromRgba(37, 211, 102, 0.14) : Color.FromArgb("#E7F8EE");
+    private static Color WhatsAppSoft => Theme.Dark ? Color.FromArgb("#2425D366") : Color.FromArgb("#E7F8EE");
     private static Color WhatsAppText => Theme.Dark ? Color.FromArgb("#4ADE80") : Color.FromArgb("#128C4B");
     private const int MaxListedLessons = 8;
 

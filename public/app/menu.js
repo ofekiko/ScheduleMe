@@ -36,11 +36,20 @@ const isStandalone = () => window.matchMedia("(display-mode: standalone)").match
 // מראה: אוטומטי (לפי המכשיר) / בהיר / כהה - נשמר בדפדפן (theme.js)
 function appearancePicker() {
     const options = [["auto", "אוטומטי"], ["light", "בהיר"], ["dark", "כהה"]];
-    const current = () => (window.appearance ? window.appearance.get() : "auto");
+    const current = () => { try { return localStorage.getItem("appearance") || "auto"; } catch (e) { return "auto"; } };
+    // מחיל בעצמו (גם אם theme.js לא נטען, למשל דף ישן שנשאר פתוח)
+    const apply = value => {
+        try { localStorage.setItem("appearance", value); } catch (e) { }
+        const dark = value === "dark" || (value !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", dark ? "#0B1222" : "#EEF0FF");
+    };
     const buttons = options.map(([value, text]) => h("button", {
         type: "button", "aria-pressed": String(current() === value),
         onclick: () => {
-            if (window.appearance) window.appearance.set(value);
+            apply(value);
             buttons.forEach((b, i) => { const on = options[i][0] === value; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
         }
     }, text));
