@@ -448,7 +448,7 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
     const result = { today: now.date, nowMinutes: now.minutes, cancelMinHours: RULES.cancelMinHours, rules: publicRules(), days };
     // חופשות שנוגעות בטווח (גם למורה וגם לתלמיד)
     result.vacations = (RULES.vacations || []).filter(v => v.From <= to && v.To >= from)
-        .map(v => ({ From: v.From, To: v.To, Note: v.Note }));
+        .map(v => ({ From: v.From, To: v.To })); // בלי ההערה - היא רק למורה
 
     // רשימת ההמתנה: המורה רואה מי מחכה לכל יום; תלמיד - לאילו ימים הוא נרשם
     if (isAdmin) {
@@ -488,7 +488,7 @@ function validateBooking(req, now, dayItems, email, kidId = null) {
     const dow = dayOfWeek(date);
 
     if (dow === 6) throw new HttpsError("failed-precondition", "בשבת אין שיעורים.");
-    if (vacationOn(date)) throw new HttpsError("failed-precondition", "אופק בחופשה בתאריך הזה - אי אפשר לקבוע בו שיעור.");
+    if (vacationOn(date)) throw new HttpsError("failed-precondition", "לא ניתן לקבוע שיעורים בתאריך הזה.");
     if (startMin % RULES.slotMinutes !== 0 || startMin < RULES.dayStart || startMin > RULES.lastStart) {
         throw new HttpsError("failed-precondition", "השעה שנבחרה מחוץ לשעות הפעילות.");
     }

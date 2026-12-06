@@ -291,27 +291,27 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         await EnsureWeekLoaded(_currentSelectedDate);
     }
 
-    private static readonly Color VacationBg = Color.FromArgb("#FEF3C7");
-    private static readonly Color VacationText = Color.FromArgb("#92400E");
+    private static readonly Color VacationBg = Color.FromArgb("#F1F5F9");
+    private static readonly Color VacationText = Color.FromArgb("#64748B");
 
-    /// <summary>"אופק בחופשה": התאריכים, ההערה, וממתי אפשר לקבוע שוב.</summary>
+    /// <summary>יום חסום (חופשה של המורה): רק "לא ניתן לקבוע שיעורים" וממתי אפשר שוב - בלי סיבה ובלי ההערה.</summary>
     private static View VacationDay(Vacation v)
     {
         DateTime reopen = v.ToDate.AddDays(1);
         if (reopen.DayOfWeek == DayOfWeek.Saturday) reopen = reopen.AddDays(1);
         string range = v.From == v.To ? $"ב-{v.RangeText}" : $"מ-{v.RangeText}";
+        var icon = Theme.Icon("event_busy", VacationText, 40);
+        icon.HorizontalOptions = LayoutOptions.Center;
         var stack = new VerticalStackLayout
         {
             Spacing = 6,
             Children =
             {
-                new Label { Text = "🏖️", FontSize = 40, HorizontalTextAlignment = TextAlignment.Center },
-                new Label { Text = "אופק בחופשה", FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = VacationText, HorizontalTextAlignment = TextAlignment.Center },
-                new Label { Text = $"אין שיעורים {range}.\nאפשר לקבוע שוב מ-{reopen.Day}.{reopen.Month}.", FontSize = Theme.FontSmall, TextColor = VacationText, HorizontalTextAlignment = TextAlignment.Center }
+                icon,
+                new Label { Text = "לא ניתן לקבוע שיעורים", FontSize = 19, FontAttributes = FontAttributes.Bold, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
+                new Label { Text = $"היומן סגור {range}.\nאפשר לקבוע שוב מ-{reopen.Day}.{reopen.Month}.", FontSize = Theme.FontSmall, TextColor = VacationText, HorizontalTextAlignment = TextAlignment.Center }
             }
         };
-        if (!string.IsNullOrWhiteSpace(v.Note))
-            stack.Children.Add(new Label { Text = v.Note, FontSize = Theme.FontCaption, TextColor = VacationText, Opacity = 0.8, HorizontalTextAlignment = TextAlignment.Center });
         return new Border
         {
             BackgroundColor = VacationBg, StrokeThickness = 0,

@@ -2,7 +2,7 @@
 // חופשות של המורה - /Vacations/{id}: { From, To, Note }
 // ==========================================
 // בימי חופשה היומן סגור: תלמיד לא יכול לקבוע או להעביר שיעור לתאריך כזה (הבדיקה ב-validateBooking),
-// ולא להירשם לרשימת ההמתנה. התלמידים רואים "אופק בחופשה" (getSchedule מחזיר את החופשות בטווח).
+// ולא להירשם לרשימת ההמתנה. התלמידים רואים רק "לא ניתן לקבוע שיעורים" (בלי סיבה ובלי ההערה) (getSchedule מחזיר את החופשות בטווח).
 // כשמוסיפים חופשה ויש כבר שיעורים בתקופה - המורה בוחר: לבטל אותם (התלמידים מקבלים הודעה) או להשאיר.
 // חופשה שנגמרה נמחקת בניקוי היומי (cleanupOldLessonFiles).
 
@@ -75,14 +75,13 @@ async function cancelForVacation(date, item, vacation) {
     const when = notify.formatDateHe(date, true);
     const subject = item.subject || "שיעור";
     const kidName = item.kidId ? item.name : null;
-    const reason = vacation.Note ? ` (${vacation.Note})` : "";
     await notify.notifyStudent(item.email, {
-        pushTitle: "השיעור בוטל - אופק בחופשה 🏖️",
-        pushBody: name => `היי ${name}, השיעור${kidName ? ` של ${kidName}` : ""} ב${notify.formatDateHe(date)} בשעה ${item.start} בוטל כי אופק בחופשה${reason}.`,
+        pushTitle: "השיעור בוטל",
+        pushBody: name => `היי ${name}, השיעור${kidName ? ` של ${kidName}` : ""} ב${notify.formatDateHe(date)} בשעה ${item.start} בוטל - לא יתקיימו שיעורים בתאריך הזה.`,
         emailSubject: `השיעור בוטל: ${when} בשעה ${item.start}`,
         emailBody: name => notify.studentEmail(name, [
-            `${notify.whose(kidName)} ב${subject} שנקבע ל${when} בשעה ${item.start} בוטל, כי אופק בחופשה${reason}.`,
-            ...(item.kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל אחרי החופשה.`] : []),
+            `${notify.whose(kidName)} ב${subject} שנקבע ל${when} בשעה ${item.start} בוטל - לא יתקיימו שיעורים בתאריך הזה.`,
+            ...(item.kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות שאחרי.`] : []),
             "",
             "אפשר לקבוע שיעור אחר דרך האפליקציה. אם יש שאלות, אפשר פשוט להשיב למייל הזה."
         ])

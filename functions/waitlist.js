@@ -25,7 +25,7 @@ function validateWaitlistDate(date, now, rules) {
     if (daysAhead < 0) throw new HttpsError("failed-precondition", "התאריך הזה כבר עבר.");
     if (daysAhead > rules.maxDaysAhead) throw new HttpsError("failed-precondition", "אי אפשר להירשם לתאריך רחוק כל כך.");
     if (scheduling.dayOfWeek(date) === 6) throw new HttpsError("failed-precondition", "בשבת אין שיעורים.");
-    if (scheduling.vacationOn(date, rules.vacations)) throw new HttpsError("failed-precondition", "אופק בחופשה בתאריך הזה.");
+    if (scheduling.vacationOn(date, rules.vacations)) throw new HttpsError("failed-precondition", "לא ניתן לקבוע שיעורים בתאריך הזה.");
 }
 
 /** בודק שעה ואורך שתלמיד מבקש לחכות להם. זורק HttpsError אם לא תקינים. */

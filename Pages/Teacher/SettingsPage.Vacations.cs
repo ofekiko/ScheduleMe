@@ -30,7 +30,7 @@ public partial class SettingsPage
             add,
             new Label
             {
-                Text = "בימים האלה היומן סגור לקביעות, ותלמידים רואים \"אופק בחופשה\". חופשה שעברה נמחקת לבד.",
+                Text = "בימים האלה היומן סגור לקביעות, ותלמידים רואים רק \"לא ניתן לקבוע שיעורים\" (בלי הסיבה וההערה). חופשה שעברה נמחקת לבד.",
                 FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, LineBreakMode = LineBreakMode.WordWrap
             });
     }

@@ -116,16 +116,15 @@ const vacationOn = d => Object.values(cal.vacations).find(v => v.From <= d && d 
 /** "20.12 – 27.12" (מימין לשמאל), או "14.1" ליום אחד. */
 const vacRange = v => v.From === v.To ? dm(v.From) : `‏${dm(v.From)}‏ – ‏${dm(v.To)}‏`;
 
-/** "אופק בחופשה": התאריכים, ההערה, וממתי אפשר לקבוע שוב. */
+/** יום חסום (חופשה של המורה): רק "לא ניתן לקבוע שיעורים" וממתי אפשר שוב - בלי סיבה. */
 function vacationCard(v) {
     let reopen = addDays(v.To, 1);
     if (dayOfWeek(reopen) === 6) reopen = addDays(reopen, 1);
     return h("div", { class: "vac-card" },
-        h("div", { class: "vac-emoji" }, "🏖️"),
-        h("div", { class: "vac-title" }, "אופק בחופשה"),
-        h("div", { class: "vac-text" }, `אין שיעורים ${v.From === v.To ? "ב-" : "מ-"}${vacRange(v)}.`),
-        h("div", { class: "vac-text" }, `אפשר לקבוע שוב מ-${dm(reopen)}.`),
-        v.Note ? h("div", { class: "vac-note" }, v.Note) : null);
+        h("div", { class: "vac-emoji" }, icon("event_busy")),
+        h("div", { class: "vac-title" }, "לא ניתן לקבוע שיעורים"),
+        h("div", { class: "vac-text" }, `היומן סגור ${v.From === v.To ? "ב-" : "מ-"}${vacRange(v)}.`),
+        h("div", { class: "vac-text" }, `אפשר לקבוע שוב מ-${dm(reopen)}.`));
 }
 
 function drawHeader() {
