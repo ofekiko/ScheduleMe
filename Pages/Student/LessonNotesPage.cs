@@ -110,8 +110,9 @@ public class LessonNotesPage : ContentPage
             stack.Children.Add(new Border
             {
                 // מסגרת רגילה (לא צהובה), כמו שאר הריבועים
-                BackgroundColor = Theme.Surface,
-                Stroke = Theme.Line,
+                BackgroundColor = Theme.Glass,
+                Stroke = Theme.GlassStroke,
+                Shadow = Theme.CardShadow,
                 StrokeThickness = 1,
                 Padding = new Thickness(12, 10),
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },

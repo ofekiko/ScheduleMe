@@ -27,17 +27,17 @@
         </Style>
         <Style x:Key="PopupTitle" TargetType="Label">
             <Setter Property="FontSize" Value="19" />
-            <Setter Property="TextColor" Value="#111827" />
+            <Setter Property="TextColor" Value="#1E293B" />
             <Setter Property="HorizontalTextAlignment" Value="Start" />
         </Style>
         <Style x:Key="PopupMessage" TargetType="Label">
             <Setter Property="FontSize" Value="16" />
-            <Setter Property="TextColor" Value="#4B5563" />
+            <Setter Property="TextColor" Value="#475569" />
             <Setter Property="HorizontalTextAlignment" Value="Start" />
             <Setter Property="LineBreakMode" Value="WordWrap" />
         </Style>
         <Style x:Key="PrimaryButton" TargetType="Button">
-            <Setter Property="BackgroundColor" Value="#2563EB" />
+            <Setter Property="BackgroundColor" Value="#4F46E5" />
             <Setter Property="TextColor" Value="White" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="FontSize" Value="16" />
@@ -45,8 +45,8 @@
         </Style>
         <Style x:Key="SecondaryButton" TargetType="Button">
             <Setter Property="BackgroundColor" Value="Transparent" />
-            <Setter Property="TextColor" Value="#1D4ED8" />
-            <Setter Property="BorderColor" Value="#93C5FD" />
+            <Setter Property="TextColor" Value="#4338CA" />
+            <Setter Property="BorderColor" Value="#A5B4FC" />
             <Setter Property="BorderWidth" Value="1.5" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="FontSize" Value="16" />
@@ -55,8 +55,8 @@
         <!-- ביטול / סגור בגיליון: מסגרת אפורה שקטה -->
         <Style x:Key="QuietButton" TargetType="Button">
             <Setter Property="BackgroundColor" Value="Transparent" />
-            <Setter Property="TextColor" Value="#374151" />
-            <Setter Property="BorderColor" Value="#D1D5DB" />
+            <Setter Property="TextColor" Value="#334155" />
+            <Setter Property="BorderColor" Value="#CBD5E1" />
             <Setter Property="BorderWidth" Value="1" />
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="FontSize" Value="16" />
@@ -66,7 +66,7 @@
 
     <Grid x:Name="RootGrid">
         <!-- רקע מחשיך; לחיצה עליו סוגרת את החלון -->
-        <BoxView x:Name="Overlay" BackgroundColor="#111827" Opacity="0.45">
+        <BoxView x:Name="Overlay" BackgroundColor="#1E293B" Opacity="0.45">
             <BoxView.GestureRecognizers>
                 <TapGestureRecognizer Tapped="Overlay_Tapped" />
             </BoxView.GestureRecognizers>
@@ -102,8 +102,8 @@
             <VerticalStackLayout Spacing="12">
                 <Label x:Name="PromptTitleLabel" Style="{StaticResource PopupTitle}" />
                 <Label x:Name="PromptMessageLabel" Style="{StaticResource PopupMessage}" FontSize="15" />
-                <Border Stroke="#E5E7EB" StrokeThickness="1" StrokeShape="RoundRectangle 10" BackgroundColor="#FBFAF7" Padding="10,0">
-                    <Entry x:Name="PromptEntry" Placeholder="הקלד כאן..." TextColor="#111827" PlaceholderColor="#9CA3AF" FontSize="16" BackgroundColor="Transparent" />
+                <Border Stroke="#E2E8F0" StrokeThickness="1" StrokeShape="RoundRectangle 10" BackgroundColor="#FFFFFF" Padding="10,0">
+                    <Entry x:Name="PromptEntry" Placeholder="הקלד כאן..." TextColor="#1E293B" PlaceholderColor="#94A3B8" FontSize="16" BackgroundColor="Transparent" />
                 </Border>
                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,6,0,0">
                     <Button x:Name="PromptOkButton" Grid.Column="0" Style="{StaticResource PrimaryButton}" Clicked="PromptOk_Clicked" />
@@ -113,14 +113,14 @@
         </Border>
 
         <!-- Action Sheet: גיליון אפשרויות שעולה מלמטה -->
-        <Border x:Name="ActionSheetPopup" BackgroundColor="#FBFAF7" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
+        <Border x:Name="ActionSheetPopup" BackgroundColor="#FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
                 Padding="16,8,16,16" VerticalOptions="End" HorizontalOptions="Fill" MaximumWidthRequest="600" IsVisible="False">
             <VerticalStackLayout x:Name="ActionSheetStack" Spacing="4">
                 <!-- אזור הגרירה: גרירה למטה סוגרת את הגיליון -->
                 <VerticalStackLayout x:Name="ActionSheetGrab" Padding="0,4,0,0" BackgroundColor="Transparent">
-                    <Border WidthRequest="40" HeightRequest="4" StrokeThickness="0" BackgroundColor="#D1D5DB" StrokeShape="RoundRectangle 2" HorizontalOptions="Center" Margin="0,0,0,10" />
+                    <Border WidthRequest="40" HeightRequest="4" StrokeThickness="0" BackgroundColor="#CBD5E1" StrokeShape="RoundRectangle 2" HorizontalOptions="Center" Margin="0,0,0,10" />
                     <Label x:Name="ActionSheetTitleLabel" Style="{StaticResource PopupTitle}" FontSize="17" HorizontalTextAlignment="Center" Margin="4,0,4,0" />
-                    <Label x:Name="ActionSheetSubtitleLabel" FontSize="14" TextColor="#6B7280" HorizontalTextAlignment="Center" Margin="4,2,4,0" />
+                    <Label x:Name="ActionSheetSubtitleLabel" FontSize="14" TextColor="#64748B" HorizontalTextAlignment="Center" Margin="4,2,4,0" />
                 </VerticalStackLayout>
                 <ScrollView x:Name="ActionSheetScroll" MaximumHeightRequest="600">
                     <VerticalStackLayout x:Name="ActionSheetButtonsContainer" Spacing="8" Margin="0,12,0,0" />
@@ -131,17 +131,17 @@
 
         <!-- מסך טעינה: חוסם את המסך בזמן שפעולה מתבצעת בשרת (קביעה, ביטול, העברה...) -->
         <Grid x:Name="BusyLayer" IsVisible="False">
-            <BoxView BackgroundColor="#111827" Opacity="0.35">
+            <BoxView BackgroundColor="#1E293B" Opacity="0.35">
                 <BoxView.GestureRecognizers>
                     <!-- בולע לחיצות: אי אפשר ללחוץ על שום דבר עד שהפעולה מסתיימת -->
                     <TapGestureRecognizer />
                 </BoxView.GestureRecognizers>
             </BoxView>
-            <Border BackgroundColor="#FBFAF7" StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="26,22"
+            <Border BackgroundColor="#FFFFFF" StrokeThickness="0" StrokeShape="RoundRectangle 18" Padding="26,22"
                     HorizontalOptions="Center" VerticalOptions="Center" MinimumWidthRequest="180">
                 <VerticalStackLayout Spacing="12">
-                    <ActivityIndicator IsRunning="True" Color="#2563EB" WidthRequest="36" HeightRequest="36" HorizontalOptions="Center" />
-                    <Label x:Name="BusyLabel" Text="רגע..." FontSize="16" TextColor="#111827" HorizontalTextAlignment="Center" />
+                    <ActivityIndicator IsRunning="True" Color="#4F46E5" WidthRequest="36" HeightRequest="36" HorizontalOptions="Center" />
+                    <Label x:Name="BusyLabel" Text="רגע..." FontSize="16" TextColor="#1E293B" HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
             </Border>
         </Grid>

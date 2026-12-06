@@ -317,8 +317,9 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
 
         TimeSlotsLayout.Children.Add(new Border
         {
-            BackgroundColor = Theme.Surface,
-            Stroke = Theme.Line,
+            BackgroundColor = Theme.Glass,
+            Stroke = Theme.GlassStroke,
+            Shadow = Theme.CardShadow,
             StrokeThickness = 1,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
             Content = list
@@ -327,9 +328,9 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
 
     // ---------------- שורות היומן ----------------
 
-    private static readonly Color RowLine = Color.FromArgb("#EFEFEA");
-    private static readonly Color LessonBg = Color.FromArgb("#F5F8FF");
-    private static readonly Color OnlineStripe = Color.FromArgb("#0F766E");
+    private static readonly Color RowLine = Color.FromArgb("#EDEBF7");
+    private static readonly Color LessonBg = Color.FromArgb("#F4F2FF");
+    private static readonly Color OnlineStripe = Color.FromArgb("#7C3AED");
 
     private static Grid RowGrid(Color? background = null, double vertical = 10) => new()
     {

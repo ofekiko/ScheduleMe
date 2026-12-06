@@ -449,8 +449,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         var groups = new (string Title, string Icon, Color IconColor, TimeSpan From, TimeSpan To)[]
         {
             ("בוקר", "wb_sunny", Color.FromArgb("#F59E0B"), TimeSpan.Zero, new TimeSpan(12, 0, 0)),
-            ("צהריים", "light_mode", Color.FromArgb("#3B82F6"), new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
-            ("ערב", "dark_mode", Color.FromArgb("#1E40AF"), new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
+            ("צהריים", "light_mode", Color.FromArgb("#6366F1"), new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
+            ("ערב", "dark_mode", Color.FromArgb("#3730A3"), new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
         };
         int moveMinutes = 60; // גם בהעברה: כל זמן שנכנס בו שיעור של שעה (את האורך בוחרים מחדש אחרי הלחיצה)
         var columns = new Grid { ColumnSpacing = 8, Margin = new Thickness(0, 8, 0, 0) };
@@ -508,7 +508,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
             columns.Add(new Border
             {
-                BackgroundColor = Theme.Surface, Stroke = Theme.Line, StrokeThickness = 1,
+                BackgroundColor = Theme.Glass, Stroke = Theme.GlassStroke, StrokeThickness = 1, Shadow = Theme.CardShadow,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
                 Padding = new Thickness(7, 11), VerticalOptions = LayoutOptions.Start,
                 Content = stack

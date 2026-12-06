@@ -8,8 +8,13 @@ public class AppNavigationPage : NavigationPage
 {
     public AppNavigationPage(Page root) : base(root)
     {
-        BarBackgroundColor = Theme.Surface;
-        BarBackground = new SolidColorBrush(Theme.Surface);
+        BarBackgroundColor = Theme.Page;
+        // אותם צבעים כמו החלק העליון של הדרגת הרקע, כדי שהסרגל ימשיך את המסך
+        BarBackground = new LinearGradientBrush(new GradientStopCollection
+        {
+            new GradientStop(Color.FromArgb("#E0E7FF"), 0f),
+            new GradientStop(Color.FromArgb("#F4F2FF"), 1f)
+        }, new Point(1, 0), new Point(0, 0));
         BarTextColor = Theme.Text;
         CenterTitle(root);
         Pushed += (s, e) => CenterTitle(e.Page);

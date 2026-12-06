@@ -53,20 +53,31 @@ export async function renderHome() {
     ]);
 
     const parts = [];
+    const list = notes.status === "fulfilled" ? notes.value : [];
+    const hw = list.find(n => n.Homework && n.Homework.trim());
+    const hwCard = hw ? h("button", { class: "card home-hw mini-card", onclick: () => go("notes") },
+        h("div", { class: "meta" }, icon("assignment"), "שיעורי בית"),
+        h("div", { class: "clamp3 mini-text" }, hw.Homework),
+        h("div", { class: "mini-sub" }, hw.Subject || "")) : null;
     if (sched.status === "fulfilled") {
         const res = sched.value;
         if (res.rules) Object.assign(state.rules, res.rules);
-        const next = Object.values(res.days || {}).flat().filter(l => l.IsMine)
+        const mine = Object.values(res.days || {}).flat().filter(l => l.IsMine)
             .filter(l => l.DateString > now.date || toMinutes(l.StartTimeString) + l.DurationMinutes > now.minutes)
-            .sort((a, b) => (a.DateString + a.StartTimeString).localeCompare(b.DateString + b.StartTimeString))[0];
-        parts.push(next ? nextCard(next) : noLessonCard());
+            .sort((a, b) => (a.DateString + a.StartTimeString).localeCompare(b.DateString + b.StartTimeString));
+        parts.push(mine[0] ? nextCard(mine[0]) : noLessonCard());
+        // שני כרטיסים קטנים: שיעורי בית + כמה שיעורים בשבועיים הקרובים
+        const count = mine.filter(l => l.DateString < addDays(now.date, 14)).length;
+        const countCard = h("button", { class: "card mini-card", onclick: () => go("calendar") },
+            h("div", { class: "meta" }, icon("calendar_month"), "בשבועיים הקרובים"),
+            h("div", { class: "mini-big" }, count === 1 ? "שיעור אחד" : `${count} שיעורים`),
+            h("div", { class: "more" }, "ליומן"));
+        parts.push(h("div", { class: `mini-grid${hwCard ? "" : " single"}` }, hwCard, countCard));
     } else {
         parts.push(h("div", { class: "card" }, h("p", { class: "muted" }, "לא הצלחנו לטעון את השיעורים. בדקו את החיבור."),
             h("button", { class: "btn secondary", onclick: renderHome }, "נסו שוב")));
+        if (hwCard) parts.push(hwCard);
     }
-    const list = notes.status === "fulfilled" ? notes.value : [];
-    const hw = list.find(n => n.Homework && n.Homework.trim());
-    if (hw) parts.push(h("div", { class: "card home-hw" }, h("div", { class: "meta" }, icon("assignment"), `שיעורי בית · ${noteWhen(hw)}`), h("div", { class: "pre" }, hw.Homework)));
     const sum = list.find(n => n.Summary && n.Summary.trim());
     if (sum) parts.push(h("button", { class: "card summary-card", onclick: () => go("notes") },
         h("div", { class: "meta" }, icon("menu_book"), `סיכום השיעור האחרון · ${noteWhen(sum)}`),
@@ -77,26 +88,33 @@ export async function renderHome() {
 
 const noteWhen = n => `${n.KidId && n.StudentName ? n.StudentName + " · " : ""}${n.Subject} · יום ${HEB_DAYS[dayOfWeek(n.DateString)]} ${dm(n.DateString)}`;
 
+/** "היום" / "מחר" / "בעוד יומיים" / "בעוד 5 ימים" */
+function inDays(date) {
+    const days = Math.round((Date.parse(date) - Date.parse(israelNow().date)) / 86400000);
+    return days <= 0 ? "היום" : days === 1 ? "מחר" : days === 2 ? "בעוד יומיים" : `בעוד ${days} ימים`;
+}
+
+/** הכרטיס הבולט: הדרגה אינדיגו-סגול, השיעור הבא, ושלושה כפתורים (פרטים · הערות · הודעה) */
 function nextCard(l) {
     const today = israelNow().date;
-    const soon = l.DateString <= addDays(today, 1);
     const metas = [
-        h("span", { class: "meta" }, icon("schedule"), lengthText(l.DurationMinutes)),
+        h("span", { class: "meta" }, icon("event"), dayTag(l.DateString)),
+        h("span", { class: "meta" }, icon("schedule"), range(l)),
         h("span", { class: "meta" }, icon(l.IsOnline ? "videocam" : "home"), l.IsOnline ? "אונליין" : "פרונטלי"),
         l.IsRecurring ? h("span", { class: "meta" }, icon("repeat"), "קבוע") : null,
         (l.Files || []).length ? h("span", { class: "meta" }, icon("attach_file"), `${l.Files.length} קבצים`) : null
     ];
     const join = l.IsOnline && l.OnlineLink && l.DateString === today
-        ? h("button", { class: "btn join", onclick: () => window.open(l.OnlineLink, "_blank") }, icon("videocam"), " הצטרפות לשיעור") : null;
-    return h("div", { class: "card next-card" },
-        h("div", { class: "next-head" }, h("h3", {}, "השיעור הבא שלך"), h("span", { class: `day-tag${soon ? " soon" : ""}` }, dayTag(l.DateString))),
-        h("div", { class: "next-title" }, `${lessonTitle(l)} · ${range(l)}`),
+        ? h("button", { class: "hero-btn main", onclick: () => window.open(l.OnlineLink, "_blank") }, icon("videocam"), "הצטרפות לשיעור") : null;
+    return h("div", { class: "hero-card" },
+        h("div", { class: "next-head" }, h("span", { class: "hero-label" }, "השיעור הבא שלך"), h("span", { class: "hero-tag" }, inDays(l.DateString))),
+        h("div", { class: "hero-title" }, lessonTitle(l)),
         h("div", { class: "meta-row" }, metas),
-        join,
-        h("button", { class: "btn primary", onclick: () => details(l) }, "פרטי השיעור"),
-        h("div", { class: "row2 next-actions" },
-            h("button", { class: "btn secondary", onclick: async () => { await editLessonNote(l); renderHome(); } }, icon("attach_file"), " הערות וקבצים"),
-            h("button", { class: "btn wa", onclick: () => whatsApp(`היי אופק, לגבי השיעור ב${dayTag(l.DateString).replace(" · ", " ")} בשעה ${l.StartTimeString}: `) }, icon("chat"), " הודעה לאופק")));
+        h("div", { class: "hero-actions" },
+            h("button", { class: "hero-btn main", onclick: () => details(l) }, icon("info"), "פרטים"),
+            h("button", { class: "hero-btn", onclick: async () => { await editLessonNote(l); renderHome(); } }, icon("edit_note"), "הערות"),
+            h("button", { class: "hero-btn", onclick: () => whatsApp(`היי אופק, לגבי השיעור ב${dayTag(l.DateString).replace(" · ", " ")} בשעה ${l.StartTimeString}: `) }, icon("chat"), "הודעה")),
+        join);
 }
 
 function noLessonCard() {

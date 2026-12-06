@@ -19,11 +19,11 @@ public static class StudentMenu
         {
             ColumnDefinitions = { new ColumnDefinition(new GridLength(44)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(44)) },
             Padding = new Thickness(8, 4),
-            BackgroundColor = Theme.Surface
+            BackgroundColor = Colors.Transparent // הדרגת הרקע של המסך ממשיכה מתחת לסרגל
         };
         bar.Add(Burger(page, popups), 0, 0);
         bar.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
-        return new VerticalStackLayout { Spacing = 0, Children = { bar, new BoxView { HeightRequest = 1, Color = Theme.Line } } };
+        return bar;
     }
 
     /// <summary>כפתור ☰ לבד (ביומן הוא יושב בשורה של החודש).</summary>
@@ -54,7 +54,7 @@ public static class StudentMenu
         if (page.Content is not Grid root) return;
         PopupHost.DismissAll();
 
-        var dim = new BoxView { Color = Color.FromArgb("#111827"), Opacity = 0 };
+        var dim = new BoxView { Color = Color.FromArgb("#1E293B"), Opacity = 0 };
         var panel = new Border
         {
             WidthRequest = PanelWidth, HorizontalOptions = LayoutOptions.Start, // RTL: מימין

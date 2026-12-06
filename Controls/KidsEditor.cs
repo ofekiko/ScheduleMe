@@ -81,9 +81,9 @@ public class KidsEditor : ContentView
 
     private void AddRow(string id, KidModel kid)
     {
-        var name = new Entry { Placeholder = "שם הילד/ה", Text = kid.FullName, TextColor = Color.FromArgb("#111827"), PlaceholderColor = Color.FromArgb("#9CA3AF") };
-        var grade = new Picker { Title = "כיתה", ItemsSource = Grades, SelectedItem = kid.Grade, TextColor = Color.FromArgb("#111827"), TitleColor = Color.FromArgb("#9CA3AF") };
-        var units = new Picker { Title = "יחידות לימוד", ItemsSource = UnitOptions, SelectedItem = kid.Units, TextColor = Color.FromArgb("#111827"), TitleColor = Color.FromArgb("#9CA3AF") };
+        var name = new Entry { Placeholder = "שם הילד/ה", Text = kid.FullName, TextColor = Color.FromArgb("#1E293B"), PlaceholderColor = Color.FromArgb("#94A3B8") };
+        var grade = new Picker { Title = "כיתה", ItemsSource = Grades, SelectedItem = kid.Grade, TextColor = Color.FromArgb("#1E293B"), TitleColor = Color.FromArgb("#94A3B8") };
+        var units = new Picker { Title = "יחידות לימוד", ItemsSource = UnitOptions, SelectedItem = kid.Units, TextColor = Color.FromArgb("#1E293B"), TitleColor = Color.FromArgb("#94A3B8") };
 
         var remove = new Button
         {

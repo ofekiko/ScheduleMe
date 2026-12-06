@@ -16,7 +16,7 @@ public partial class SettingsPage
     {
         var add = new Border
         {
-            Stroke = Color.FromArgb("#93C5FD"),
+            Stroke = Color.FromArgb("#A5B4FC"),
             StrokeThickness = 1.5,
             StrokeDashArray = new DoubleCollection { 4, 3 },
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },

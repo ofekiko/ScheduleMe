@@ -31,10 +31,10 @@ public partial class SettingsPage : ContentPage
     {
         Placeholder = "meet.google.com/abc-defg-hij",
         Keyboard = Keyboard.Url,
-        TextColor = Color.FromArgb("#111827"),
-        PlaceholderColor = Color.FromArgb("#9CA3AF")
+        TextColor = Color.FromArgb("#1E293B"),
+        PlaceholderColor = Color.FromArgb("#94A3B8")
     };
-    private readonly DatePicker _startDate = new() { Format = "dd/MM/yyyy", TextColor = Color.FromArgb("#111827") };
+    private readonly DatePicker _startDate = new() { Format = "dd/MM/yyyy", TextColor = Color.FromArgb("#1E293B") };
 
     public SettingsPage()
     {
@@ -95,8 +95,8 @@ public partial class SettingsPage : ContentPage
                 new Button
                 {
                     Text = "התנתקות",
-                    BackgroundColor = Theme.Surface,
-                    BorderColor = Theme.Line,
+                    BackgroundColor = Theme.Glass,
+                    BorderColor = Theme.GlassStroke,
                     BorderWidth = 1,
                     TextColor = Theme.Danger,
                     CornerRadius = 12,

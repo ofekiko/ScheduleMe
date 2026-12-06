@@ -12,7 +12,7 @@ namespace OfekTutor;
 public partial class PaymentsPage : ContentPage
 {
     private static readonly CultureInfo Hebrew = new("he-IL");
-    private static readonly Color Purple = Color.FromArgb("#2563EB");
+    private static readonly Color Purple = Color.FromArgb("#4F46E5");
 
     private readonly PopupHost _popups = new();
     private readonly Label _title = new() { FontSize = 18, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
@@ -68,7 +68,7 @@ public partial class PaymentsPage : ContentPage
 
         var header = new VerticalStackLayout
         {
-            BackgroundColor = Theme.Surface,
+            BackgroundColor = Colors.Transparent,
             Padding = new Thickness(16, 14, 16, 12),
             Children = { tabs, nav }
         };
@@ -217,7 +217,7 @@ public partial class PaymentsPage : ContentPage
         {
             var row = new Grid { ColumnDefinitions = { new(new GridLength(72)), new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 10 };
             row.Add(new Label { Text = new DateTime(y.Year, m.Month, 1).ToString("MMMM", Hebrew), FontSize = Theme.FontSmall, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }, 0, 0);
-            row.Add(Bar((double)(m.Received / max), m.Archived ? Color.FromArgb("#93C5FD") : Theme.Primary), 1, 0);
+            row.Add(Bar((double)(m.Received / max), m.Archived ? Color.FromArgb("#A5B4FC") : Theme.Primary), 1, 0);
             row.Add(new Label { Text = Money(m.Received), FontSize = Theme.FontSmall, TextColor = m.Archived ? Theme.TextMuted : Theme.Text, VerticalOptions = LayoutOptions.Center, MinimumWidthRequest = 64 }, 2, 0);
             int month = m.Month;
             var tap = new TapGestureRecognizer();

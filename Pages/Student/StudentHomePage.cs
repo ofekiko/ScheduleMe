@@ -77,13 +77,16 @@ public class StudentHomePage : ContentPage
         _ = MessagesState.Refresh();
 
         ScheduleEntry? next = null;
+        int upcoming = 0;
         bool scheduleFailed = false;
         try
         {
             var result = await scheduleTask;
-            next = result.Days.Values.SelectMany(d => d).Where(l => l.IsMine)
+            var mine = result.Days.Values.SelectMany(d => d).Where(l => l.IsMine)
                 .Where(l => DateTime.Parse(l.DateString).Add(TimeSpan.Parse(l.StartTimeString)).AddMinutes(l.DurationMinutes) > IsraelTime.Now)
-                .OrderBy(l => l.DateString + l.StartTimeString).FirstOrDefault();
+                .OrderBy(l => l.DateString + l.StartTimeString).ToList();
+            next = mine.FirstOrDefault();
+            upcoming = mine.Count(l => DateTime.Parse(l.DateString) < today.AddDays(14));
         }
         catch (Exception ex) { AppLog.Error("Home.Schedule", ex); scheduleFailed = true; }
 
@@ -96,8 +99,25 @@ public class StudentHomePage : ContentPage
         _cards.Children.Clear();
         _cards.Children.Add(scheduleFailed ? ErrorCard() : next == null ? NoLessonCard() : NextLessonCard(next));
 
+        // שורה של שני כרטיסים קטנים: שיעורי בית + כמה שיעורים בשבועיים הקרובים
         var homework = notes.FirstOrDefault(n => !string.IsNullOrWhiteSpace(n.Homework));
-        if (homework != null) _cards.Children.Add(HomeworkCard(homework));
+        if (!scheduleFailed)
+        {
+            var pair = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 10 };
+            if (homework != null)
+            {
+                pair.Add(HomeworkCard(homework), 0, 0);
+                pair.Add(CountCard(upcoming), 1, 0);
+            }
+            else
+            {
+                var count = CountCard(upcoming);
+                pair.Add(count, 0, 0);
+                Grid.SetColumnSpan(count, 2);
+            }
+            _cards.Children.Add(pair);
+        }
+        else if (homework != null) _cards.Children.Add(HomeworkCard(homework));
         var summary = notes.FirstOrDefault(n => !string.IsNullOrWhiteSpace(n.Summary));
         if (summary != null) _cards.Children.Add(SummaryCard(summary));
     }
@@ -150,49 +170,73 @@ public class StudentHomePage : ContentPage
         return b;
     }
 
+    /// <summary>"היום" / "מחר" / "בעוד יומיים" / "בעוד 5 ימים" - לתגית שעל הכרטיס הבולט.</summary>
+    private static string InDays(DateTime date)
+    {
+        int days = (date - IsraelTime.Today).Days;
+        return days <= 0 ? "היום" : days == 1 ? "מחר" : days == 2 ? "בעוד יומיים" : $"בעוד {days} ימים";
+    }
+
+    /// <summary>הכרטיס הבולט: הדרגה אינדיגו-סגול, השיעור הבא, ושלושה כפתורים (פרטים · הערות · הודעה).</summary>
     private View NextLessonCard(ScheduleEntry l)
     {
         DateTime date = DateTime.Parse(l.DateString);
-        bool soon = date <= IsraelTime.Today.AddDays(1);
+        var faded = Color.FromRgba(255, 255, 255, 0.85);
 
         var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        head.Add(new Label { Text = "השיעור הבא שלך", FontSize = 18, FontAttributes = FontAttributes.None, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }, 0, 0);
-        head.Add(Tag(DayTag(date), soon), 1, 0);
+        head.Add(new Label { Text = "השיעור הבא שלך", FontSize = Theme.FontSmall, TextColor = faded, VerticalOptions = LayoutOptions.Center }, 0, 0);
+        head.Add(Theme.HeroTag(InDays(date)), 1, 0);
 
         var meta = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
-        void AddMeta(string icon, string text) { var m = Theme.Meta(icon, text, Theme.CardMeta); m.Margin = new Thickness(0, 0, 12, 2); meta.Children.Add(m); }
-        AddMeta("schedule", StudentCalendarPage.DurationText(l.DurationMinutes));
+        void AddMeta(string icon, string text) { var m = Theme.Meta(icon, text, faded); m.Margin = new Thickness(0, 0, 12, 2); meta.Children.Add(m); }
+        AddMeta("event", DayTag(date));
+        AddMeta("schedule", TimeRange(l));
         AddMeta(l.IsOnline ? "videocam" : "home", l.IsOnline ? "אונליין" : "פרונטלי");
         if (l.IsRecurring) AddMeta("repeat", "קבוע");
         if (l.FileCount > 0) AddMeta("attach_file", $"{l.FileCount} קבצים");
 
-        var details = SmallButton("פרטי השיעור", Theme.Primary, Colors.White, () => ShowDetails(l));
-        details.FontAttributes = FontAttributes.None;
-        var notes = SmallButton("הערות וקבצים", Theme.ButtonBg, Theme.ButtonText, () => EditNotes(l));
-        var whatsapp = SmallButton("הודעה לאופק",Color.FromArgb("#E7F8EE"), Color.FromArgb("#1F9D55"),
-            () => StudentMenu.OpenWhatsApp($"היי אופק, לגבי השיעור ב{DayTag(date).Replace(" · ", " ")} בשעה {l.StartTimeString}: "));
-        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 8 };
-        row.Add(notes, 0, 0);
-        row.Add(whatsapp, 1, 0);
+        async void Run(Func<Task> action, string name) { try { await action(); } catch (Exception ex) { AppLog.Error($"Home.{name}", ex); } }
+        var row = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 8, Margin = new Thickness(0, 6, 0, 0)
+        };
+        row.Add(Theme.HeroButton("פרטים", "info", true, () => Run(() => ShowDetails(l), "Details")), 0, 0);
+        row.Add(Theme.HeroButton("הערות", "edit_note", false, () => Run(() => EditNotes(l), "Notes")), 1, 0);
+        row.Add(Theme.HeroButton("הודעה", "chat", false, () => Run(() =>
+            StudentMenu.OpenWhatsApp($"היי אופק, לגבי השיעור ב{DayTag(date).Replace(" · ", " ")} בשעה {l.StartTimeString}: "), "WhatsApp")), 2, 0);
 
         var stack = new VerticalStackLayout
         {
-            Spacing = 8,
+            Spacing = 6,
             Children =
             {
                 head,
-                new Label { Text = $"{LessonName(l)} · {TimeRange(l)}", FontSize = 17, TextColor = Theme.Text },
+                new Label { Text = LessonName(l), FontSize = 22, TextColor = Colors.White },
                 meta,
-                details,
                 row
             }
         };
         if (l.IsOnline && !string.IsNullOrEmpty(l.OnlineLink) && date == IsraelTime.Today)
+            stack.Children.Add(Theme.HeroButton("הצטרפות לשיעור", "videocam", true, () => Run(() => Launcher.OpenAsync(new Uri(l.OnlineLink!)), "Join")));
+        return Theme.HeroCard(stack);
+    }
+
+    /// <summary>כרטיס קטן: כמה שיעורים בשבועיים הקרובים (לחיצה פותחת את היומן).</summary>
+    private View CountCard(int count)
+    {
+        var card = Theme.Card(new VerticalStackLayout
         {
-            var join = SmallButton("הצטרפות לשיעור",Theme.SuccessSoft, Theme.Success, () => Launcher.OpenAsync(new Uri(l.OnlineLink!)));
-            stack.Children.Insert(3, join);
-        }
-        return Theme.Card(stack, new Thickness(16, 14));
+            Spacing = 4,
+            Children =
+            {
+                Theme.Meta("calendar_month", "בשבועיים הקרובים", Theme.Slate),
+                new Label { Text = count == 1 ? "שיעור אחד" : $"{count} שיעורים", FontSize = 20, TextColor = Theme.Text },
+                new Label { Text = "ליומן", FontSize = Theme.FontSmall, TextColor = Theme.Primary }
+            }
+        }, new Thickness(14, 12));
+        card.OnTap(() => Tabs?.ShowCalendar());
+        return card;
     }
 
     private View NoLessonCard()
@@ -228,12 +272,15 @@ public class StudentHomePage : ContentPage
             Spacing = 6,
             Children =
             {
-                Theme.Meta("assignment", $"שיעורי בית · {NoteWhen(n)}", Theme.Slate),
-                new Label { Text = n.Homework, FontSize = Theme.FontBody, TextColor = Theme.Text, LineBreakMode = LineBreakMode.WordWrap }
+                Theme.Meta("assignment", "שיעורי בית", Theme.Slate),
+                new Label { Text = n.Homework, FontSize = Theme.FontSmall, TextColor = Theme.Text, MaxLines = 3, LineBreakMode = LineBreakMode.TailTruncation },
+                new Label { Text = n.Subject ?? "", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }
             }
         };
-        // כרטיס רגיל, כמו שאר הכרטיסים (לא צהוב)
-        return Theme.Card(stack, new Thickness(16, 12));
+        // כרטיס קטן בחצי רוחב; לחיצה פותחת את הסיכומים (שם רואים הכול)
+        var card = Theme.Card(stack, new Thickness(14, 12));
+        card.OnTap(() => Tabs?.ShowNotes());
+        return card;
     }
 
     private View SummaryCard(LessonNote n)

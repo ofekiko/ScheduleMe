@@ -12,7 +12,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     protected AppTabs()
     {
         FlowDirection = FlowDirection.RightToLeft;
-        BarBackgroundColor = Theme.Surface;
+        BarBackgroundColor = Colors.White;
         SelectedTabColor = Theme.Primary;
         UnselectedTabColor = Theme.Slate;
         On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetToolbarPlacement(ToolbarPlacement.Bottom);
@@ -81,13 +81,67 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
                 vp.LayoutDirection = Android.Views.LayoutDirection.Rtl;
                 pager ??= vp;
             }
-            else if (v is Google.Android.Material.BottomNavigation.BottomNavigationView)
+            else if (v is Google.Android.Material.BottomNavigation.BottomNavigationView bar)
             {
                 v.LayoutDirection = Android.Views.LayoutDirection.Rtl;
+                FloatingBar(bar);
             }
             if (v is Android.Views.ViewGroup g)
                 for (int i = 0; i < g.ChildCount; i++)
                     if (g.GetChildAt(i) is { } child) Walk(child);
+        }
+    }
+
+    /// <summary>
+    /// סרגל הטאבים "צף": מלבן לבן מעוגל עם צל, מרווח מהקצוות, הטאב הנבחר על רקע אינדיגו בהיר,
+    /// והטקסט בפונט של האפליקציה. מאחורי הסרגל - אותה הדרגה כמו בתחתית המסכים.
+    /// </summary>
+    private static void FloatingBar(Google.Android.Material.BottomNavigation.BottomNavigationView bar)
+    {
+        float d = bar.Context?.Resources?.DisplayMetrics?.Density ?? 3f;
+        int Px(double dp) => (int)Math.Round(dp * d);
+
+        var bg = new Android.Graphics.Drawables.GradientDrawable();
+        bg.SetColor(Android.Graphics.Color.Argb(240, 255, 255, 255));
+        bg.SetCornerRadius(Px(18));
+        bg.SetStroke(Px(1), Android.Graphics.Color.Argb(255, 255, 255, 255));
+        bar.Background = bg;
+        bar.Elevation = Px(8);
+        if (OperatingSystem.IsAndroidVersionAtLeast(28))
+        {
+            bar.SetOutlineSpotShadowColor(Android.Graphics.Color.Argb(110, 49, 46, 129));
+            bar.SetOutlineAmbientShadowColor(Android.Graphics.Color.Argb(60, 49, 46, 129));
+        }
+
+        if (bar.LayoutParameters is Android.Views.ViewGroup.MarginLayoutParams lp && lp.LeftMargin != Px(12))
+        {
+            lp.SetMargins(Px(12), Px(4), Px(12), Px(10));
+            bar.LayoutParameters = lp;
+        }
+
+        bar.ItemActiveIndicatorEnabled = true;
+        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor("#E0E7FF"));
+        bar.ItemActiveIndicatorWidth = Px(60);
+        bar.ItemActiveIndicatorHeight = Px(32);
+        bar.ItemActiveIndicatorShapeAppearance = Google.Android.Material.Shape.ShapeAppearanceModel.InvokeBuilder()
+            .SetAllCornerSizes(Px(16)).Build();
+
+        if (bar.Parent is Android.Views.View parent)
+            parent.Background = new Android.Graphics.Drawables.GradientDrawable(
+                Android.Graphics.Drawables.GradientDrawable.Orientation.RightLeft!,
+                new int[] { Android.Graphics.Color.ParseColor("#F3EEFF"), Android.Graphics.Color.ParseColor("#FAE8FF") });
+
+        // טקסט הטאבים ב-Rubik (אנדרואיד לא לוקח את הפונט של MAUI לבד)
+        var fonts = Microsoft.Maui.Controls.Application.Current?.Handler?.MauiContext?.Services.GetService<IFontManager>();
+        var typeface = fonts?.GetTypeface(Microsoft.Maui.Font.OfSize("Rubik", 12));
+        if (typeface != null) SetFont(bar);
+
+        void SetFont(Android.Views.View v)
+        {
+            if (v is Android.Widget.TextView tv) tv.Typeface = typeface;
+            else if (v is Android.Views.ViewGroup g)
+                for (int i = 0; i < g.ChildCount; i++)
+                    if (g.GetChildAt(i) is { } child) SetFont(child);
         }
     }
 #endif

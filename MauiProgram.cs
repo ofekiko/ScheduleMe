@@ -30,6 +30,8 @@ public static class MauiProgram
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
+                fonts.AddFont("Rubik-Regular.ttf", "Rubik");
+                fonts.AddFont("Rubik-Medium.ttf", "RubikMedium");
                 // אייקונים (Google Material Icons, Apache 2.0) - משתמשים בשם האייקון כטקסט, למשל "calendar_today"
                 fonts.AddFont("MaterialIconsOutlined-Regular.otf", "MaterialIcons");
             });

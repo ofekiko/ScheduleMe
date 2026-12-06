@@ -16,8 +16,8 @@ public record PopupAction(string Text, Color? Background = null, Color? TextColo
 /// </summary>
 public partial class PopupHost : ContentView
 {
-    private static readonly Color RowText = Color.FromArgb("#2563EB");
-    private static readonly Color RowIcon = Color.FromArgb("#6B7280");
+    private static readonly Color RowText = Color.FromArgb("#4F46E5");
+    private static readonly Color RowIcon = Color.FromArgb("#64748B");
     private static readonly Color DestructiveText = Color.FromArgb("#DC2626");
     private static readonly Color DestructiveBackground = Color.FromArgb("#FEE2E2");
 
@@ -242,21 +242,21 @@ public partial class PopupHost : ContentView
     {
         var chip = new Border
         {
-            Stroke = Color.FromArgb("#BFDBFE"),
+            Stroke = Color.FromArgb("#C7D2FE"),
             StrokeThickness = 1,
-            BackgroundColor = Color.FromArgb("#EFF6FF"),
+            BackgroundColor = Color.FromArgb("#EEF2FF"),
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
             Padding = new Thickness(6, 13),
             Content = new Label
             {
-                Text = text, FontSize = 16, TextColor = Color.FromArgb("#1D4ED8"),
+                Text = text, FontSize = 16, TextColor = Color.FromArgb("#4338CA"),
                 HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.TailTruncation
             }
         };
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (s, e) =>
         {
-            chip.BackgroundColor = Color.FromArgb("#DBEAFE");
+            chip.BackgroundColor = Color.FromArgb("#E0E7FF");
             await Task.Delay(60);
             onTap();
         };
@@ -277,7 +277,7 @@ public partial class PopupHost : ContentView
         Color iconColor, textColor, bg;
         if (destructive) { iconColor = DestructiveText; textColor = Color.FromArgb("#B91C1C"); bg = Color.FromArgb("#FEF2F2"); }
         else if (action.Background != null) { iconColor = textColor = action.Background; bg = action.Background.WithAlpha(0.10f); }
-        else { iconColor = Color.FromArgb("#2563EB"); textColor = Color.FromArgb("#1E3A8A"); bg = Color.FromArgb("#EFF6FF"); }
+        else { iconColor = Color.FromArgb("#4F46E5"); textColor = Color.FromArgb("#312E81"); bg = Color.FromArgb("#EEF2FF"); }
 
         // הכפתור הצבעוני: רק הטקסט, במרכז
         var button = new Border
@@ -377,7 +377,7 @@ public partial class PopupHost : ContentView
         {
             Text = message,
             FontSize = 15,
-            TextColor = Color.FromArgb("#4B5563"),
+            TextColor = Color.FromArgb("#475569"),
             LineBreakMode = LineBreakMode.WordWrap,
             Margin = new Thickness(4, 0, 4, 10)
         });
@@ -404,8 +404,8 @@ public partial class PopupHost : ContentView
         {
             Text = note ?? "",
             Placeholder = "למשל: נתמקד במשוואות",
-            PlaceholderColor = Color.FromArgb("#9CA3AF"),
-            TextColor = Color.FromArgb("#111827"),
+            PlaceholderColor = Color.FromArgb("#94A3B8"),
+            TextColor = Color.FromArgb("#1E293B"),
             FontSize = 16,
             MaxLength = 2000,
             AutoSize = EditorAutoSizeOption.TextChanges,
@@ -414,12 +414,12 @@ public partial class PopupHost : ContentView
         };
         var editorFrame = new Border
         {
-            Stroke = Color.FromArgb("#D1D5DB"), StrokeThickness = 1, BackgroundColor = Colors.White,
+            Stroke = Color.FromArgb("#CBD5E1"), StrokeThickness = 1, BackgroundColor = Colors.White,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
             Padding = new Thickness(10, 2), Content = editor
         };
         editor.Focused += (s, e) => editorFrame.Stroke = Theme.Primary;
-        editor.Unfocused += (s, e) => editorFrame.Stroke = Color.FromArgb("#D1D5DB");
+        editor.Unfocused += (s, e) => editorFrame.Stroke = Color.FromArgb("#CBD5E1");
 
         var list = new VerticalStackLayout { Spacing = 8 };
         var error = new Label { FontSize = 14, TextColor = DestructiveText, HorizontalTextAlignment = TextAlignment.Center, IsVisible = false };

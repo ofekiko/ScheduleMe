@@ -33,7 +33,7 @@ public class TeacherHomePage : ContentPage
         var refresh = new RefreshView { Content = new ScrollView { Content = body }, RefreshColor = Theme.Primary };
         refresh.Refreshing += async (s, e) => { await Load(); refresh.IsRefreshing = false; };
 
-        var bar = new Grid { Padding = new Thickness(8, 4), BackgroundColor = Theme.Surface, HeightRequest = 52 };
+        var bar = new Grid { Padding = new Thickness(8, 4), BackgroundColor = Colors.Transparent, HeightRequest = 52 };
         bar.Add(new Label { Text = "ScheduleMe", FontSize = 18, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center });
 
         var layout = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star) } };
@@ -191,41 +191,39 @@ public class TeacherHomePage : ContentPage
         return start.Date == now.Date.AddDays(1) ? "מחר" : start.ToString("dddd", Hebrew);
     }
 
+    /// <summary>הכרטיס הבולט: הדרגה אינדיגו-סגול, השיעור הבא, וכפתורים (פרטים · ניווט/הצטרפות · הודעה).</summary>
     private View NextLessonCard(ScheduleEntry l)
     {
+        var faded = Color.FromRgba(255, 255, 255, 0.85);
         var head = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) } };
-        head.Add(Theme.Meta("schedule", "השיעור הבא", Theme.Slate), 0, 0);
-        head.Add(new Border
-        {
-            BackgroundColor = Theme.PrimarySoft, StrokeThickness = 0, Padding = new Thickness(10, 3),
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-            Content = new Label { Text = When(l), FontSize = Theme.FontCaption, TextColor = Theme.PrimaryDark }
-        }, 1, 0);
+        head.Add(new Label { Text = "השיעור הבא", FontSize = Theme.FontSmall, TextColor = faded, VerticalOptions = LayoutOptions.Center }, 0, 0);
+        head.Add(Theme.HeroTag(When(l)), 1, 0);
 
         var info = new List<string> { LessonDetailsView.TimeRange(l), l.IsOnline ? "אונליין" : "פרונטלי" };
         if (l.IsRecurring) info.Add("שיעור קבוע");
 
+        async void Run(Func<Task> action, string name) { try { await action(); } catch (Exception ex) { AppLog.Error($"TeacherHome.{name}", ex); } }
         var buttons = new Grid { ColumnSpacing = 8 };
         void AddButton(View b) { buttons.ColumnDefinitions.Add(new(GridLength.Star)); buttons.Add(b, buttons.ColumnDefinitions.Count - 1, 0); }
+        AddButton(Theme.HeroButton("פרטים", "info", true, () => Run(() => Open(l), "Details")));
         if (l.IsOnline && !string.IsNullOrEmpty(l.OnlineLink) && Start(l).Date == IsraelTime.Today)
-            AddButton(SmallButton("הצטרפות", Theme.SuccessSoft, Theme.Success, () => Launcher.OpenAsync(new Uri(l.OnlineLink!))));
+            AddButton(Theme.HeroButton("הצטרפות", "videocam", false, () => Run(() => Launcher.OpenAsync(new Uri(l.OnlineLink!)), "Join")));
         else if (!l.IsOnline && !string.IsNullOrWhiteSpace(l.StudentAddress))
-            AddButton(SmallButton("ניווט", Theme.ButtonBg, Theme.ButtonText, () => Launcher.OpenAsync($"https://waze.com/ul?q={Uri.EscapeDataString(l.StudentAddress!)}&navigate=yes")));
+            AddButton(Theme.HeroButton("ניווט", "navigation", false, () => Run(() => Launcher.OpenAsync($"https://waze.com/ul?q={Uri.EscapeDataString(l.StudentAddress!)}&navigate=yes"), "Waze")));
         if (PaymentsPage.WhatsAppNumber(l.StudentPhone) is { } number)
-            AddButton(SmallButton("הודעה", Color.FromArgb("#E7F8EE"), Color.FromArgb("#1F9D55"), () => Launcher.OpenAsync($"https://wa.me/{number}")));
-        AddButton(SmallButton("פרטים", Theme.Primary, Theme.OnPrimary, () => Open(l)));
+            AddButton(Theme.HeroButton("הודעה", "chat", false, () => Run(() => Launcher.OpenAsync($"https://wa.me/{number}"), "WhatsApp")));
 
-        return Theme.Card(new VerticalStackLayout
+        return Theme.HeroCard(new VerticalStackLayout
         {
             Spacing = 6,
             Children =
             {
                 head,
-                new Label { Text = Name(l), FontSize = 18, TextColor = Theme.Text, Margin = new Thickness(0, 4, 0, 0) },
-                Small(string.Join(" · ", info)),
+                new Label { Text = Name(l), FontSize = 22, TextColor = Colors.White, Margin = new Thickness(0, 2, 0, 0) },
+                new Label { Text = string.Join(" · ", info), FontSize = Theme.FontSmall, TextColor = faded },
                 new ContentView { Content = buttons, Margin = new Thickness(0, 6, 0, 0) }
             }
-        }, new Thickness(16, 14));
+        });
     }
 
     private View TodayCard(List<ScheduleEntry> lessons)
