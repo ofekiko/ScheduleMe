@@ -190,6 +190,19 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     /// <summary>
     /// יומן המורה: ציר שעות מלא (כל משבצת פנויה, וכל שיעור / חסימה ככרטיס בגובה של משך הזמן).
     /// </summary>
+    /// <summary>
+    /// המשבצת הפנויה הבאה ביומן של המורה: כל חצי שעה עגולה (16:00, 16:30...).
+    /// שיעור שמתחיל באמצע (למשל 16:15) עדיין מופיע במקומו, ואחרי שיעור מופיעה השעה הראשונה שבאמת פנויה.
+    /// </summary>
+    private static TimeSpan NextFreeSlot(TimeSpan current, List<ScheduleEntry> lessons)
+    {
+        const int Step = 30;
+        var next = TimeSpan.FromMinutes((Math.Floor(current.TotalMinutes / Step) + 1) * Step);
+        foreach (var l in lessons)
+            if (TimeSpan.TryParse(l.StartTimeString, out var s) && s > current && s < next) next = s;
+        return next;
+    }
+
     private void GenerateTimeSlots()
     {
         TimeSlotsLayout.Children.Clear();
@@ -308,7 +321,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                     if (_moving != null) OnMoveTargetTapped(capturedTimeStr);
                     else OnFreeSlotTapped(capturedTimeStr);
                 });
-                startTime = startTime.Add(TimeSpan.FromMinutes(ScheduleRules.Current.SlotMinutes));
+                startTime = NextFreeSlot(startTime, todaysLessons);
             }
 
             slotGrid.Add(slot, 1, 0);
