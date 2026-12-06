@@ -9,7 +9,7 @@ namespace OfekTutor;
 /// שתי תצוגות: "חודש" (כל השיעורים בחודש + סיכום) ו"חובות" (מי חייב כמה, מתחילת המעקב).
 /// הרשימה מגיעה מהשרת (adminPayments); הסימונים נשמרים ישירות ב-/Payments/{key}.
 /// </summary>
-public class PaymentsPage : ContentPage
+public partial class PaymentsPage : ContentPage
 {
     private static readonly CultureInfo Hebrew = new("he-IL");
     private static readonly Color Purple = Color.FromArgb("#2563EB");
@@ -152,7 +152,9 @@ public class PaymentsPage : ContentPage
                 to = _month.AddMonths(1).AddDays(-1);
             }
 
-            var result = await CloudFunctions.AdminPayments(from, to);
+            var paymentsTask = CloudFunctions.AdminPayments(from, to);
+            if (_debtsMode) await LoadPhones(); // לתזכורות בווטסאפ
+            var result = await paymentsTask;
             _rows = result.Rows;
             _archive = result.Archive ?? new();
             _settings = result.Settings;
@@ -499,6 +501,8 @@ public class PaymentsPage : ContentPage
             {
                 Rows = g.ToList(),
                 Name = g.First().PayerName,
+                Email = g.Key,
+                Uid = g.First().StudentUid,
                 Unpaid = g.Where(r => !r.Paid).ToList(),
                 NoReceipt = g.Where(r => r.Paid && !r.Receipt).ToList()
             })
@@ -525,36 +529,49 @@ public class PaymentsPage : ContentPage
             var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
             header.Add(new Label { Text = payer.Name, FontAttributes = FontAttributes.Bold, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }, 0, 0);
             header.Add(new Label { Text = owes > 0 ? Money(owes) : "שולם", FontAttributes = FontAttributes.Bold, FontSize = 18, TextColor = owes > 0 ? Theme.Warning : Theme.Success }, 1, 0);
-            var lines = new VerticalStackLayout { Spacing = 6, Children = { header } };
+            // החלק העליון (שם, סכום, תגיות) פותח את הפעולות; כפתור הווטסאפ מתחתיו - נפרד, כדי שלחיצה לא תפעיל את שניהם
+            var top = new VerticalStackLayout { Spacing = 6, BackgroundColor = Colors.Transparent, Children = { header } };
             var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
             if (payer.Unpaid.Count > 0) chips.Children.Add(Chip("schedule", $"{payer.Unpaid.Count} שיעורים לא שולמו", Theme.WarningSoft, Theme.Warning));
             if (payer.NoReceipt.Count > 0) chips.Children.Add(Chip("receipt_long", $"{payer.NoReceipt.Count} בלי קבלה ({Money(payer.NoReceipt.Sum(r => r.Price))})", Theme.PrimarySoft, Theme.PrimaryText));
-            lines.Children.Add(chips);
+            top.Children.Add(chips);
+            var lines = new VerticalStackLayout { Spacing = 6, Children = { top } };
+            if (payer.Unpaid.Count > 0) lines.Children.Add(WhatsAppButton(payer.Name, payer.Email, payer.Uid, payer.Unpaid));
 
             var card = Theme.Card(lines, new Thickness(14, 12));
             var tap = new TapGestureRecognizer();
             var unpaid = payer.Unpaid;
             var noReceipt = payer.NoReceipt;
             string name = payer.Name;
-            tap.Tapped += async (s, e) => await PayerActions(name, unpaid, noReceipt);
-            card.GestureRecognizers.Add(tap);
+            string email = payer.Email;
+            string? uid = payer.Uid;
+            tap.Tapped += async (s, e) => await PayerActions(name, email, uid, unpaid, noReceipt);
+            top.GestureRecognizers.Add(tap);
             _list.Children.Add(card);
         }
     }
 
-    private async Task PayerActions(string name, List<PaymentRow> unpaid, List<PaymentRow> noReceipt)
+    private async Task PayerActions(string name, string email, string? uid, List<PaymentRow> unpaid, List<PaymentRow> noReceipt)
     {
+        const string remind = "💬 תזכורת בווטסאפ";
         string payAll = $"✅ {name} שילם/ה את כל החוב ({Money(unpaid.Sum(r => r.Price))})";
         string receiptAll = $"🧾 הוצאתי קבלה על כל מה ששולם ({noReceipt.Count})";
         const string show = "📋 הצג את השיעורים";
 
         var actions = new List<string>();
         if (unpaid.Count > 0) actions.Add(payAll);
+        if (unpaid.Count > 0) actions.Add(remind);
         if (noReceipt.Count > 0) actions.Add(receiptAll);
         actions.Add(show);
 
         string? choice = await _popups.ShowActionSheet(name, "סגור", null, actions.ToArray());
         if (choice == null) return;
+
+        if (choice == remind)
+        {
+            await SendDebtReminder(name, email, uid, unpaid);
+            return;
+        }
 
         if (choice == show)
         {
