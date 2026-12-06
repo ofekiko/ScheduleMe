@@ -15,15 +15,18 @@ public static class StudentMenu
     /// <summary>הסרגל העליון: ☰ (עם נקודה אדומה כשיש הודעה חדשה) והכותרת.</summary>
     public static View TopBar(ContentPage page, string title, PopupHost popups)
     {
-        var bar = new Grid
+        // סרגל צף: ☰ מימין, הכותרת באמצע, ואות השם משמאל (פותח את הפרופיל)
+        var avatarHost = new ContentView { HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
+        void SyncAvatar() => avatarHost.Content = Theme.Avatar(MessagesState.StudentName);
+        SyncAvatar();
+        MessagesState.Changed += SyncAvatar;
+        page.Appearing += (s, e) => SyncAvatar();
+        avatarHost.OnTap(async () =>
         {
-            ColumnDefinitions = { new ColumnDefinition(new GridLength(44)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(44)) },
-            Padding = new Thickness(8, 4),
-            BackgroundColor = Colors.Transparent // הדרגת הרקע של המסך ממשיכה מתחת לסרגל
-        };
-        bar.Add(Burger(page, popups), 0, 0);
-        bar.Add(new Label { Text = title, FontSize = 18, FontAttributes = FontAttributes.None, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
-        return bar;
+            try { await page.Navigation.PushAsync(new StudentProfilePage(FirebaseService.CurrentEmail ?? "")); }
+            catch (Exception ex) { AppLog.Error("StudentMenu.Avatar", ex); }
+        });
+        return Theme.FloatingBar(Burger(page, popups), title, avatarHost);
     }
 
     /// <summary>כפתור ☰ לבד (ביומן הוא יושב בשורה של החודש).</summary>
@@ -33,13 +36,14 @@ public static class StudentMenu
         {
             WidthRequest = 10, HeightRequest = 10, StrokeThickness = 0, BackgroundColor = Theme.Danger,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
-            HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Start, Margin = new Thickness(0, 6, 6, 0),
+            HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Start, Margin = new Thickness(0, -3, -3, 0),
             IsVisible = MessagesState.Unread > 0
         };
+        // ☰ על אריח אינדיגו בהיר, הנקודה האדומה בפינה
         var burger = new Grid
         {
-            WidthRequest = 44, HeightRequest = 44,
-            Children = { Theme.Icon("menu", Theme.Text, 26), dot }
+            WidthRequest = 36, HeightRequest = 36, VerticalOptions = LayoutOptions.Center,
+            Children = { Theme.BarTile("menu"), dot }
         };
         burger.OnTap(() => Open(page, popups));
         void Sync() => dot.IsVisible = MessagesState.Unread > 0;

@@ -34,7 +34,7 @@ export function screen(title, content, { back = null, tab = null, header = null,
     const bar = h("header", { class: "topbar" },
         back ? h("button", { class: "back", "aria-label": "חזרה", onclick: back }, icon("arrow_forward")) : (state.user ? menuButton() : h("span")),
         typeof title === "string" ? h("h1", {}, title) : title,
-        end || h("span"));
+        end || (state.user && !back ? avatarButton() : h("span")));
     const top = header ? h("div", { class: "top-stack" }, bar, header) : bar;
     const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
         TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => go(t.route) }, icon(t.icon), t.title))));
@@ -42,6 +42,12 @@ export function screen(title, content, { back = null, tab = null, header = null,
     const name = typeof title === "string" ? title : tab === "calendar" ? "יומן" : "";
     document.title = name && name !== "ScheduleMe" ? `${name} · ScheduleMe` : "ScheduleMe";
     window.scrollTo(0, 0);
+}
+
+/** האות הראשונה של השם בריבוע בהדרגה (בצד השמאלי של הסרגל העליון) - פותח את הפרופיל. */
+function avatarButton() {
+    const name = String((state.profile && state.profile.FullName) || "").trim();
+    return h("button", { class: "top-avatar", "aria-label": "פרופיל", onclick: () => go("details") }, name ? name[0] : icon("person"));
 }
 
 async function route() {

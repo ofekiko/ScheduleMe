@@ -32,7 +32,7 @@ public class LessonNotesPage : ContentPage
     private async Task Load()
     {
         _list.Children.Clear();
-        _list.Children.Add(new ActivityIndicator { IsRunning = true, Color = Theme.Primary, Margin = new Thickness(0, 80, 0, 0) });
+        _list.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 80, 0, 0) });
 
         List<LessonNote> notes;
         try

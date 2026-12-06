@@ -134,7 +134,7 @@ public class MessagesPage : ContentPage
     private async Task Load()
     {
         if (_list.Children.Count == 0)
-            _list.Children.Add(new ActivityIndicator { IsRunning = true, Color = Theme.Primary, Margin = new Thickness(0, 80, 0, 0) });
+            _list.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 80, 0, 0) });
         List<MessageItem> items;
         try { items = await MessagesState.LoadAll(); }
         catch (Exception ex)

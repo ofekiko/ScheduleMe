@@ -127,7 +127,7 @@ public partial class PaymentsPage : ContentPage
         UpdateHeader();
         _summary.Children.Clear();
         _list.Children.Clear();
-        _list.Children.Add(new ActivityIndicator { IsRunning = true, Color = Purple, Margin = new Thickness(0, 40, 0, 0) });
+        _list.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 40, 0, 0) });
 
         try
         {

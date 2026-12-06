@@ -33,13 +33,14 @@ public class TeacherHomePage : ContentPage
         var refresh = new RefreshView { Content = new ScrollView { Content = body }, RefreshColor = Theme.Primary };
         refresh.Refreshing += async (s, e) => { await Load(); refresh.IsRefreshing = false; };
 
-        var bar = new Grid { Padding = new Thickness(8, 4), BackgroundColor = Colors.Transparent, HeightRequest = 52 };
-        bar.Add(new Label { Text = "ScheduleMe", FontSize = 18, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center });
+        // סרגל צף כמו אצל התלמיד: יומן מימין (פותח את טאב היומן), ScheduleMe באמצע, "א" משמאל
+        var calendar = Theme.BarTile("calendar_month");
+        calendar.OnTap(() => Tabs?.ShowCalendar());
+        var bar = Theme.FloatingBar(calendar, "ScheduleMe", Theme.Avatar("אופק"));
 
-        var layout = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star) } };
+        var layout = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Star) } };
         layout.Add(bar, 0, 0);
-        layout.Add(new BoxView { HeightRequest = 1, Color = Theme.Line }, 0, 1);
-        layout.Add(refresh, 0, 2);
+        layout.Add(refresh, 0, 1);
         Content = new Grid { Children = { layout, _popups } };
     }
 
@@ -67,7 +68,7 @@ public class TeacherHomePage : ContentPage
     private async Task Load()
     {
         if (_cards.Children.Count == 0)
-            _cards.Children.Add(new ActivityIndicator { IsRunning = true, Color = Theme.Primary, Margin = new Thickness(0, 60, 0, 0) });
+            _cards.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 60, 0, 0) });
 
         DateTime today = IsraelTime.Today;
         DateTime weekStart = today.AddDays(-(int)today.DayOfWeek);

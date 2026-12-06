@@ -142,6 +142,57 @@ public static class Theme
         return b.OnTap(onTap);
     }
 
+    /// <summary>סרגל עליון צף: מלבן לבן מעוגל עם צל, כמו סרגל הטאבים. start / end - אריחים קטנים (☰, אות השם).</summary>
+    public static Border FloatingBar(View? start, string title, View? end)
+    {
+        var grid = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(new GridLength(44)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(44)) },
+            HeightRequest = 40
+        };
+        if (start != null) grid.Add(start, 0, 0);
+        grid.Add(new Label { Text = title, FontSize = 17, TextColor = PrimaryText, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        if (end != null) grid.Add(end, 2, 0);
+        return new Border
+        {
+            BackgroundColor = Color.FromRgba(255, 255, 255, 0.8),
+            Stroke = GlassStroke,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 18 },
+            Shadow = new Shadow { Brush = new SolidColorBrush(PrimaryText), Opacity = 0.12f, Radius = 24, Offset = new Point(0, 8) },
+            Padding = new Thickness(8, 6),
+            Margin = new Thickness(12, 10, 12, 0),
+            Content = grid
+        };
+    }
+
+    /// <summary>אריח 36x36 בסרגל העליון: אייקון אינדיגו על רקע אינדיגו בהיר.</summary>
+    public static Border BarTile(string icon) => new()
+    {
+        WidthRequest = 36, HeightRequest = 36,
+        BackgroundColor = TabSelected, StrokeThickness = 0,
+        StrokeShape = new RoundRectangle { CornerRadius = 11 },
+        HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center,
+        Content = Icon(icon, Primary, 22)
+    };
+
+    /// <summary>האות הראשונה של השם בריבוע בהדרגה (צד שמאל של הסרגל העליון).</summary>
+    public static Border Avatar(string? name)
+    {
+        string n = (name ?? "").Trim();
+        View content = n.Length > 0
+            ? new Label { Text = n[..1], FontSize = 16, TextColor = Colors.White, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
+            : Icon("person", Colors.White, 20);
+        return new Border
+        {
+            WidthRequest = 36, HeightRequest = 36,
+            Background = HeroBrush, StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 11 },
+            HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center,
+            Content = content
+        };
+    }
+
     /// <summary>תגית קטנה על הכרטיס הבולט ("בעוד יומיים").</summary>
     public static Border HeroTag(string text) => new()
     {

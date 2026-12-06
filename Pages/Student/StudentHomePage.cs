@@ -68,7 +68,7 @@ public class StudentHomePage : ContentPage
     private async Task Load()
     {
         if (_cards.Children.Count == 0)
-            _cards.Children.Add(new ActivityIndicator { IsRunning = true, Color = Theme.Primary, Margin = new Thickness(0, 60, 0, 0) });
+            _cards.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 60, 0, 0) });
 
         DateTime today = IsraelTime.Today;
         var profileTask = LoadProfile();

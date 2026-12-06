@@ -351,7 +351,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
         if (!_loadedWeeks.Contains(WeekStart(_currentSelectedDate)))
         {
-            TimeSlotsLayout.Children.Add(new ActivityIndicator { IsRunning = true, Color = Theme.Primary, Margin = new Thickness(0, 80, 0, 0) });
+            TimeSlotsLayout.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 80, 0, 0) });
             return;
         }
 
