@@ -75,7 +75,7 @@ exports.dailyErrorDigest = regional.pubsub.schedule("every day 08:00").timeZone(
     const since = Date.now() - 24 * 60 * 60 * 1000;
     const recent = Object.values((await db.ref("ClientErrors").orderByChild("At").startAt(since).once("value")).val() || {});
     if (recent.length) {
-        await notify.queueEmail({ subject: `⚠️ ${recent.length} שגיאות באפליקציה ביממה האחרונה`, body: errorDigest(recent) });
+        await notify.queueEmail({ subject: `${recent.length} שגיאות באפליקציה ביממה האחרונה`, body: errorDigest(recent) });
     }
 
     const old = (await db.ref("ClientErrors").orderByChild("At").endAt(Date.now() - ERRORS_KEEP_DAYS * 86400000).once("value")).val() || {};

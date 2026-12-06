@@ -612,7 +612,7 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
         // מייל התראה למורה (נשלח ע"י sendQueuedEmail)
         await notify.queueEmail({
             subject: `שיעור חדש נקבע: ${studentName}`,
-            body: `התלמיד/ה ${studentName} קבע/ה שיעור${req.online ? " אונליין 💻" : ""} ב${req.subject} לתאריך ${req.date} ב-${req.start} למשך ${req.duration} דקות.\nהערות: ${req.notes || "אין"}`
+            body: `התלמיד/ה ${studentName} קבע/ה שיעור${req.online ? " אונליין" : ""} ב${req.subject} לתאריך ${req.date} ב-${req.start} למשך ${req.duration} דקות.\nהערות: ${req.notes || "אין"}`
         });
 
         return { ok: true, id: lessonRef.key };
@@ -714,7 +714,7 @@ exports.cancelLesson = regional.https.onCall(async (data, context) => {
         // מודיעים לתלמיד רק על שיעור שעוד לא התחיל (אין טעם להודיע על ביטול של שיעור שעבר)
         if (minutesUntilLesson(date, item.start, now) > 0) {
             await notify.notifyStudent(item.email, {
-                pushTitle: "השיעור בוטל ❌",
+                pushTitle: "השיעור בוטל",
                 pushBody: name => `היי ${name}, אופק ביטל את השיעור${kidName ? ` של ${kidName}` : ""} ב${subject} שנקבע ל${notify.formatDateHe(date)} בשעה ${item.start}.`,
                 emailSubject: `השיעור בוטל: ${when} בשעה ${item.start}`,
                 emailBody: name => notify.studentEmail(name, [
@@ -943,7 +943,7 @@ exports.adminCreate = regional.https.onCall(async (data, context) => {
         const recurring = req.type === "recurringLesson";
         const forWhom = learner.kidId ? `ל${learner.name}` : "לך";
         await notify.notifyStudent(student.Email, {
-            pushTitle: recurring ? `נקבע ${forWhom} שיעור קבוע 🔁` : `נקבע ${forWhom} שיעור 📚`,
+            pushTitle: recurring ? `נקבע ${forWhom} שיעור קבוע` : `נקבע ${forWhom} שיעור`,
             pushBody: name => recurring
                 ? `היי ${name}, אופק קבע ${forWhom} שיעור קבוע ב${req.subject} בכל יום ${day} בשעה ${req.start}.`
                 : `היי ${name}, אופק קבע ${forWhom} שיעור ב${req.subject} ל${notify.formatDateHe(req.date)} בשעה ${req.start}.`,
@@ -1109,7 +1109,7 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
 
     if (byTeacher) {
         await notify.notifyStudent(item.email, {
-            pushTitle: "השיעור הועבר 🔀",
+            pushTitle: "השיעור הועבר",
             pushBody: name => `היי ${name}, אופק העביר את השיעור${kidName ? ` של ${kidName}` : ""} מ${oldWhen} ל${notify.formatDateHe(req.newDate)} בשעה ${req.newStart}.`,
             emailSubject: `השיעור הועבר ל${newWhen}`,
             emailBody: name => notify.studentEmail(name, [
@@ -1202,7 +1202,7 @@ exports.setLessonOnline = regional.https.onCall(async (data, context) => {
     const what = kind === "recurring" ? notify.whose(kidName, true) : `${notify.whose(kidName)} ב${when}`;
     if (byTeacher) {
         await notify.notifyStudent(item.email, {
-            pushTitle: online ? "השיעור יהיה אונליין 💻" : "השיעור יהיה פרונטלי 🏠",
+            pushTitle: online ? "השיעור יהיה אונליין" : "השיעור יהיה פרונטלי",
             pushBody: name => `היי ${name}, ${what} ${online ? "יתקיים אונליין. הקישור נמצא באפליקציה." : "יתקיים פרונטלית, כרגיל."}`,
             emailSubject: online ? `${what} יתקיים אונליין` : `${what} יתקיים פרונטלית`,
             emailBody: name => notify.studentEmail(name, online
@@ -1213,7 +1213,7 @@ exports.setLessonOnline = regional.https.onCall(async (data, context) => {
         const student = (await admin.database().ref(`Students/${uid}`).once("value")).val();
         const name = displayName({ kidId: item.kidId, name: kidName || (student && student.FullName) }, student, email);
         await notify.queueEmail({
-            subject: `${online ? "💻 שיעור עבר לאונליין" : "🏠 שיעור חזר לפרונטלי"}: ${name}`,
+            subject: `${online ? "שיעור עבר לאונליין" : "שיעור חזר לפרונטלי"}: ${name}`,
             body: `${name} ${online ? "העביר/ה לאונליין" : "החזיר/ה לפרונטלי"} את השיעור ב-${date} בשעה ${item.start}.`
         });
     }
@@ -1391,7 +1391,7 @@ exports.saveLessonNote = regional.https.onCall(async (data, context) => {
 
     if (!existing) {
         await notify.notifyStudent(item.email, {
-            pushTitle: homework ? "סיכום ושיעורי בית 📝" : "סיכום השיעור 📝",
+            pushTitle: homework ? "סיכום ושיעורי בית" : "סיכום השיעור",
             pushBody: name => `היי ${name}, אופק כתב סיכום לשיעור${forWhom} מ${when}. אפשר לראות אותו באפליקציה.`,
             emailSubject: `סיכום השיעור${forWhom} מ${when}`,
             emailBody: name => notify.studentEmail(name, [
@@ -1407,7 +1407,7 @@ exports.saveLessonNote = regional.https.onCall(async (data, context) => {
     } else if (addedFiles.length) {
         // קבצים חדשים לסיכום קיים - הודעה קצרה (עריכת טקסט בלבד לא שולחת הודעה)
         await notify.notifyStudent(item.email, {
-            pushTitle: "קובץ חדש בסיכום 📎",
+            pushTitle: "קובץ חדש בסיכום",
             pushBody: name => `היי ${name}, אופק צירף ${addedFiles.length === 1 ? "קובץ" : `${addedFiles.length} קבצים`} לסיכום השיעור${forWhom} מ${when}.`,
             emailSubject: `קבצים חדשים בסיכום השיעור${forWhom} מ${when}`,
             emailBody: name => notify.studentEmail(name, [

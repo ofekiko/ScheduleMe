@@ -33,7 +33,8 @@ public partial class PopupHost : ContentView
         ("↩️", "undo"), ("↩", "undo"), ("🧾", "receipt_long"), ("🔔", "notifications"), ("👤", "person"),
         ("📅", "event"), ("🕰️", "history"), ("🕰", "history"), ("🔒", "lock"), ("🚪", "logout"),
         ("📋", "content_copy"), ("⚙️", "settings"), ("⚙", "settings"), ("📚", "menu_book"), ("🗑️", "delete"),
-        ("🗑", "delete"), ("📄", "description"), ("🗂️", "folder"), ("📊", "bar_chart")
+        ("🗑", "delete"), ("📄", "description"), ("🗂️", "folder"), ("📊", "bar_chart"),
+        ("✏️", "edit"), ("✏", "edit"), ("💲", "sell"), ("⏳", "schedule")
     };
 
     /// <summary>מפריד אימוג'י מתחילת הטקסט: (אייקון, טקסט בלי האימוג'י).</summary>
@@ -422,7 +423,7 @@ public partial class PopupHost : ContentView
 
         var list = new VerticalStackLayout { Spacing = 8 };
         var error = new Label { FontSize = 14, TextColor = DestructiveText, HorizontalTextAlignment = TextAlignment.Center, IsVisible = false };
-        var attach = new Button { Text = "📎 צירוף קובץ", Style = (Style)Resources["SecondaryButton"] };
+        var attach = new Button { Text = "צירוף קובץ", ImageSource = Theme.IconSource("attach_file", Theme.ButtonText, 20), ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Left, 8), Style = (Style)Resources["SecondaryButton"] };
         var ok = new Button { Text = accept, Style = (Style)Resources["PrimaryButton"], Margin = new Thickness(0, 6, 0, 0) };
 
         void Render()
@@ -435,7 +436,7 @@ public partial class PopupHost : ContentView
             list.IsVisible = list.Children.Count > 0;
             int count = kept.Count + added.Count;
             attach.IsEnabled = count < maxFiles;
-            attach.Text = count < maxFiles ? "📎 צירוף קובץ" : $"אפשר לצרף עד {maxFiles} קבצים";
+            attach.Text = count < maxFiles ? "צירוף קובץ" : $"אפשר לצרף עד {maxFiles} קבצים";
         }
 
         attach.Clicked += async (s, e) =>

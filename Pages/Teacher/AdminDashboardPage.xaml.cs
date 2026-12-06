@@ -915,7 +915,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             await CloudFunctions.SetLessonOnline(lesson, online, string.IsNullOrWhiteSpace(link) ? null : link.Trim());
             await LoadLessonsFromCloud();
         }
-        await Popups.ShowAlert("עודכן", $"השיעור עכשיו {(online ? "אונליין 💻" : "פרונטלי 🏠")}. התלמיד קיבל הודעה.", "סגור");
+        await Popups.ShowAlert("עודכן", $"השיעור עכשיו {(online ? "אונליין" : "פרונטלי")}. התלמיד קיבל הודעה.", "סגור");
     }
 
     // ==========================================
@@ -1003,7 +1003,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
 
         string paid = record.Paid ? "↩️ סמן כלא שולם" : "✅ סמן כשולם";
         string receipt = record.Receipt ? "❌ סמן שלא הוצאה קבלה" : "🧾 סמן שהוצאתי קבלה";
-        string status = $"{(record.Paid ? "✅ שולם" : "⏳ לא שולם")} · {(record.Receipt ? "🧾 הוצאה קבלה" : "בלי קבלה")}";
+        string status = $"{(record.Paid ? "שולם" : "לא שולם")} · {(record.Receipt ? "הוצאה קבלה" : "בלי קבלה")}";
 
         string? choice = await Popups.ShowActionSheet($"{lesson.StudentName} {DateTime.Parse(lesson.DateString):dd/MM}\n{status}", "סגור", null, paid, receipt);
         if (choice == null) return;

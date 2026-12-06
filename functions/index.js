@@ -87,14 +87,14 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
     // בשיעור אונליין - הקישור בסוף התזכורת
     const linkSuffix = lesson => {
         const link = lesson.online ? (lesson.link || rules.onlineLink) : "";
-        return link ? ` 💻 הקישור: ${link}` : "";
+        return link ? ` הקישור: ${link}` : "";
     };
 
     const jobs = [
         ...scheduling.lessonsNeedingReminder(now, scheduling.buildDay(now.date, scheduleData), alreadySent).map(lesson => ({
             lesson,
             key: scheduling.reminderKey(lesson),
-            title: "תזכורת לשיעור! 📚",
+            title: "תזכורת לשיעור",
             body: name => lesson.kidId
                 ? `היי ${name}, השיעור של ${lesson.name} ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. נתראה!${linkSuffix(lesson)}`
                 : `היי ${name}, השיעור שלנו ב${lesson.subject || "שיעור"} מתחיל היום ב-${lesson.start}. מחכה לך!${linkSuffix(lesson)}`
@@ -102,7 +102,7 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
         ...scheduling.lessonsNeedingDayBeforeReminder(now, scheduling.buildDay(tomorrow, scheduleData), alreadySent).map(lesson => ({
             lesson,
             key: scheduling.dayBeforeKey(lesson),
-            title: "תזכורת: מחר יש שיעור 📅",
+            title: "תזכורת: מחר יש שיעור",
             body: name => lesson.kidId
                 ? `היי ${name}, מחר (${tomorrowLabel}) יש ל${lesson.name} שיעור ב${lesson.subject || "שיעור"} בשעה ${lesson.start}. נתראה!`
                 : `היי ${name}, מחר (${tomorrowLabel}) יש לנו שיעור ב${lesson.subject || "שיעור"} בשעה ${lesson.start}. נתראה!`
@@ -157,8 +157,8 @@ async function lessonLocation(record) {
     return studentAddress(record.StudentEmail);
 }
 
-/** "💻 " לשיעור אונליין (בכותרת האירוע ביומן). */
-const onlineMark = record => (record && record.IsOnline ? "💻 " : "");
+/** " (אונליין)" לשיעור אונליין (בכותרת האירוע ביומן). */
+const onlineMark = record => (record && record.IsOnline ? " (אונליין)" : "");
 
 /** הכתובת של התלמיד (לשדה "מיקום" באירוע ביומן גוגל, כדי שאפשר יהיה לנווט אליה). */
 async function studentAddress(email) {
@@ -183,7 +183,7 @@ exports.addLessonToCalendar = regional.database.ref('/Lessons/{lessonId}')
         endMin = endMin % 60;
 
         const event = {
-            summary: `${onlineMark(lesson)}📚 שיעור ${lesson.Subject} עם ${lesson.StudentName}`,
+            summary: `שיעור ${lesson.Subject} עם ${lesson.StudentName}${onlineMark(lesson)}`,
             description: `נקבע דרך ScheduleMe.\nהערות: ${lesson.StudentNotes || 'אין'}`,
             location: await lessonLocation(lesson),
             start: { dateTime: `${lesson.DateString}T${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
@@ -237,7 +237,7 @@ exports.updateLessonInCalendar = regional.database.ref('/Lessons/{lessonId}')
                     eventId: after.googleEventId,
                     requestBody: {
                         location: (await lessonLocation(after)) || "",
-                        summary: `${onlineMark(after)}📚 שיעור ${after.Subject} עם ${after.StudentName}`
+                        summary: `שיעור ${after.Subject} עם ${after.StudentName}${onlineMark(after)}`
                     }
                 });
             } catch (e) { console.error(e); }
@@ -265,7 +265,7 @@ exports.addRecurringLessonToCalendar = regional.database.ref('/RecurringLessons/
         endMin = endMin % 60;
 
         const event = {
-            summary: `${onlineMark(rLesson)}🔁 שיעור קבוע: ${rLesson.Subject} עם ${rLesson.StudentName}`,
+            summary: `שיעור קבוע: ${rLesson.Subject} עם ${rLesson.StudentName}${onlineMark(rLesson)}`,
             description: `נקבע דרך ScheduleMe.\nהערות קבועות: ${rLesson.StudentNotes || 'אין'}`,
             location: await lessonLocation(rLesson),
             start: { dateTime: `${rLesson.ValidFromDateString}T${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
@@ -310,7 +310,7 @@ exports.updateRecurringLessonInCalendar = regional.database.ref('/RecurringLesso
                     eventId: after.googleEventId,
                     requestBody: {
                         location: (await lessonLocation(after)) || "",
-                        summary: `${onlineMark(after)}🔁 שיעור קבוע: ${after.Subject} עם ${after.StudentName}`
+                        summary: `שיעור קבוע: ${after.Subject} עם ${after.StudentName}${onlineMark(after)}`
                     }
                 });
             } catch (e) { console.error(e); }

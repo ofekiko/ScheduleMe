@@ -101,7 +101,7 @@ async function notifyWaitlist(date, start, exceptEmail) {
         const what = w.Start ? `השעה ${w.Start} (${scheduling.durationText(w.Duration)})` : "מקום";
         const around = !w.Start && start ? ` (בסביבות ${start})` : "";
         return notify.notifyStudent(w.Email, {
-            pushTitle: w.Start ? "השעה שחיכית לה התפנתה! 🔔" : "התפנה מקום! 🔔",
+            pushTitle: w.Start ? "השעה שחיכית לה התפנתה" : "התפנה מקום",
             pushBody: name => `היי ${name}, התפנתה ${what} ב${day}${around}. מי שקובע ראשון - מקבל אותה.`,
             emailSubject: `התפנתה ${what} ב${day}`,
             emailBody: name => notify.studentEmail(name, [

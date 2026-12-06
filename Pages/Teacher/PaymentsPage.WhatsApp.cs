@@ -80,7 +80,7 @@ public partial class PaymentsPage
         bool family = unpaid.Any(r => r.ParentName != null);
         var lessons = unpaid.OrderBy(r => r.Date + r.Start).ToList();
 
-        var lines = new List<string> { $"היי {first} 😊" };
+        var lines = new List<string> { $"היי {first}," };
         lines.Add(lessons.Count == 1
             ? $"רק תזכורת קטנה - יש שיעור אחד שעוד לא שולם, {Money(total)}:"
             : $"רק תזכורת קטנה - יש {lessons.Count} שיעורים שעוד לא שולמו, סה\"כ {Money(total)}:");
@@ -88,7 +88,7 @@ public partial class PaymentsPage
             lines.Add($"• {DateTime.Parse(r.Date).ToString("ddd d/M", Hebrew)} · {r.Start}" + (family ? $" · {r.StudentName}" : ""));
         if (lessons.Count > MaxListedLessons)
             lines.Add($"ועוד {lessons.Count - MaxListedLessons} שיעורים");
-        lines.Add("אפשר לשלם בביט, בפייבוקס או במזומן. תודה! 🙏");
+        lines.Add("אפשר לשלם בביט, בפייבוקס או במזומן. תודה!");
         lines.Add("אופק");
         return string.Join("\n", lines);
     }
@@ -129,7 +129,7 @@ public partial class PaymentsPage
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                     Padding = new Thickness(8, 4), Content = editor
                 },
-                new Label { Text = "✏️ אפשר לשנות את הטקסט כאן או בווטסאפ לפני השליחה", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }
+                new Label { Text = "אפשר לשנות את הטקסט כאן או בווטסאפ לפני השליחה", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }
             }
         };
 

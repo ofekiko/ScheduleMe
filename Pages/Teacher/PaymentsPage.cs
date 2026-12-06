@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Firebase.Database.Query;
 using OfekTutor.Controls;
 
@@ -576,8 +576,8 @@ public partial class PaymentsPage : ContentPage
         if (choice == show)
         {
             var lines = unpaid.OrderBy(r => r.Date + r.Start)
-                .Select(r => $"⏳ {ShortDate(r.Date)} {r.Start} · {r.StudentName} · {Money(r.Price)}")
-                .Concat(noReceipt.OrderBy(r => r.Date + r.Start).Select(r => $"🧾 {ShortDate(r.Date)} {r.Start} · {r.StudentName} · {Money(r.Price)} (שולם, בלי קבלה)"));
+                .Select(r => $"{ShortDate(r.Date)} {r.Start} · {r.StudentName} · {Money(r.Price)} (לא שולם)")
+                .Concat(noReceipt.OrderBy(r => r.Date + r.Start).Select(r => $"{ShortDate(r.Date)} {r.Start} · {r.StudentName} · {Money(r.Price)} (שולם, בלי קבלה)"));
             await _popups.ShowAlert(name, string.Join("\n", lines), "סגור");
             return;
         }
