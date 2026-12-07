@@ -145,6 +145,11 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
                     : blue >= 2 ? new int[] { Android.Graphics.Color.ParseColor("#F3F3F0"), Android.Graphics.Color.ParseColor("#F1F1EE") }
                     : new int[] { Android.Graphics.Color.ParseColor("#F1F5FD"), Android.Graphics.Color.ParseColor("#F1EEFD") });
 
+        // הטקסט של הטאב הנבחר באותו גודל כמו של השאר: אחרת אנדרואיד מגדיל אותו ומזיז את הטאב קצת למטה כשלוחצים
+        bar.LabelVisibilityMode = Google.Android.Material.Navigation.NavigationBarView.LabelVisibilityLabeled;
+        if (bar.ItemTextAppearanceInactive != 0 && bar.ItemTextAppearanceActive != bar.ItemTextAppearanceInactive)
+            bar.ItemTextAppearanceActive = bar.ItemTextAppearanceInactive;
+
         // טקסט הטאבים ב-Rubik (אנדרואיד לא לוקח את הפונט של MAUI לבד)
         var fonts = Microsoft.Maui.Controls.Application.Current?.Handler?.MauiContext?.Services.GetService<IFontManager>();
         var typeface = fonts?.GetTypeface(Microsoft.Maui.Font.OfSize("Rubik", 12));
@@ -152,7 +157,11 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 
         void SetFont(Android.Views.View v)
         {
-            if (v is Android.Widget.TextView tv) tv.Typeface = typeface;
+            if (v is Android.Widget.TextView tv)
+            {
+                tv.Typeface = typeface;
+                tv.SetTextSize(Android.Util.ComplexUnitType.Sp, 12);
+            }
             else if (v is Android.Views.ViewGroup g)
                 for (int i = 0; i < g.ChildCount; i++)
                     if (g.GetChildAt(i) is { } child) SetFont(child);

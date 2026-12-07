@@ -619,6 +619,8 @@ html.blue2 {
 }
 html.blue2 body { background: linear-gradient(180deg, #FAFAF8 0%, #F5F5F2 50%, #F1F1EE 100%) fixed; }
 html.blue2 .tab.active { background: transparent; color: var(--primary); }
+/* every icon gets the same padding so the selected tab does not move down */
+html.blue2 .tab .icon { border-radius: 14px; padding: 4px 14px; }
 html.blue2 .tab.active .icon { background: #1F2D5C; color: #fff; border-radius: 14px; padding: 4px 14px; }
 html.blue2 a { color: #1F2D5C; text-decoration: underline; }
 
@@ -728,6 +730,7 @@ html.graphite a { color: #9FB2E6; }
 html.graphite .topbar, html.graphite .top-stack { background: linear-gradient(180deg, var(--bar-top), var(--bar-bottom)); box-shadow: none; }
 html.graphite .tab.active, html.graphite .menu-btn, html.graphite .topbar .back, html.graphite .top-avatar { color: #9FB2E6; }
 html.graphite .tab.active { background: transparent; }
+html.graphite .tab .icon { border-radius: 14px; padding: 4px 14px; }
 html.graphite .tab.active .icon { background: #9FB2E6; color: #101114; border-radius: 14px; padding: 4px 14px; }
 html.graphite .menu-btn:hover, html.graphite .topbar .back:hover, html.graphite .menu-item:hover { background: rgba(159, 178, 230, .16); }
 html.graphite .hero-card { background: var(--hero-card); border: 0; box-shadow: var(--hero-shadow); color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
