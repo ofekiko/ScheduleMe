@@ -11,6 +11,9 @@ public class StudentModel
     public bool WantsNotifications { get; set; } = true;
     public bool WantsEmails { get; set; } = true;
 
+    /// <summary>איזו גרסה של התקנון אושרה (TermsPage.LastUpdated). ריק = נרשם לפני שהיה תקנון.</summary>
+    public string? TermsAccepted { get; set; }
+
     /// <summary>חשבון משפחתי: בעל החשבון הוא הורה, והשיעורים נקבעים לילדים שב-Kids.</summary>
     public bool IsParent { get; set; }
     public Dictionary<string, KidModel>? Kids { get; set; }

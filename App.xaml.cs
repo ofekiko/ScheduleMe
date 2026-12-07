@@ -23,6 +23,15 @@ public partial class App : Application
 		return window;
 	}
 
+	/// <summary>
+	/// מחליף את המסך הראשי (אחרי התחברות). לא דרך Application.MainPage: כש-CreateWindow מוחלף,
+	/// MAUI זורק "Both MainPage was set and CreateWindow was overridden" אם החלון נבנה מחדש.
+	/// </summary>
+	public static void SetRoot(Page page)
+	{
+		if (Current?.Windows.Count > 0) Current.Windows[0].Page = page;
+	}
+
 	/// <summary>אם המסך הראשי נבנה במצב אחר מהמצב הנוכחי - בונים אותו מחדש (על אותו טאב).</summary>
 	public static void CheckTheme() => MainThread.BeginInvokeOnMainThread(() =>
 	{

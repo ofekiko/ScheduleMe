@@ -141,7 +141,7 @@ public partial class LoginPage : ContentPage
             {
                 await Popups.ShowAlert("שלום המורה!", "התחברת בהצלחה כמנהל המערכת.", "המשך");
             }
-            Application.Current.MainPage = new TeacherTabs();
+            App.SetRoot(new TeacherTabs());
             return;
         }
 
@@ -177,7 +177,25 @@ public partial class LoginPage : ContentPage
         }
 #endif
 
-        Application.Current.MainPage = new StudentTabs(studentName, loggedInEmail);
+        // חשבון שנרשם לפני התקנון (או לפני העדכון האחרון שלו): מאשרים פעם אחת
+        if (currentStudent != null && currentStudent.TermsAccepted != TermsPage.LastUpdated)
+        {
+            async Task Accept()
+            {
+                try { await FirebaseService.Db.Child("Students").Child(uid).PatchAsync(new { TermsAccepted = TermsPage.LastUpdated }); }
+                catch (Exception ex) { AppLog.Error("accept terms", ex); }
+                App.SetRoot(new StudentTabs(studentName, loggedInEmail));
+            }
+
+            bool agreed = await Popups.ShowConfirm("התקנון עודכן",
+                "כדי להמשיך צריך לאשר את תקנון השימוש. בין השאר: ביטול מאוחר - 50 ₪, וביטול פחות משעתיים לפני השיעור או אי הגעה - 100 ₪.",
+                "אני מסכים/ה", "לקריאת התקנון");
+            if (agreed) await Accept();
+            else await Navigation.PushAsync(new TermsPage(Accept));
+            return;
+        }
+
+        App.SetRoot(new StudentTabs(studentName, loggedInEmail));
     }
 
     private async void OnGoToRegisterClicked(object sender, EventArgs e)

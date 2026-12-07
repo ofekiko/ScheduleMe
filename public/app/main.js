@@ -3,8 +3,8 @@
 // ניווט לפי ה-hash: #/home, #/calendar, #/lessons, #/notes, #/messages, #/details, #/login, #/register
 // פרופיל, הודעות, צור קשר והתנתקות - בתפריט הצד (☰ בראש כל מסך, menu.js)
 // ==========================================
-import { auth, onAuthStateChanged, signOut, login, register, resetPassword, loadProfile, TEACHER_EMAIL } from "./firebase.js";
-import { h, icon, alertBox, dismissAll, spinner, withEye } from "./ui.js";
+import { auth, onAuthStateChanged, signOut, login, register, resetPassword, loadProfile, saveProfile, TEACHER_EMAIL } from "./firebase.js";
+import { h, icon, alertBox, confirmBox, dismissAll, spinner, withEye } from "./ui.js";
 import { state, GRADES, UNITS } from "./state.js";
 import { renderCalendar } from "./calendar.js";
 import { renderLessons, renderNotes } from "./lessons.js";
@@ -248,6 +248,14 @@ async function startSession() {
         await signOut(auth);
         await alertBox("החשבון לא נמצא", "לא מצאנו פרטי תלמיד לחשבון הזה. נסו להירשם שוב או פנו לאופק.");
         return;
+    }
+    // חשבון שנרשם לפני התקנון (או לפני העדכון האחרון שלו): מאשרים פעם אחת
+    if (state.profile.TermsAccepted !== TERMS_VERSION) {
+        while (!(await confirmBox("התקנון עודכן",
+            "כדי להמשיך צריך לאשר את תקנון השימוש. בין השאר: ביטול מאוחר - 50 ₪, וביטול פחות משעתיים לפני השיעור או אי הגעה - 100 ₪.",
+            "אני מסכים/ה", "לקריאת התקנון"))) window.open("/terms/", "_blank");
+        await saveProfile({ TermsAccepted: TERMS_VERSION }).catch(() => { });
+        state.profile.TermsAccepted = TERMS_VERSION;
     }
     state.user = u;
     refreshPush(); // ברקע

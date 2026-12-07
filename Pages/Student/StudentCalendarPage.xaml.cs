@@ -832,7 +832,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             if (TooLateToCancel(lesson))
             {
                 await Popups.ShowAlert("מועד הביטול חלף",
-                    $"ניתן לבטל שיעור עד {_cancelMinHours} שעות לפני תחילתו. לביטול שיעור לאחר מועד זה, יש לפנות לאופק.", "הבנתי");
+                    $"ניתן לבטל שיעור עד {_cancelMinHours} שעות לפני תחילתו. לביטול שיעור לאחר מועד זה, יש לפנות לאופק.\nביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: 50 ₪, ופחות משעתיים לפני השיעור או אי הגעה - 100 ₪.", "הבנתי");
                 return;
             }
             await HandleStudentCancellation(lesson);
@@ -854,7 +854,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             if (TooLateToCancel(lesson))
             {
                 await Popups.ShowAlert("אי אפשר להעביר",
-                    $"אפשר להעביר שיעור עד {_cancelMinHours} שעות לפני שהוא מתחיל.\nאם קרה משהו, צור קשר עם אופק.", "הבנתי");
+                    $"אפשר להעביר שיעור עד {_cancelMinHours} שעות לפני שהוא מתחיל.\nאם קרה משהו, צור קשר עם אופק.\nביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: 50 ₪, ופחות משעתיים לפני השיעור או אי הגעה - 100 ₪.", "הבנתי");
                 return;
             }
             StartMove(lesson);
