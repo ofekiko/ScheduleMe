@@ -52,6 +52,8 @@ exports.adminDeleteVacation = vacations.adminDeleteVacation;
 // הודעות לכל התלמידים
 const messages = require("./messages");
 exports.onBroadcastCreated = messages.onBroadcastCreated;
+exports.onDirectMessageCreated = messages.onDirectMessageCreated;
+exports.onDirectMessageDeleted = messages.onDirectMessageDeleted;
 
 const accounts = require("./accounts");
 exports.deleteMyAccount = accounts.deleteMyAccount;

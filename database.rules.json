@@ -173,6 +173,20 @@
       }
     },
 
+    "DirectMessages": {
+      // הודעות של המורה לתלמידים מסוימים: רק המורה קורא/כותב/מוחק (onDirectMessageCreated מעביר ל-Inbox של כל נמען)
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".indexOn": ["At"],
+      "$id": {
+        ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+        ".validate": "newData.hasChildren(['Text', 'At', 'To']) && newData.child('Text').isString() && newData.child('Text').val().length >= 1 && newData.child('Text').val().length <= 1000 && newData.child('At').isNumber()",
+        "Text": { ".validate": true },
+        "At": { ".validate": true },
+        "To": { "$uid": { ".validate": "newData.isString() && newData.val().length <= 100" } },
+        "$other": { ".validate": false }
+      }
+    },
+
     "Inbox": {
       // היסטוריית ההתראות של כל תלמיד: רק הוא קורא, רק השרת כותב (notify.sendPush).
       // התלמיד יכול רק למחוק התראה שלו (ה-X הקטן), לא לכתוב או לשנות.

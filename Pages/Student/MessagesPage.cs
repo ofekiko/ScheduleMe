@@ -297,7 +297,7 @@ public class MessagesPage : ContentPage
     }
 
     private static string IconFor(MessageItem m) =>
-        m.FromTeacher ? "campaign" :
+        m.FromTeacher || m.Title == "הודעה מאופק" ? "campaign" :
         m.Title.Contains("בוטל") ? "event_busy" :
         m.Title.Contains("התפנה") ? "event_available" :
         m.Title.Contains("הועבר") ? "swap_horiz" :

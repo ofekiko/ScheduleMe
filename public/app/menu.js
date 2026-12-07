@@ -144,7 +144,7 @@ export function when(at) {
     return `יום ${days[dow]} ${+t.day}/${+t.month}`;
 }
 
-const iconFor = m => m.FromTeacher ? "campaign" : /בוטל/.test(m.Title) ? "event_busy" : /התפנה/.test(m.Title) ? "event_available" :
+const iconFor = m => m.FromTeacher || m.Title === "הודעה מאופק" ? "campaign" : /בוטל/.test(m.Title) ? "event_busy" : /התפנה/.test(m.Title) ? "event_available" :
     /הועבר/.test(m.Title) ? "swap_horiz" : /נקבע/.test(m.Title) ? "event" : /תזכורת|מחר|היום/.test(m.Title) ? "alarm" : "notifications";
 
 export async function renderMessages() {
