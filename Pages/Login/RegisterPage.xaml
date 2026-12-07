@@ -213,11 +213,33 @@
                     </VerticalStackLayout>
                 </Border>
 
+                <!-- הסכמה לתקנון ולמדיניות הפרטיות - חובה כדי להירשם -->
+                <VerticalStackLayout Spacing="2" Margin="0,4,0,0">
+                    <Grid ColumnDefinitions="Auto, *" ColumnSpacing="6">
+                        <CheckBox x:Name="TermsCheck" Grid.Column="0" VerticalOptions="Center" CheckedChanged="OnTermsChanged"
+                                  Color="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" />
+                        <Label Grid.Column="1" FontSize="14" VerticalOptions="Center" LineBreakMode="WordWrap"
+                               TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="קראתי ואני מסכים/ה ל" />
+                                    <Span Text="תקנון" TextColor="{AppThemeBinding Light=#2563EB, Dark=#818CF8}" TextDecorations="Underline">
+                                        <Span.GestureRecognizers><TapGestureRecognizer Tapped="OnTermsClicked" /></Span.GestureRecognizers>
+                                    </Span>
+                                    <Span Text=" ול" />
+                                    <Span Text="מדיניות הפרטיות" TextColor="{AppThemeBinding Light=#2563EB, Dark=#818CF8}" TextDecorations="Underline">
+                                        <Span.GestureRecognizers><TapGestureRecognizer Tapped="OnPrivacyClicked" /></Span.GestureRecognizers>
+                                    </Span>
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </Grid>
+                    <Label x:Name="TermsError" Text="צריך לאשר את התקנון כדי להירשם" IsVisible="False" FontSize="13"
+                           TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}" Margin="44,0,0,0" />
+                </VerticalStackLayout>
+
                 <Button Text="הרשמה" FontSize="17" BackgroundColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" TextColor="#FFFFFF"
                         CornerRadius="12" HeightRequest="52" Margin="0,6,0,0" Clicked="OnLoginClicked" />
-
-                <Button Text="ההרשמה מהווה הסכמה למדיניות הפרטיות (לקריאה)" FontSize="13" BackgroundColor="Transparent"
-                        TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" Clicked="OnPrivacyClicked" />
 
             </VerticalStackLayout>
         </ScrollView>

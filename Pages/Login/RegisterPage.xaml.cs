@@ -34,6 +34,14 @@ public partial class RegisterPage : ContentPage
     private async void OnPrivacyClicked(object? sender, EventArgs e) =>
         await Navigation.PushAsync(new PrivacyPolicyPage());
 
+    private async void OnTermsClicked(object? sender, EventArgs e) =>
+        await Navigation.PushAsync(new TermsPage());
+
+    private void OnTermsChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        if (e.Value) TermsError.IsVisible = false;
+    }
+
     private async void OnLoginClicked(object? sender, EventArgs e)
     {
         bool isParent = ParentSwitch.IsToggled;
@@ -80,6 +88,13 @@ public partial class RegisterPage : ContentPage
             return;
         }
 
+        if (!TermsCheck.IsChecked)
+        {
+            TermsError.IsVisible = true;
+            await Popups.ShowAlert("שגיאה", "צריך לאשר את התקנון ואת מדיניות הפרטיות כדי להירשם.", "הבנתי");
+            return;
+        }
+
         string cleanPhone = phone.Replace("-", "").Replace(" ", "");
         if (cleanPhone.Length != 10 || !cleanPhone.StartsWith("05") || !cleanPhone.All(char.IsDigit))
         {
@@ -102,7 +117,9 @@ public partial class RegisterPage : ContentPage
                 ["Address"] = address.Trim(),
                 ["WantsNotifications"] = NotificationsSwitch.IsToggled,
                 ["WantsEmails"] = EmailsSwitch.IsToggled,
-                ["RegistrationDate"] = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss")
+                ["RegistrationDate"] = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"),
+                // איזו גרסה של התקנון אושרה בהרשמה
+                ["TermsAccepted"] = TermsPage.LastUpdated
             };
             if (isParent)
             {

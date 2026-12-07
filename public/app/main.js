@@ -117,6 +117,9 @@ function renderLogin() {
 
 // ---------------- הרשמה ----------------
 
+/** תאריך העדכון של התקנון שמאשרים בהרשמה (כמו TermsPage.LastUpdated באפליקציה). */
+const TERMS_VERSION = "07/12/2026";
+
 function renderRegister() {
     const field = (label, input) => h("div", { class: "field" }, h("label", {}, label), input);
     const input = (attrs = {}) => h("input", { class: "field-input", ...attrs });
@@ -135,6 +138,9 @@ function renderRegister() {
     const wantsNotif = h("input", { type: "checkbox", checked: true });
     const wantsEmails = h("input", { type: "checkbox", checked: true });
     const kids = kidsEditor({});
+    const agree = h("input", { type: "checkbox" });
+    const agreeErr = h("div", { class: "error", style: "margin:2px 30px 0 0" });
+    agree.addEventListener("change", () => { if (agree.checked) agreeErr.textContent = ""; });
     const nameLabel = h("label", {}, "שם מלא");
     const study = h("div", { class: "row2" }, field("כיתה", grade), field("יחידות", units));
     kids.el.style.display = "none";
@@ -161,10 +167,12 @@ function renderRegister() {
             if (pass.value.length < 6) { err.textContent = "הסיסמה צריכה להכיל לפחות 6 תווים."; return; }
             if (pass.value !== pass2.value) { err.textContent = "הסיסמאות אינן תואמות."; return; }
             if (!/^05\d{8}$/.test(cleanPhone)) { err.textContent = "מספר הטלפון אינו תקין."; return; }
+            if (!agree.checked) { agreeErr.textContent = "צריך לאשר את התקנון כדי להירשם"; agree.focus(); return; }
 
             const profile = {
                 FullName: name.value.trim(), Phone: cleanPhone, Address: address.value.trim(),
-                WantsNotifications: wantsNotif.checked, WantsEmails: wantsEmails.checked
+                WantsNotifications: wantsNotif.checked, WantsEmails: wantsEmails.checked,
+                TermsAccepted: TERMS_VERSION
             };
             if (isParent) { profile.IsParent = true; profile.Kids = kids.get(); }
             else { profile.Grade = grade.value; profile.Units = units.value; }
@@ -197,7 +205,10 @@ function renderRegister() {
         h("div", { class: "card", style: "margin:4px 0 12px" },
             h("label", { class: "switch-row" }, h("span", {}, "תזכורות והתראות"), wantsNotif),
             h("label", { class: "switch-row" }, h("span", {}, "עדכונים במייל"), wantsEmails)),
-        h("p", { style: "font-size:13px;color:var(--muted)" }, "בהרשמה את/ה מסכים/ה ל", h("a", { href: "/privacy/", target: "_blank" }, "מדיניות הפרטיות"), "."),
+        h("label", { class: "agree-row" }, agree,
+            h("span", {}, "קראתי ואני מסכים/ה ל", h("a", { href: "/terms/", target: "_blank" }, "תקנון"), " ול",
+                h("a", { href: "/privacy/", target: "_blank" }, "מדיניות הפרטיות"))),
+        agreeErr,
         err, btn);
 
     screen("הרשמה", h("div", {}, form, h("button", { class: "btn link", onclick: () => go("login") }, "יש לך חשבון? לכניסה")),

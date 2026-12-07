@@ -127,6 +127,7 @@ public static class StudentMenu
                 },
                 Line(),
                 Item("support_agent", "צור קשר", () => Go(() => ShowContact(popups))),
+                Item("gavel", "תקנון", () => Go(() => page.Navigation.PushAsync(new TermsPage()))),
                 Item("shield", "פרטיות ואבטחה", () => Go(() => page.Navigation.PushAsync(new PrivacyPolicyPage()))),
                 Line(),
                 Item("logout", "התנתקות", () => Go(() => Logout(popups)), Theme.Danger)

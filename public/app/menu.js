@@ -82,6 +82,7 @@ export function openMenu() {
         h("div", { class: "drawer-line" }),
         item("support_agent", "צור קשר", contact),
         isStandalone() ? null : item("install_mobile", "התקנה במסך הבית", installHelp),
+        item("gavel", "תקנון", () => window.open("/terms/", "_blank")),
         item("shield", "פרטיות ואבטחה", () => window.open("/privacy/", "_blank")),
         h("div", { class: "drawer-line" }),
         item("logout", "התנתקות", async () => { if (await confirmBox("התנתקות", "להתנתק?", "כן, התנתק", "ביטול")) logout(); }, { danger: true }));

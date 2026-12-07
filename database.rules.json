@@ -23,6 +23,8 @@
         "Grade": { ".validate": "newData.isString() && newData.val().length <= 30" },
         "Units": { ".validate": "newData.isString() && newData.val().length <= 30" },
         "RegistrationDate": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        // איזו גרסה של התקנון אושרה בהרשמה (תאריך העדכון של התקנון)
+        "TermsAccepted": { ".validate": "newData.isString() && newData.val().length <= 20" },
         "WantsNotifications": { ".validate": "newData.isBoolean()" },
         "WantsEmails": { ".validate": "newData.isBoolean()" },
         "IsParent": { ".validate": "newData.isBoolean()" },
