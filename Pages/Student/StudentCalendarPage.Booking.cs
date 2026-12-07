@@ -14,6 +14,8 @@ public partial class StudentCalendarPage
     internal record BookingChoice(string? KidId, string? KidName, int Duration, string Subject, bool Online);
 
     internal static readonly string[] Subjects = { "מתמטיקה", "מדעי המחשב" };
+    /// <summary>אייקון לכל מקצוע (בכפתורי הבחירה בקביעת שיעור).</summary>
+    internal static string SubjectIcon(string subject) => subject == "מדעי המחשב" ? "code" : "functions";
 
     /// <summary>מה שהתלמיד בחר בקביעה האחרונה (/Students/{uid}/LastBooking).</summary>
     private class LastBookingModel
@@ -61,9 +63,10 @@ public partial class StudentCalendarPage
         return lengths.Count == 0 ? new List<int> { 60 } : lengths;
     }
 
-    /// <summary>שורת "כפתורי בחירה": אחד מסומן בכחול, לחיצה מחליפה.</summary>
-    internal static View ChoiceRow<T>(IEnumerable<(string Text, T Value)> options, Func<T> get, Action<T> set)
+    /// <summary>שורת "כפתורי בחירה": אחד מסומן בכחול, לחיצה מחליפה. iconFor - אייקון ליד הטקסט (לא חובה).</summary>
+    internal static View ChoiceRow<T>(IEnumerable<(string Text, T Value)> options, Func<T> get, Action<T> set, Func<T, string>? iconFor = null)
     {
+        var icons = new List<Label?>();
         var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Center };
         var chips = new List<(Border Chip, Label Label, T Value)>();
         void Paint()
@@ -76,17 +79,21 @@ public partial class StudentCalendarPage
                 label.TextColor = on ? Theme.OnPrimary : Theme.Text;
                 label.FontAttributes = on ? FontAttributes.None : FontAttributes.None;
             }
+            for (int i = 0; i < icons.Count; i++)
+                if (icons[i] is { } ic) ic.TextColor = EqualityComparer<T>.Default.Equals(chips[i].Value, get()) ? Theme.OnPrimary : Theme.Slate;
         }
         foreach (var (text, value) in options)
         {
-            var label = new Label { Text = text, FontSize = 15, HorizontalTextAlignment = TextAlignment.Center };
+            var label = new Label { Text = text, FontSize = 15, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center };
+            Label? iconLabel = iconFor != null ? Theme.Icon(iconFor(value), Theme.Slate, 18) : null;
+            icons.Add(iconLabel);
             var chip = new Border
             {
                 StrokeThickness = 1,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                 Padding = new Thickness(14, 9),
                 Margin = new Thickness(4, 0, 4, 8),
-                Content = label
+                Content = iconLabel == null ? label : new HorizontalStackLayout { Spacing = 6, Children = { iconLabel, label } }
             };
             var v = value;
             chip.OnTap(() => { set(v); Paint(); });
@@ -128,11 +135,11 @@ public partial class StudentCalendarPage
         content.Children.Add(Centered(Theme.SectionLabel("משך")));
         content.Children.Add(ChoiceRow(lengths.Select(m => (DurationText(m), m)), () => duration, v => duration = v));
         content.Children.Add(Centered(Theme.SectionLabel("מקצוע")));
-        content.Children.Add(ChoiceRow(Subjects.Select(s => (s, s)), () => subject, v => subject = v));
+        content.Children.Add(ChoiceRow(Subjects.Select(s => (s, s)), () => subject, v => subject = v, SubjectIcon));
         if (ScheduleRules.Current.OnlineEnabled)
         {
             content.Children.Add(Centered(Theme.SectionLabel("איפה")));
-            content.Children.Add(ChoiceRow(new[] { ("פרונטלי", false), ("אונליין", true) }, () => online, v => online = v));
+            content.Children.Add(ChoiceRow(new[] { ("פרונטלי", false), ("אונליין", true) }, () => online, v => online = v, isOnline => isOnline ? "videocam" : "home"));
         }
 
         const string next = "המשך";

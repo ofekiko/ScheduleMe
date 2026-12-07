@@ -388,7 +388,7 @@ function availableLengths(date, time) {
 function choiceRow(options, get, set) {
     const row = h("div", { class: "choice-row" });
     const paint = () => [...row.children].forEach((b, i) => b.classList.toggle("on", options[i].value === get()));
-    options.forEach(o => row.append(h("button", { class: "choice", type: "button", onclick: () => { set(o.value); paint(); } }, o.text)));
+    options.forEach(o => row.append(h("button", { class: "choice", type: "button", onclick: () => { set(o.value); paint(); } }, o.icon ? icon(o.icon) : null, o.text)));
     paint();
     return row;
 }
@@ -404,9 +404,9 @@ async function bookingOptions(date, time, kids, lengths, current) {
         label("משך"),
         choiceRow(lengths.map(m => ({ text: lengthText(m), value: m })), () => c.duration, v => { c.duration = v; }),
         label("מקצוע"),
-        choiceRow(SUBJECTS.map(s => ({ text: s, value: s })), () => c.subject, v => { c.subject = v; }),
+        choiceRow(SUBJECTS.map(s => ({ text: s, value: s, icon: s === "מדעי המחשב" ? "code" : "functions" })), () => c.subject, v => { c.subject = v; }),
         state.rules.onlineEnabled ? label("איפה") : null,
-        state.rules.onlineEnabled ? choiceRow([{ text: "פרונטלי", value: false }, { text: "אונליין", value: true }], () => c.online, v => { c.online = v; }) : null);
+        state.rules.onlineEnabled ? choiceRow([{ text: "פרונטלי", value: false, icon: "home" }, { text: "אונליין", value: true, icon: "videocam" }], () => c.online, v => { c.online = v; }) : null);
     if (!await formSheet("קביעת שיעור", content, "המשך")) return null;
     c.online = !!(state.rules.onlineEnabled && c.online);
     c.kidName = c.kidId ? (Object.fromEntries(kids)[c.kidId] || {}).FullName || null : null;

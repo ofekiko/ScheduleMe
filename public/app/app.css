@@ -693,3 +693,7 @@ html.blue2 .slot-wrap .slot.sel { background: #1F2D5C; border-color: #1F2D5C; bo
     padding: 14px; border-radius: 14px; font-size: 16px; color: #fff; background: var(--hero); box-shadow: 0 8px 20px rgba(31, 45, 92, .3); z-index: 3; }
 html.blue2 .slot-cta { background: #1F2D5C; }
 .slot-cta[hidden] { display: none; }
+/* כפתורי בחירה עם אייקון (מקצוע, פרונטלי/אונליין) */
+.choice:has(.icon) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.choice .icon { font-size: 18px; color: var(--muted); }
+.choice.on .icon { color: inherit; }
