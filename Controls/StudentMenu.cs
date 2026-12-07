@@ -16,13 +16,19 @@ public static class StudentMenu
     public static View TopBar(ContentPage page, string title, PopupHost popups)
     {
         // ☰ מימין, הכותרת באמצע, ואייקון הפרופיל משמאל (פותח את הפרופיל)
+        return Theme.FloatingBar(Burger(page, popups), title, ProfileButton(page));
+    }
+
+    /// <summary>אייקון הפרופיל (צד שמאל של הסרגל העליון, גם ביומן) - פותח את הפרופיל.</summary>
+    public static View ProfileButton(ContentPage page)
+    {
         var avatarHost = new ContentView { HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center, Content = Theme.Avatar() };
         avatarHost.OnTap(async () =>
         {
             try { await page.Navigation.PushAsync(new StudentProfilePage(FirebaseService.CurrentEmail ?? "")); }
             catch (Exception ex) { AppLog.Error("StudentMenu.Avatar", ex); }
         });
-        return Theme.FloatingBar(Burger(page, popups), title, avatarHost);
+        return avatarHost;
     }
 
     /// <summary>כפתור ☰ לבד (ביומן הוא יושב בשורה של החודש).</summary>

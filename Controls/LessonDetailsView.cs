@@ -28,7 +28,11 @@ public static class LessonDetailsView
         var rows = new List<View>();
         if (l.KidId != null && !string.IsNullOrEmpty(l.StudentName)) rows.Add(Row("person", "תלמיד/ה", l.StudentName!));
         rows.Add(Row("event", "תאריך", date.ToString("dddd, d/M/yyyy", Hebrew)));
-        rows.Add(Row("schedule", "שעה", $"{TimeRange(l)} · {StudentCalendarPage.DurationText(l.DurationMinutes)}"));
+        // "19:30–21:00 (שעה וחצי)" - המשך בסוגריים בצבע בהיר יותר, כפרט משני. השעות תמיד משמאל לימין.
+        var time = new FormattedString();
+        time.Spans.Add(new Span { Text = $"⁦{TimeRange(l)}⁩", TextColor = Theme.Text });
+        time.Spans.Add(new Span { Text = $"  ({StudentCalendarPage.DurationText(l.DurationMinutes)})", TextColor = Theme.TextFaint, FontSize = Theme.FontSmall });
+        rows.Add(Row("schedule", "שעה", time));
         rows.Add(Row(l.IsOnline ? "videocam" : "home", "מיקום", l.IsOnline ? "אונליין · Google Meet" : "פרונטלי"));
         if (l.IsRecurring) rows.Add(Row("repeat", "תדירות", "שיעור קבוע, כל שבוע"));
         if (withNote && !string.IsNullOrWhiteSpace(l.StudentNotes)) rows.Add(Row("notes", "הערה", l.StudentNotes!));
@@ -44,7 +48,9 @@ public static class LessonDetailsView
         return Theme.Card(body, new Thickness(14, 2));
     }
 
-    private static View Row(string icon, string label, string value)
+    private static View Row(string icon, string label, string value) => Row(icon, label, new FormattedString { Spans = { new Span { Text = value } } });
+
+    private static View Row(string icon, string label, FormattedString value)
     {
         var row = new Grid
         {
@@ -54,7 +60,7 @@ public static class LessonDetailsView
         };
         row.Add(Theme.Icon(icon, Theme.Slate, 20), 0, 0);
         row.Add(new Label { Text = label, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
-        row.Add(new Label { Text = value, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap }, 2, 0);
+        row.Add(new Label { FormattedText = value, FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap }, 2, 0);
         return row;
     }
 }

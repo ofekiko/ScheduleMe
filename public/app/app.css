@@ -662,3 +662,9 @@ html.dark .top-avatar { color: #93C5FD; }
     color: var(--button-text, var(--primary)); border: 1px solid var(--chip-border, var(--line)); background: transparent; }
 .lc-btn.main { background: var(--tab-selected); border-color: transparent; }
 .lc-btn .icon { font-size: 17px; }
+/* פרטי השיעור: המשך בסוגריים, בהיר יותר */
+.detail-sub { color: var(--faint); font-size: 13px; margin-inline-start: 4px; }
+/* יומן: "היום" ואייקון הפרופיל בצד שמאל של הסרגל */
+.topbar:has(.top-end) { grid-template-columns: 104px 1fr 104px; }
+.top-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
+.top-end .cal-chip.today { justify-self: auto; }

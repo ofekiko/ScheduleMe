@@ -34,7 +34,8 @@ export function screen(title, content, { back = null, tab = null, header = null,
     const bar = h("header", { class: "topbar" },
         back ? h("button", { class: "back", "aria-label": "חזרה", onclick: back }, icon("arrow_forward")) : (state.user ? menuButton() : h("span")),
         typeof title === "string" ? h("h1", {}, title) : title,
-        end || (state.user && !back ? avatarButton() : h("span")));
+        // צד שמאל: אייקון הפרופיל (ביומן - "היום" ולידו הפרופיל); במסך עם חזרה - רק מה שהמסך ביקש
+        state.user && !back ? (end ? h("div", { class: "top-end" }, end, avatarButton()) : avatarButton()) : (end || h("span")));
     const top = header ? h("div", { class: "top-stack" }, bar, header) : bar;
     const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
         TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => go(t.route) }, icon(t.icon), t.title))));

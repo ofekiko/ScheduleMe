@@ -302,21 +302,26 @@ public static class Theme
         if (start != null) grid.Add(start, 0, 0);
         grid.Add(new Label { Text = title, FontSize = 17, TextColor = PrimaryText, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
         if (end != null) grid.Add(end, 2, 0);
-        var (top, bottom, line) = Dark ? ("#16234A", "#121C3B", "#26335A") : Blue switch
-        {
-            1 => ("#DCE7FB", "#E8EFFB", "#CCDAF3"),
-            2 => ("#FAFAF8", "#F6F6F3", "#E7E5E0"),
-            3 => ("#E2E5EE", "#ECEEF3", "#D6DAE5"),
-            _ => ("#E3EDFF", "#EEF3FF", "#D3E0FA")
-        };
         return new Border
         {
-            Background = new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(top), 0f), new GradientStop(C(bottom), 1f) }, new Point(0, 0), new Point(0, 1)),
+            Background = BarBrush,
             StrokeThickness = 0,
             Padding = 0,
-            Content = new VerticalStackLayout { Spacing = 0, Children = { grid, new BoxView { HeightRequest = 1, Color = C(line) } } }
+            Content = new VerticalStackLayout { Spacing = 0, Children = { grid, new BoxView { HeightRequest = 1, Color = BarLine } } }
         };
     }
+
+    private static (string Top, string Bottom, string Line) BarColors => Dark ? ("#16234A", "#121C3B", "#26335A") : Blue switch
+    {
+        1 => ("#DCE7FB", "#E8EFFB", "#CCDAF3"),
+        2 => ("#FAFAF8", "#F6F6F3", "#E7E5E0"),
+        3 => ("#E2E5EE", "#ECEEF3", "#D6DAE5"),
+        _ => ("#E3EDFF", "#EEF3FF", "#D3E0FA")
+    };
+    /// <summary>רקע הסרגל העליון (גם ביומן): מצבע שורת המצב לגוון קצת בהיר יותר.</summary>
+    public static LinearGradientBrush BarBrush => new(new GradientStopCollection { new GradientStop(C(BarColors.Top), 0f), new GradientStop(C(BarColors.Bottom), 1f) }, new Point(0, 0), new Point(0, 1));
+    /// <summary>הקו הדק מתחת לסרגל העליון.</summary>
+    public static Color BarLine => C(BarColors.Line);
 
     /// <summary>אריח 36x36 בסרגל העליון: אייקון אינדיגו על רקע אינדיגו בהיר.</summary>
     public static Border BarTile(string icon) => new()

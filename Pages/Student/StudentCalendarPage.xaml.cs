@@ -55,6 +55,27 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         CalendarSwipe.Attach(this, CalendarHeader, SlotsScroll, Popups, MoveDays);
         // ☰ ותפריט הצד, כמו בשאר המסכים של התלמיד
         TopRow.Add(StudentMenu.Burger(this, Popups), 0, 0);
+        // משמאל: "היום" (רק בשבוע אחר) ואייקון הפרופיל. שני הצדדים באותו רוחב כדי שהחודש יישאר באמצע.
+        TopRow.ColumnDefinitions[0].Width = new GridLength(104);
+        TopRow.ColumnDefinitions[2].Width = new GridLength(104);
+        TopRow.Remove(TodayChip);
+        TopRow.Add(new HorizontalStackLayout
+        {
+            Spacing = 8, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center,
+            Children = { TodayChip, StudentMenu.ProfileButton(this) }
+        }, 2, 0);
+        // הסרגל ברוחב מלא וצמוד למעלה, כמו בשאר המסכים (Theme.FloatingBar)
+        if (CalendarHeader.Parent is Border bar)
+        {
+            bar.Margin = 0;
+            bar.StrokeThickness = 0;
+            bar.StrokeShape = new Microsoft.Maui.Controls.Shapes.Rectangle();
+            bar.Shadow = null;
+            bar.BackgroundColor = Colors.Transparent;
+            bar.Background = Theme.BarBrush;
+            CalendarHeader.Padding = 0;
+            CalendarHeader.Children.Add(new BoxView { HeightRequest = 1, Color = Theme.BarLine, Margin = new Thickness(0, 4, 0, 0) });
+        }
     }
 
     protected override async void OnAppearing()

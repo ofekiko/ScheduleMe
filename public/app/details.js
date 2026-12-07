@@ -16,7 +16,8 @@ export function detailRows(l, { withNote = true } = {}) {
     return h("div", { class: "detail-list" },
         l.KidId && l.StudentName ? row("person", "תלמיד/ה", l.StudentName) : null,
         row("event", "תאריך", `יום ${HEB_DAYS[dayOfWeek(l.DateString)]}, ${dm(l.DateString)}`),
-        row("schedule", "שעה", `${timeRange(l)} · ${lengthText(l.DurationMinutes)}`),
+        // "19:30–21:00 (שעה וחצי)" - המשך בסוגריים בצבע בהיר יותר, כפרט משני
+        row("schedule", "שעה", h("span", {}, h("bdi", { dir: "ltr" }, timeRange(l)), " ", h("span", { class: "detail-sub" }, `(${lengthText(l.DurationMinutes)})`))),
         row(l.IsOnline ? "videocam" : "home", "מיקום", l.IsOnline ? "אונליין · Google Meet" : "פרונטלי"),
         l.IsRecurring ? row("repeat", "תדירות", "שיעור קבוע, כל שבוע") : null,
         withNote && l.StudentNotes ? row("notes", "הערה", l.StudentNotes) : null,
