@@ -1,30 +1,36 @@
-// מראה: בהיר / כהה / כחול 1 / כחול 2 / כחול כהה (נשמר כ-blue3). כל עוד לא נבחר כלום - בהיר או כהה לפי המכשיר.
-// נטען לפני הציור כדי שלא יהבהב מסך בהיר. הבחירה נשמרת בדפדפן (localStorage).
-// הערכה = מחלקה על <html>: dark / blue1 / blue2 (ב-app.css). כחול כהה = dark + graphite (הגרסה הכהה של כחול 2). menu.js משתמש ב-window.appearance.
+// מראה: אוטומטי (לפי המכשיר) / בהיר (כחול 2) / כהה (כחול 2 כהה - גרפיט).
+// נטען לפני הציור כדי שלא יהבהב מסך בהיר. הבחירה נשמרת בדפדפן (localStorage): auto / blue2 / blue3.
+// בחירות ישנות (light / blue1 / dark) עוברות לבהיר / כהה החדשים.
+// הערכה = מחלקה על <html>: blue2 לבהיר, dark + graphite לכהה (ב-app.css). menu.js משתמש ב-window.appearance.
 (function () {
     var KEY = "appearance";
     var mq = window.matchMedia("(prefers-color-scheme: dark)");
-    var COLORS = { light: "#E3EDFF", dark: "#16234A", blue1: "#DCE7FB", blue2: "#FAFAF8", blue3: "#17191D" };
-    function pref() { try { return localStorage.getItem(KEY) || "auto"; } catch (e) { return "auto"; } }
-    function effective() { var p = pref(); return p === "auto" || !COLORS[p] ? (mq.matches ? "dark" : "light") : p; }
+    var COLORS = { blue2: "#FAFAF8", blue3: "#17191D" };
+    function normalize(v) { return v === "blue2" || v === "light" || v === "blue1" ? "blue2" : v === "blue3" || v === "dark" ? "blue3" : "auto"; }
+    function pref() { try { return normalize(localStorage.getItem(KEY)); } catch (e) { return "auto"; } }
+    /** הערכה שמוצגת בפועל: באוטומטי - לפי המכשיר, ברגע זה. */
+    function effective() { var p = pref(); return p === "auto" ? (mq.matches ? "blue3" : "blue2") : p; }
     function apply() {
-        var e = effective();
+        var dark = effective() === "blue3";
         var root = document.documentElement;
-        var dark = e === "dark" || e === "blue3";
         root.classList.toggle("dark", dark);
-        root.classList.toggle("blue1", e === "blue1");
-        root.classList.toggle("blue2", e === "blue2");
-        root.classList.toggle("blue3", false);
-        root.classList.toggle("graphite", e === "blue3");
+        root.classList.toggle("graphite", dark);
+        root.classList.toggle("blue2", !dark);
+        root.classList.remove("blue1", "blue3");
         root.style.colorScheme = dark ? "dark" : "light";
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", COLORS[e]);
+        if (meta) meta.setAttribute("content", COLORS[dark ? "blue3" : "blue2"]);
     }
+    // באוטומטי: כשהמכשיר מחליף מצב, האתר עובר איתו מיד
     if (mq.addEventListener) mq.addEventListener("change", apply); else if (mq.addListener) mq.addListener(apply);
+    // גיבוי: חלק מהדפדפנים לא שולחים את האירוע תמיד - בודקים שוב כשחוזרים לדף (אחרי שינוי מצב בהגדרות הטלפון)
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) apply(); });
+    window.addEventListener("focus", apply);
+    window.addEventListener("pageshow", apply);
     window.appearance = {
         get: pref,
         effective: effective,
-        set: function (v) { try { localStorage.setItem(KEY, v); } catch (e) { } apply(); }
+        set: function (v) { try { localStorage.setItem(KEY, normalize(v)); } catch (e) { } apply(); }
     };
     apply();
 })();

@@ -11,28 +11,13 @@ namespace OfekTutor;
 /// </summary>
 public static class Theme
 {
-    /// <summary>האם הטלפון במצב כהה.</summary>
-    public static bool Dark
-    {
-        get
-        {
-            var app = Application.Current;
-            if (app == null) return false;
-            if (app.UserAppTheme != AppTheme.Unspecified) return app.UserAppTheme == AppTheme.Dark;
-#if ANDROID
-            // אוטומטי: לפי המסך עצמו (הדיווח הכללי של MAUI לפעמים מאחר בפתיחה)
-            var config = Platform.CurrentActivity?.Resources?.Configuration;
-            if (config != null)
-                return (config.UiMode & Android.Content.Res.UiMode.NightMask) == Android.Content.Res.UiMode.NightYes;
-#endif
-            return app.RequestedTheme == AppTheme.Dark;
-        }
-    }
+    /// <summary>האם האפליקציה בכהה: נבחר "כהה", או "אוטומטי" כשהטלפון כהה (Appearance).</summary>
+    public static bool Dark => Appearance.IsDark;
 
     /// <summary>ערכת צבעים בהירה נוספת: 0 = בהיר רגיל (או כהה), 1 = כחול 1 (תכלת וכחול לילה), 2 = כחול 2 (אוף וייט וכחול לילה).</summary>
-    public static int Blue => Dark ? 0 : Appearance.BlueStyle;
+    public static int Blue => Dark ? 0 : 2;
     /// <summary>כחול 2 כהה ("גרפיט"): הגרסה הכהה של כחול 2 - רקע אפור קר, כרטיס בולט בכחול לילה, הדגשות בתכלת.</summary>
-    public static bool Graphite => Dark && Appearance.BlueStyle == 3;
+    public static bool Graphite => Dark;
     /// <summary>מפתח הערכה הנוכחית - App בונה את המסכים מחדש כשהוא משתנה.</summary>
     public static string Key => Graphite ? "graphite" : Dark ? "dark" : "light" + Blue;
     /// <summary>בכחול 2 ובכחול 2 כהה הכרטיס הבולט כחול לילה עם טקסט לבן (בכחול 1 הוא לבן).</summary>

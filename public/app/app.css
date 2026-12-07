@@ -588,8 +588,8 @@ html.dark .spinner, html.dark .spinner.small { background: conic-gradient(from 0
 /* בחירת המראה בתפריט הצד */
 .appearance { padding: 6px 18px 10px; }
 .appearance-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-.seg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
-.seg button { padding: 8px 0; border-radius: 9px; font-size: 12px; color: var(--primary-dark); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
+.seg button { padding: 8px 0; border-radius: 9px; font-size: 13px; color: var(--primary-dark); }
 .seg button.on { background: var(--hero); color: #fff; box-shadow: var(--btn-shadow); }
 
 /* ================= כחול 1: רקע תכלת, כרטיסים לבנים, כפתור כחול מלא ================= */

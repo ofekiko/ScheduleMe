@@ -35,20 +35,22 @@ const isStandalone = () => window.matchMedia("(display-mode: standalone)").match
 
 // מראה: אוטומטי (לפי המכשיר) / בהיר / כהה - נשמר בדפדפן (theme.js)
 function appearancePicker() {
-    const options = [["light", "בהיר"], ["dark", "כהה"], ["blue1", "כחול 1"], ["blue2", "כחול 2"], ["blue3", "כחול כהה"]];
-    const classes = ["dark", "blue1", "blue2", "graphite"];
+    // auto = לפי המכשיר, blue2 = בהיר, blue3 = כהה (theme.js)
+    const options = [["auto", "אוטומטי"], ["blue2", "בהיר"], ["blue3", "כהה"]];
     const effective = () => {
+        if (window.appearance) return window.appearance.get();
         let p = "auto";
         try { p = localStorage.getItem("appearance") || "auto"; } catch (e) { }
-        if (!options.some(o => o[0] === p)) p = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        return p;
+        return p === "light" || p === "blue1" ? "blue2" : p === "dark" ? "blue3" : options.some(o => o[0] === p) ? p : "auto";
     };
     // מחיל בעצמו (גם אם theme.js לא נטען, למשל דף ישן שנשאר פתוח)
     const apply = value => {
         if (window.appearance) { window.appearance.set(value); return; }
         try { localStorage.setItem("appearance", value); } catch (e) { }
-        classes.forEach(c => document.documentElement.classList.toggle(c, c === value || (value === "blue3" && (c === "dark" || c === "graphite"))));
-        document.documentElement.style.colorScheme = value === "dark" || value === "blue3" ? "dark" : "light";
+        const dark = value === "blue3" || (value === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        const root = document.documentElement;
+        root.classList.toggle("dark", dark); root.classList.toggle("graphite", dark); root.classList.toggle("blue2", !dark);
+        root.style.colorScheme = dark ? "dark" : "light";
     };
     const buttons = options.map(([value, text]) => h("button", {
         type: "button", "aria-pressed": String(effective() === value),

@@ -35,6 +35,7 @@ public partial class App : Application
 	/// <summary>אם המסך הראשי נבנה במצב אחר מהמצב הנוכחי - בונים אותו מחדש (על אותו טאב).</summary>
 	public static void CheckTheme() => MainThread.BeginInvokeOnMainThread(() =>
 	{
+		Appearance.Apply();   // באוטומטי: אם הטלפון החליף מצב, האפליקציה עוברת איתו
 #if ANDROID
 		MainActivity.ApplySystemBars();
 #endif

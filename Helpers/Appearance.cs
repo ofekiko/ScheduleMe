@@ -3,36 +3,56 @@ using Microsoft.Maui.Controls.Shapes;
 namespace OfekTutor;
 
 /// <summary>
-/// בחירת המראה: בהיר, כהה, כחול 1, כחול 2 או כחול 2 כהה (נשמר כ-blue3). נשמר במכשיר.
-/// כל עוד לא נבחר כלום - אוטומטי: בהיר או כהה לפי הגדרת הטלפון.
-/// שינוי הבחירה מחליף את UserAppTheme, ו-App בונה את המסכים מחדש בצבעים החדשים.
+/// בחירת המראה: אוטומטי (לפי הטלפון), בהיר (כחול 2) או כהה (כחול 2 כהה - גרפיט). נשמר במכשיר.
+/// באוטומטי המצב נקבע לפי ההגדרה של הטלפון עצמו (Resources.System), לא לפי מה שהאפליקציה כפתה קודם -
+/// כך מעבר מ"כהה" ל"אוטומטי" בטלפון בהיר באמת חוזר לבהיר. בכל פעם שהמצב נבדק (App.CheckTheme) הבחירה מוחלת מחדש.
 /// </summary>
 public static class Appearance
 {
     private const string Key = "appearance";
-    public const string Auto = "auto", Light = "light", Dark = "dark", Blue1 = "blue1", Blue2 = "blue2", Blue3 = "blue3";
+    // הערכים השמורים נשארו מהגרסאות הקודמות: blue2 = בהיר, blue3 = כהה
+    public const string Auto = "auto", Light = "blue2", Dark = "blue3";
 
     private static string? _current;
-    public static string Current => _current ??= Preferences.Default.Get(Key, Auto);
+    public static string Current => _current ??= Normalize(Preferences.Default.Get(Key, Auto));
 
-    /// <summary>1 = כחול 1, 2 = כחול 2, 3 = כחול 2 כהה, אחרת 0.</summary>
-    public static int BlueStyle => Current switch { Blue1 => 1, Blue2 => 2, Blue3 => 3, _ => 0 };
+    /// <summary>בחירות ישנות (בהיר / כחול 1 / כהה הישנים) עוברות לבהיר / כהה החדשים.</summary>
+    private static string Normalize(string? value) => value switch
+    {
+        Light or "light" or "blue1" => Light,
+        Dark or "dark" => Dark,
+        _ => Auto
+    };
 
-    /// <summary>מחיל את הבחירה השמורה (בפתיחת האפליקציה ואחרי שינוי).</summary>
+    /// <summary>האם הטלפון עצמו במצב כהה (בלי קשר למה שנבחר באפליקציה).</summary>
+    public static bool SystemDark
+    {
+        get
+        {
+#if ANDROID
+            var config = Android.Content.Res.Resources.System?.Configuration;
+            if (config != null)
+                return (config.UiMode & Android.Content.Res.UiMode.NightMask) == Android.Content.Res.UiMode.NightYes;
+#endif
+            return Application.Current?.PlatformAppTheme == AppTheme.Dark;
+        }
+    }
+
+    /// <summary>האם האפליקציה מוצגת עכשיו בכהה: כהה, או אוטומטי כשהטלפון כהה.</summary>
+    public static bool IsDark => Current == Dark || (Current == Auto && SystemDark);
+
+    /// <summary>מחיל את הבחירה (בפתיחה, אחרי שינוי, וכשהטלפון מחליף מצב). משנה רק אם צריך.</summary>
     public static void Apply(Application? app = null)
     {
         app ??= Application.Current;
         if (app == null) return;
-        app.UserAppTheme = Current switch
-        {
-            Light or Blue1 or Blue2 => AppTheme.Light,
-            Dark or Blue3 => AppTheme.Dark,
-            _ => AppTheme.Unspecified
-        };
+        var wanted = IsDark ? AppTheme.Dark : AppTheme.Light;
+        if (app.UserAppTheme != wanted) app.UserAppTheme = wanted;
     }
 
     public static void Set(string value)
     {
+        value = Normalize(value);
         if (value == Current) return;
         Preferences.Default.Set(Key, value);
         _current = value;
@@ -40,13 +60,10 @@ public static class Appearance
         App.CheckTheme();   // בונה מחדש מיד, גם אם האירוע של MAUI לא הגיע
     }
 
-    /// <summary>מה מסומן בשורה: הבחירה, ובאוטומטי - בהיר או כהה לפי הטלפון.</summary>
-    private static string Effective => Current == Auto ? (Theme.Dark ? Dark : Light) : Current;
-
-    /// <summary>שורת "מראה": חמישה כפתורים צמודים, הנבחר מלא.</summary>
+    /// <summary>שורת "מראה": שלושה כפתורים צמודים (אוטומטי / בהיר / כהה), הנבחר מלא.</summary>
     public static View Picker()
     {
-        var options = new[] { (Light, "בהיר"), (Dark, "כהה"), (Blue1, "כחול 1"), (Blue2, "כחול 2"), (Blue3, "כחול כהה") };
+        var options = new[] { (Auto, "אוטומטי"), (Light, "בהיר"), (Dark, "כהה") };
         var grid = new Grid { ColumnSpacing = 3 };
         var segments = new List<(string value, Border box, Label label)>();
 
@@ -54,7 +71,7 @@ public static class Appearance
         {
             foreach (var (value, box, label) in segments)
             {
-                bool on = value == Effective;
+                bool on = value == Current;
                 box.Background = on ? Theme.HeroBrush : new SolidColorBrush(Colors.Transparent);
                 label.TextColor = on ? Colors.White : Theme.ButtonText;
             }
@@ -64,7 +81,7 @@ public static class Appearance
         {
             var (value, text) = options[i];
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            var label = new Label { Text = text, FontSize = 12, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
+            var label = new Label { Text = text, FontSize = 13, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
             var box = new Border
             {
                 StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 9 },
@@ -73,7 +90,7 @@ public static class Appearance
             box.OnTap(() =>
             {
                 Set(value);
-                Paint(); // אם הצבעים לא השתנו (למשל מאוטומטי לכהה כשהטלפון כהה) המסך לא נבנה מחדש
+                Paint(); // אם הצבעים לא השתנו (למשל מבהיר לאוטומטי כשהטלפון בהיר) המסך לא נבנה מחדש
             });
             segments.Add((value, box, label));
             grid.Add(box, i, 0);
