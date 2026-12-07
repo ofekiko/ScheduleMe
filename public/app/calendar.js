@@ -579,7 +579,7 @@ export async function onLessonTapped(l) {
         case "join": window.open(l.OnlineLink, "_blank"); break;
         case "move":
             if (tooLate(l)) return alertBox("אי אפשר להעביר", `אפשר להעביר שיעור עד ${cal.cancelMinHours} שעות לפני שהוא מתחיל.\nאם קרה משהו, פנו לאופק.
-ביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: 50 ₪, ופחות משעתיים לפני השיעור או אי הגעה - 100 ₪.`);
+ביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: 50 ₪, פחות משעתיים לפני השיעור - 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.`);
             cal.moving = l; cal.selected = l.DateString; draw(); window.scrollTo(0, 0);
             break;
         case "note": return editNote(l);
@@ -587,7 +587,7 @@ export async function onLessonTapped(l) {
         case "add": return addToCalendar(l);
         case "cancel":
             if (tooLate(l)) return alertBox("מועד הביטול חלף", `ניתן לבטל שיעור עד ${cal.cancelMinHours} שעות לפני תחילתו. לביטול שיעור לאחר מועד זה, יש לפנות לאופק.
-ביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: 50 ₪, ופחות משעתיים לפני השיעור או אי הגעה - 100 ₪.`, "הבנתי");
+ביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: 50 ₪, פחות משעתיים לפני השיעור - 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.`, "הבנתי");
             return cancelLesson(l);
     }
 }

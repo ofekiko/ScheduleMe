@@ -252,7 +252,7 @@ async function startSession() {
     // חשבון שנרשם לפני התקנון (או לפני העדכון האחרון שלו): מאשרים פעם אחת
     if (state.profile.TermsAccepted !== TERMS_VERSION) {
         while (!(await confirmBox("התקנון עודכן",
-            "כדי להמשיך צריך לאשר את תקנון השימוש. בין השאר: ביטול מאוחר - 50 ₪, וביטול פחות משעתיים לפני השיעור או אי הגעה - 100 ₪.",
+            "כדי להמשיך צריך לאשר את תקנון השימוש. בין השאר: ביטול מאוחר - 50 ₪, ביטול פחות משעתיים לפני השיעור - 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.",
             "אני מסכים/ה", "לקריאת התקנון"))) window.open("/terms/", "_blank");
         await saveProfile({ TermsAccepted: TERMS_VERSION }).catch(() => { });
         state.profile.TermsAccepted = TERMS_VERSION;

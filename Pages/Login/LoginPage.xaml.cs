@@ -188,7 +188,7 @@ public partial class LoginPage : ContentPage
             }
 
             bool agreed = await Popups.ShowConfirm("התקנון עודכן",
-                "כדי להמשיך צריך לאשר את תקנון השימוש. בין השאר: ביטול מאוחר - 50 ₪, וביטול פחות משעתיים לפני השיעור או אי הגעה - 100 ₪.",
+                "כדי להמשיך צריך לאשר את תקנון השימוש. בין השאר: ביטול מאוחר - 50 ₪, ביטול פחות משעתיים לפני השיעור - 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.",
                 "אני מסכים/ה", "לקריאת התקנון");
             if (agreed) await Accept();
             else await Navigation.PushAsync(new TermsPage(Accept));
