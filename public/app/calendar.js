@@ -85,7 +85,7 @@ export function renderCalendar() {
     body = h("div", { class: "cal-body" });
     onSwipe(body, next => { shiftWeek(next ? 1 : -1); slideIn(next); });
     const head = header();
-    screen(monthBtn, body, { tab: "calendar", header: head, end: todayBtn });
+    screen(monthBtn, body, { tab: "calendar", header: head });
     const ready = cal.loadedWeeks.has(weekStart(cal.selected));
     draw();
     const done = ready ? ensureWeek(cal.selected) : reload();
@@ -96,11 +96,10 @@ export function renderCalendar() {
     if (ready) reload(); // מרעננים ברקע (שינויים מאז הטעינה האחרונה)
 }
 
-let headEl, monthBtn, todayBtn;
+let headEl, monthBtn;
 function header() {
-    // שורה עליונה (בסרגל של ☰): החודש ⌄ פותח בחירת יום, ו"היום" רק כשנמצאים בשבוע אחר
+    // שורה עליונה (בסרגל של ☰): החודש ⌄ פותח בחירת יום
     monthBtn = h("button", { class: "cal-month", "aria-label": "בחירת יום", onclick: pickDate });
-    todayBtn = h("button", { class: "cal-chip today", onclick: () => goTo(israelNow().date) }, "היום");
     headEl = h("header", { class: "cal-head" });
     onSwipe(headEl, next => shiftWeek(next ? 7 : -7));
     drawHeader();
@@ -147,7 +146,6 @@ function drawHeader() {
             hasMine ? h("span", { class: "dot" }) : null));
     }
     monthBtn.replaceChildren(h("h1", {}, monthText(s)), icon("expand_more"));
-    todayBtn.style.visibility = weekStart(s) === weekStart(today) ? "hidden" : "";
     // סרגל הימים, ובקצוות חיצים לשבוע קודם/הבא (בעברית "קודם" מימין)
     headEl.replaceChildren(h("div", { class: "cal-week" },
         h("button", { class: "week-arrow", "aria-label": "שבוע קודם", onclick: () => shiftWeek(-7) }, icon("chevron_right")),
@@ -243,7 +241,7 @@ function draw() {
     if (cal.moving) {
         body.append(h("div", { class: "banner info" }, icon("swap_horiz"),
             h("span", { style: "flex:1" }, `בחרו זמן חדש ל${lessonTitle(cal.moving)}${cal.moving.IsRecurring ? " (רק לשבוע הזה)" : ""} מ-${dm(cal.moving.DateString)} ${cal.moving.StartTimeString}. אפשר לעבור בין ימים ושבועות.`),
-            h("button", { class: "round-btn", style: "height:34px", onclick: () => { cal.moving = null; draw(); } }, "ביטול")));
+            h("button", { class: "round-btn danger", style: "height:34px", onclick: () => { cal.moving = null; draw(); } }, "ביטול")));
     }
 
     if (dayOfWeek(s) === 6) {
@@ -305,6 +303,8 @@ function draw() {
     const cta = h("button", { class: "slot-cta", hidden: true });
     let picked = null;
     const pick = (btn, time, shown) => {
+        // לחיצה נוספת על אותה שעה מבטלת את הבחירה
+        if (picked === time) { btn.classList.remove("sel"); picked = null; cta.hidden = true; return; }
         secs.querySelectorAll(".slot.sel").forEach(b => b.classList.remove("sel"));
         btn.classList.add("sel");
         picked = time;
@@ -606,6 +606,7 @@ export async function onLessonTapped(l) {
     const opts = [];
     if (l.IsOnline && l.OnlineLink) opts.push({ text: "הצטרפות לשיעור אונליין", icon: "videocam", value: "join" });
     opts.push({ text: "העברה לזמן אחר", icon: "swap_horiz", value: "move" });
+    opts.push({ text: l.IsRecurring ? "שינוי משך השיעור לשבוע הזה" : "שינוי משך השיעור", icon: "timelapse", value: "length" });
     const nf = (l.Files || []).length;
     opts.push({ text: nf === 0 ? "הערות וקבצים" : nf === 1 ? "הערות וקבצים (קובץ אחד)" : `הערות וקבצים (${nf} קבצים)`, icon: "edit_note", value: "note" });
     if (!l.IsRecurring && l.IsOnline) opts.push({ text: "העברה לשיעור פרונטלי", icon: "home", value: "home" });
@@ -622,6 +623,10 @@ export async function onLessonTapped(l) {
 ביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: 50 ₪, פחות משעתיים לפני השיעור - 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.`);
             cal.moving = l; cal.selected = l.DateString; draw(); window.scrollTo(0, 0);
             break;
+        case "length":
+            if (tooLate(l)) return alertBox("אי אפשר לשנות", `אפשר לשנות את משך השיעור עד ${cal.cancelMinHours} שעות לפני שהוא מתחיל.
+אם קרה משהו, פנו לאופק.`);
+            return changeLength(l);
         case "note": return editNote(l);
         case "online": case "home": return switchOnline(l, action === "online");
         case "add": return addToCalendar(l);
@@ -675,6 +680,26 @@ async function cancelLesson(l) {
     catch (e) { await reload(); done(); return alertBox("השיעור לא בוטל", e.message); }
     await reload(); done();
     toast("השיעור בוטל");
+}
+
+/** שינוי משך שיעור עתידי (באותו יום ושעה): רק אורכים שנכנסים לפני השיעור הבא. */
+async function changeLength(l) {
+    const r = state.rules, start = toMinutes(l.StartTimeString);
+    const others = entriesFor(l.DateString).filter(e => !sameLesson(e, l))
+        .map(e => ({ start: toMinutes(e.StartTimeString), end: toMinutes(e.StartTimeString) + e.DurationMinutes + r.breakMinutes }));
+    const lengths = [60, 90, 120].filter(m => m !== l.DurationMinutes)
+        .filter(m => fits(others, start, m))
+        .filter(m => dayOfWeek(l.DateString) !== 5 || start + m + r.breakMinutes <= r.fridayEnd);
+    if (!lengths.length) return alertBox("אין אפשרות להאריך", "אחרי השיעור הזה יש שיעור אחר, ולכן אי אפשר להאריך אותו.");
+    const duration = await sheet(`שינוי משך השיעור
+עכשיו: ${lengthText(l.DurationMinutes)}, מ-${l.StartTimeString}`,
+        lengths.map(m => ({ text: `${lengthText(m)} (עד ${fromMinutes(start + m)})`, value: m })));
+    if (!duration) return;
+    const done = busy("מעדכן את השיעור...");
+    try { await api.moveLesson(l, l.DateString, l.StartTimeString, duration); }
+    catch (e) { await reload(); done(); return alertBox("המשך לא שונה", e.message); }
+    await reload(); done();
+    toast(`השיעור עודכן ל${lengthText(duration)}`);
 }
 
 async function onMoveTarget(time) {

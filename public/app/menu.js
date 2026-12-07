@@ -149,43 +149,74 @@ const iconFor = m => m.FromTeacher ? "campaign" : /בוטל/.test(m.Title) ? "ev
 
 export async function renderMessages() {
     const list = h("div", {}, spinner());
-    const clearAll = h("button", { class: "top-text-btn", style: "visibility:hidden", onclick: removeAll }, icon("delete_sweep"), "מחיקת הכל");
-    screen("הודעות", list, { back: () => history.length > 1 ? history.back() : go("home"), end: clearAll });
+    // "בחירה": מסמנים הודעות (או "בחירת הכל") ולוחצים "מחיקה"
+    const selectBtn = h("button", { class: "top-text-btn", style: "visibility:hidden", onclick: () => setSelecting(!selecting) }, icon("checklist"), "בחירה");
+    screen("הודעות", list, { back: () => history.length > 1 ? history.back() : go("home"), end: selectBtn });
     let items;
     try { items = (await loadMessages()).items; }
     catch (e) { list.replaceChildren(); return alertBox("שגיאה", "לא הצלחנו לטעון את ההודעות."); }
     markMessagesSeen().catch(() => {});
     setUnread(0);
-    if (!items.length) {
-        list.replaceChildren(h("div", { class: "empty" }, icon("forum"), h("h2", {}, "אין הודעות"), "כאן יופיעו הודעות מאופק, תזכורות לשיעורים ועדכונים."));
-        return;
-    }
     const empty = () => h("div", { class: "empty" }, icon("forum"), h("h2", {}, "אין הודעות"), "כאן יופיעו הודעות מאופק, תזכורות לשיעורים ועדכונים.");
-    clearAll.style.visibility = "visible";
-    // "מחיקת הכל": בלי חלון אישור - מוחק את כל ההודעות שמוצגות
-    async function removeAll() {
-        clearAll.style.visibility = "hidden";
-        list.replaceChildren(spinner());
-        const results = await Promise.allSettled(items.map(m => deleteMessage(m)));
-        if (results.some(r => r.status === "rejected")) { alertBox("שגיאה", "לא הצלחנו למחוק את כל ההודעות."); return renderMessages(); }
-        list.replaceChildren(empty());
+    if (!items.length) { list.replaceChildren(empty()); return; }
+    selectBtn.style.visibility = "visible";
+
+    let selecting = false;
+    const chosen = new Set();
+    const cards = new Map();
+    const allBtn = h("button", { class: "btn secondary", onclick: () => { chosen.size === items.length ? chosen.clear() : items.forEach(m => chosen.add(m)); paint(); } });
+    const delBtn = h("button", { class: "btn danger", onclick: removeChosen });
+    const bar = h("div", { class: "msg-select-bar", hidden: true }, allBtn, delBtn);
+
+    function paint() {
+        list.classList.toggle("selecting", selecting);
+        bar.hidden = !selecting;
+        selectBtn.replaceChildren(...(selecting ? ["ביטול"] : [icon("checklist"), "בחירה"]));
+        for (const [m, card] of cards) card.classList.toggle("chosen", chosen.has(m));
+        allBtn.textContent = chosen.size === items.length ? "ביטול הבחירה" : "בחירת הכל";
+        delBtn.disabled = chosen.size === 0;
+        delBtn.replaceChildren(icon("delete"), chosen.size ? ` מחיקה (${chosen.size})` : " מחיקה");
     }
-    list.replaceChildren(...items.map(m => {
+    function setSelecting(on) { selecting = on; chosen.clear(); paint(); }
+    function done() {
+        if (!items.length) { selectBtn.style.visibility = "hidden"; bar.hidden = true; list.replaceChildren(empty()); }
+    }
+
+    // בלי חלון אישור - מוחק את ההודעות שסומנו
+    async function removeChosen() {
+        const del = [...chosen];
+        if (!del.length) return;
+        del.forEach(m => cards.get(m).classList.add("gone"));
+        const results = await Promise.allSettled(del.map(m => deleteMessage(m)));
+        del.forEach((m, k) => {
+            if (results[k].status === "fulfilled") { items.splice(items.indexOf(m), 1); cards.get(m).remove(); cards.delete(m); }
+            else cards.get(m).classList.remove("gone");
+        });
+        if (results.some(r => r.status === "rejected")) alertBox("שגיאה", "לא הצלחנו למחוק חלק מההודעות.");
+        setSelecting(false);
+        done();
+    }
+
+    const cardList = items.map(m => {
         const card = h("div", { class: `card msg${m.FromTeacher ? " teacher" : ""}` },
-            h("div", { class: "msg-head" }, icon(iconFor(m)), h("b", {}, m.Title), h("span", { class: "msg-when" }, when(m.At)),
-                h("button", { class: "msg-x", "aria-label": "מחיקת ההודעה", onclick: remove }, icon("close"))),
+            h("div", { class: "msg-head" }, h("span", { class: "msg-check" }, icon("check")), icon(iconFor(m)), h("b", {}, m.Title), h("span", { class: "msg-when" }, when(m.At)),
+                h("button", { class: "msg-x", "aria-label": "מחיקת ההודעה", onclick: e => { e.stopPropagation(); remove(); } }, icon("close"))),
             m.Body ? h("div", { class: "msg-body pre" }, m.Body) : null);
+        card.addEventListener("click", () => { if (!selecting) return; chosen.has(m) ? chosen.delete(m) : chosen.add(m); paint(); });
+        cards.set(m, card);
         async function remove() {
             card.classList.add("gone");
             try {
                 await deleteMessage(m);
                 items.splice(items.indexOf(m), 1);
-                setTimeout(() => { card.remove(); if (!list.children.length) { clearAll.style.visibility = "hidden"; list.replaceChildren(empty()); } }, 150);
+                setTimeout(() => { card.remove(); cards.delete(m); done(); }, 150);
             } catch (e) {
                 card.classList.remove("gone");
                 alertBox("שגיאה", "לא הצלחנו למחוק את ההודעה.");
             }
         }
         return card;
-    }));
+    });
+    list.replaceChildren(...cardList, bar);
+    paint();
 }

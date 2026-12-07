@@ -107,7 +107,7 @@ public static class MessagesState
 /// <summary>
 /// "הודעות" (מתפריט הצד): הודעות של אופק לכל התלמידים (בכחול, למעלה לפי התאריך) והתראות אישיות -
 /// תזכורות, שיעור שבוטל, מקום שהתפנה. מהחדש לישן, חודש אחורה.
-/// X על הודעה מוחק אותה, ו"מחיקת הכל" בסרגל העליון מוחק את כולן (בלי חלון אישור).
+/// X על הודעה מוחק אותה. "בחירה" בסרגל העליון: מסמנים הודעות (או "בחירת הכל") ולוחצים "מחיקה" - בלי חלון אישור.
 /// </summary>
 public class MessagesPage : ContentPage
 {
@@ -115,7 +115,14 @@ public class MessagesPage : ContentPage
     private readonly VerticalStackLayout _list = new() { Padding = new Thickness(16, 14, 16, 24), Spacing = 10 };
     private static readonly System.Globalization.CultureInfo Hebrew = new("he-IL");
     private List<MessageItem> _items = new();
-    private readonly ToolbarItem _deleteAll;
+    private readonly ToolbarItem _selectItem;
+    private bool _selecting;
+    private readonly HashSet<MessageItem> _chosen = new();
+    private readonly Dictionary<MessageItem, (Border Card, Border Check, View Close, Brush BaseStroke, double BaseThickness)> _cards = new();
+    private readonly Grid _bar;
+    private readonly Label _allText = new() { FontSize = 15, TextColor = Theme.PrimaryText, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
+    private readonly Label _delText = new() { FontSize = 15, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
+    private readonly Border _delButton;
 
     public MessagesPage()
     {
@@ -124,34 +131,94 @@ public class MessagesPage : ContentPage
         BackgroundColor = Theme.Page;
         var refresh = new RefreshView { Content = new ScrollView { Content = _list }, RefreshColor = Theme.Primary };
         refresh.Refreshing += async (s, e) => { await Load(); refresh.IsRefreshing = false; };
-        Content = new Grid { Children = { refresh, _popups } };
-        _deleteAll = new ToolbarItem { Text = "מחיקת הכל", Order = ToolbarItemOrder.Primary, Command = new Command(async () => await DeleteAll()) };
-    }
+        _selectItem = new ToolbarItem { Text = "בחירה", Order = ToolbarItemOrder.Primary, Command = new Command(() => SetSelecting(!_selecting)) };
 
-    /// <summary>"מחיקת הכל": מוחק את כל ההודעות שמוצגות (התראות אישיות נמחקות, הודעות של אופק מוסתרות).</summary>
-    private async Task DeleteAll()
-    {
-        if (_items.Count == 0) return;
-        var all = _items.ToList();
-        _items.Clear();
-        ToolbarItems.Remove(_deleteAll);
-        _list.Children.Clear();
-        _list.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 80, 0, 0) });
-        try { await Task.WhenAll(all.Select(MessagesState.Delete)); }
-        catch (Exception ex)
+        // הסרגל התחתון במצב בחירה: "בחירת הכל" ו"מחיקה (N)" באדום
+        var allButton = new Border
         {
-            AppLog.Error("MessagesPage.DeleteAll", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו למחוק את כל ההודעות.", "סגור");
-        }
-        await Load();
+            BackgroundColor = Theme.Surface, Stroke = Theme.ChipBorder, StrokeThickness = 1.5, HeightRequest = 48,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 }, Content = _allText
+        }.OnTap(() => { if (_chosen.Count == _items.Count) _chosen.Clear(); else foreach (var m in _items) _chosen.Add(m); Paint(); });
+        _delButton = new Border
+        {
+            BackgroundColor = Theme.Danger, StrokeThickness = 0, HeightRequest = 48,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+            Content = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Center, Children = { Theme.Icon("delete", Colors.White, 20), _delText } }
+        };
+        _delButton.OnTap(() => _ = DeleteChosen());
+        _bar = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 10,
+            Padding = new Thickness(16, 10, 16, 16), BackgroundColor = Theme.Page, IsVisible = false
+        };
+        _bar.Add(allButton, 0, 0);
+        _bar.Add(_delButton, 1, 0);
+
+        var root = new Grid { RowDefinitions = { new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
+        root.Add(refresh, 0, 0);
+        root.Add(_bar, 0, 1);
+        root.Add(_popups, 0, 0);
+        Grid.SetRowSpan(_popups, 2);
+        Content = root;
     }
 
-    /// <summary>הכפתור "מחיקת הכל" מופיע רק כשיש הודעות.</summary>
-    private void SyncDeleteAll()
+    private void SetSelecting(bool on)
+    {
+        _selecting = on;
+        _chosen.Clear();
+        Paint();
+    }
+
+    /// <summary>מצייר מחדש את מצב הבחירה: עיגולי סימון, הסרגל התחתון וטקסט הכפתורים.</summary>
+    private void Paint()
+    {
+        _selectItem.Text = _selecting ? "ביטול" : "בחירה";
+        _bar.IsVisible = _selecting;
+        foreach (var (m, v) in _cards)
+        {
+            bool on = _chosen.Contains(m);
+            v.Check.IsVisible = _selecting;
+            v.Close.IsVisible = !_selecting;
+            v.Check.BackgroundColor = on ? Theme.Primary : Colors.Transparent;
+            v.Check.Stroke = on ? Theme.Primary : Theme.TextFaint;
+            v.Check.Content!.IsVisible = on;
+            v.Card.Stroke = on ? new SolidColorBrush(Theme.Primary) : v.BaseStroke;
+            v.Card.StrokeThickness = on ? 2 : v.BaseThickness;
+        }
+        _allText.Text = _items.Count > 0 && _chosen.Count == _items.Count ? "ביטול הבחירה" : "בחירת הכל";
+        _delText.Text = _chosen.Count > 0 ? $"מחיקה ({_chosen.Count})" : "מחיקה";
+        _delButton.Opacity = _chosen.Count > 0 ? 1 : 0.5;
+    }
+
+    /// <summary>מוחק את ההודעות שסומנו (התראות אישיות נמחקות, הודעות של אופק מוסתרות).</summary>
+    private async Task DeleteChosen()
+    {
+        var del = _chosen.ToList();
+        if (del.Count == 0) return;
+        foreach (var m in del) _cards[m].Card.Opacity = 0.3;
+        var results = await Task.WhenAll(del.Select(async m =>
+        {
+            try { await MessagesState.Delete(m); return true; }
+            catch (Exception ex) { AppLog.Error("MessagesPage.DeleteChosen", ex); return false; }
+        }));
+        for (int i = 0; i < del.Count; i++)
+        {
+            var m = del[i];
+            if (results[i]) { _list.Children.Remove(_cards[m].Card); _cards.Remove(m); _items.Remove(m); }
+            else _cards[m].Card.Opacity = 1;
+        }
+        SetSelecting(false);
+        SyncSelectButton();
+        if (results.Any(r => !r)) await _popups.ShowAlert("שגיאה", "לא הצלחנו למחוק חלק מההודעות.", "סגור");
+        if (_items.Count == 0) await Load(); // "אין הודעות"
+    }
+
+    /// <summary>הכפתור "בחירה" מופיע רק כשיש הודעות.</summary>
+    private void SyncSelectButton()
     {
         bool show = _items.Count > 0;
-        if (show && !ToolbarItems.Contains(_deleteAll)) ToolbarItems.Add(_deleteAll);
-        else if (!show) ToolbarItems.Remove(_deleteAll);
+        if (show && !ToolbarItems.Contains(_selectItem)) ToolbarItems.Add(_selectItem);
+        else if (!show) { ToolbarItems.Remove(_selectItem); if (_selecting) SetSelecting(false); }
     }
 
     protected override async void OnAppearing()
@@ -176,8 +243,10 @@ public class MessagesPage : ContentPage
         }
 
         _list.Children.Clear();
+        _cards.Clear();
+        _chosen.Clear();
         _items = items;
-        SyncDeleteAll();
+        SyncSelectButton();
         if (items.Count == 0)
         {
             _list.Children.Add(new VerticalStackLayout
@@ -193,6 +262,7 @@ public class MessagesPage : ContentPage
             return;
         }
         foreach (var m in items) _list.Children.Add(Card(m));
+        Paint();
     }
 
     private async Task Remove(MessageItem m, View card)
@@ -202,7 +272,8 @@ public class MessagesPage : ContentPage
             await card.FadeToAsync(0, 150);
             _list.Children.Remove(card);
             _items.Remove(m);
-            SyncDeleteAll();
+            _cards.Remove(m);
+            SyncSelectButton();
             await MessagesState.Delete(m);
             if (_list.Children.Count == 0) await Load(); // "אין הודעות"
         }
@@ -230,29 +301,45 @@ public class MessagesPage : ContentPage
         m.Title.Contains("בוטל") ? "event_busy" :
         m.Title.Contains("התפנה") ? "event_available" :
         m.Title.Contains("הועבר") ? "swap_horiz" :
+        m.Title.Contains("משך") ? "timelapse" :
         m.Title.Contains("נקבע") ? "event" :
         m.Title.Contains("תזכורת") || m.Title.Contains("מחר") || m.Title.Contains("היום") ? "alarm" : "notifications";
 
     private View Card(MessageItem m)
     {
         Color fg = m.FromTeacher ? Theme.PrimaryText : Theme.Text;
-        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
+        var head = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 8
+        };
+        // עיגול סימון (רק במצב בחירה)
+        var check = new Border
+        {
+            WidthRequest = 22, HeightRequest = 22, StrokeThickness = 1.5, Stroke = Theme.TextFaint, BackgroundColor = Colors.Transparent,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(), VerticalOptions = LayoutOptions.Center, IsVisible = false,
+            Content = Theme.Icon("check", Colors.White, 16)
+        };
+        head.Add(check, 0, 0);
         // X קטן למחיקה (אזור הלחיצה גדול מהאייקון)
         var close = new Grid { WidthRequest = 30, HeightRequest = 30, Margin = new Thickness(0, -6, 0, -6), Children = { Theme.Icon("close", Theme.TextFaint, 18) } };
-        head.Add(close, 3, 0);
-        head.Add(Theme.Icon(IconFor(m), m.FromTeacher ? Theme.Primary : Theme.Slate, 20), 0, 0);
-        head.Add(new Label { Text = m.Title, FontSize = 15, FontAttributes = FontAttributes.None, TextColor = fg, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation }, 1, 0);
-        head.Add(new Label { Text = When(m.At), FontSize = 12, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 2, 0);
+        head.Add(close, 4, 0);
+        head.Add(Theme.Icon(IconFor(m), m.FromTeacher ? Theme.Primary : Theme.Slate, 20), 1, 0);
+        head.Add(new Label { Text = m.Title, FontSize = 15, FontAttributes = FontAttributes.None, TextColor = fg, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation }, 2, 0);
+        head.Add(new Label { Text = When(m.At), FontSize = 12, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 3, 0);
         var stack = new VerticalStackLayout { Spacing = 6, Children = { head } };
         if (!string.IsNullOrWhiteSpace(m.Body))
             stack.Children.Add(new Label { Text = m.Body, FontSize = Theme.FontBody, TextColor = m.FromTeacher ? Theme.PrimaryText : Theme.TextMuted, LineBreakMode = LineBreakMode.WordWrap });
         var card = Theme.Card(stack, new Thickness(14, 12));
-        close.OnTap(() => _ = Remove(m, card));
+        close.OnTap(() => { if (!_selecting) _ = Remove(m, card); });
         if (m.FromTeacher)
         {
             card.BackgroundColor = Theme.PrimarySoft;
             card.Stroke = Theme.ChipBorder;
         }
+        // במצב בחירה: לחיצה על ההודעה מסמנת / מבטלת סימון
+        card.OnTap(() => { if (!_selecting) return; if (!_chosen.Remove(m)) _chosen.Add(m); Paint(); });
+        _cards[m] = (card, check, close, card.Stroke, card.StrokeThickness);
         return card;
     }
 }

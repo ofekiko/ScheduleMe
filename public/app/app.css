@@ -703,3 +703,20 @@ html.blue2 .slot-cta { background: #1F2D5C; }
 .slot-frame .slot-sec { margin: 9px 2px 8px; }
 .slot-frame:not(:has(.slot-wrap)) { padding-bottom: 2px; }
 html.dark .slot-frame { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .1); box-shadow: none; }
+
+/* "ביטול" בזמן העברת שיעור - אדום ובולט */
+.round-btn.danger, html.blue2 .round-btn.danger, html.dark .round-btn.danger { background: var(--danger); color: #fff; }
+
+/* הודעות: מצב בחירה */
+.msg-check { display: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--faint, #94A3B8); align-items: center; justify-content: center; flex: none; }
+.msg-check .icon { font-size: 16px; color: transparent !important; }
+.selecting .msg-check { display: flex; }
+.selecting .msg-x { display: none; }
+.selecting .msg { cursor: pointer; }
+.msg.chosen { border-color: var(--primary); box-shadow: 0 0 0 2px var(--tab-selected); }
+.msg.chosen .msg-check { background: var(--primary); border-color: var(--primary); }
+.msg.chosen .msg-check .icon { color: #fff !important; }
+.msg-select-bar { position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); display: flex; gap: 8px; margin-top: 14px; }
+.msg-select-bar[hidden] { display: none; }
+.msg-select-bar .btn { flex: 1; }
+.msg-select-bar .btn:disabled { opacity: .5; }

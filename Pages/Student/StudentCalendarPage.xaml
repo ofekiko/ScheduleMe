@@ -21,11 +21,6 @@
                         <Label x:Name="CurrentMonthLabel" FontSize="17" TextColor="{AppThemeBinding Light=#1E3A8A, Dark=#C7D2FE}" VerticalOptions="Center" />
                         <Label Text="expand_more" FontFamily="MaterialIcons" FontSize="24" TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}" VerticalOptions="Center" />
                     </HorizontalStackLayout>
-                    <!-- "היום" - רק כשנמצאים בשבוע אחר -->
-                    <Border x:Name="TodayChip" Grid.Column="2" IsVisible="False" BackgroundColor="{AppThemeBinding Light=#E0EAFF, Dark=#1E2A4A}" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="12,6" HorizontalOptions="End" VerticalOptions="Center">
-                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnTodayTapped" /></Border.GestureRecognizers>
-                        <Label Text="היום" FontSize="13" TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}" />
-                    </Border>
                 </Grid>
                 <!-- בעברית "קודם" מימין: chevron_right = שבוע קודם -->
                 <Grid ColumnDefinitions="30,*,30" Padding="4,0">
@@ -46,7 +41,7 @@
                 <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
                     <Label Grid.Column="0" Text="swap_horiz" FontFamily="MaterialIcons" FontSize="22" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" VerticalOptions="Center" />
                     <Label x:Name="MoveBannerLabel" Grid.Column="1" FontSize="14" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" VerticalOptions="Center" LineBreakMode="WordWrap" />
-                    <Button Grid.Column="2" Text="ביטול" Clicked="OnCancelMoveClicked" BackgroundColor="{AppThemeBinding Light=#EEF4FF, Dark=#1E2A4A}" TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}"
+                    <Button Grid.Column="2" Text="ביטול" Clicked="OnCancelMoveClicked" BackgroundColor="{AppThemeBinding Light=#DC2626, Dark=#EF4444}" TextColor="White"
                             CornerRadius="10" Padding="14,0" HeightRequest="36" VerticalOptions="Center" />
                 </Grid>
             </Border>

@@ -1107,6 +1107,36 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
     const kidName = item.kidId ? item.name : null;
     const recurringNote = item.kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות הבאים.`] : [];
 
+    // רק שינוי משך (אותו יום ואותה שעה): הודעה מתאימה במקום "הועבר"
+    if (req.date === req.newDate && req.newStart === item.start) {
+        const when = `${notify.formatDateHe(req.date)} בשעה ${item.start}`;
+        const change = `מ${durationText(item.durationMinutes)} ל${durationText(newDur)}`;
+        if (byTeacher) {
+            await notify.notifyStudent(item.email, {
+                pushTitle: "משך השיעור השתנה",
+                pushBody: name => `היי ${name}, אופק שינה את משך השיעור${kidName ? ` של ${kidName}` : ""} ב${when} ${change}.`,
+                emailSubject: `משך השיעור השתנה: ${when}`,
+                emailBody: name => notify.studentEmail(name, [`משך ${notify.whose(kidName)} ב${subject} ב${when} השתנה ${change}.`, ...recurringNote])
+            });
+        } else {
+            const student = (await db.ref(`Students/${uid}`).once("value")).val();
+            const studentName = displayName({ kidId: item.kidId, name: kidName || (student && student.FullName) }, student, email);
+            await Promise.all([
+                notify.queueEmail({
+                    subject: `משך שיעור שונה: ${studentName}`,
+                    body: `התלמיד/ה ${studentName} שינה/תה את משך השיעור${item.kind === "recurring" ? " הקבוע (רק לשבוע הזה)" : ""} ב${subject}
+` +
+                        `ב-${req.date} בשעה ${item.start}: ${change}`
+                }),
+                notify.notifyStudent(email, {
+                    emailSubject: `משך השיעור השתנה: ${when}`,
+                    emailBody: name => notify.studentEmail(name, [`שינית את משך השיעור${kidName ? ` של ${kidName}` : ""} ב${subject} ב${when} ${change}.`, ...recurringNote, "", "נתראה!"])
+                })
+            ]);
+        }
+        return { ok: true, id: newId };
+    }
+
     if (byTeacher) {
         await notify.notifyStudent(item.email, {
             pushTitle: "השיעור הועבר",

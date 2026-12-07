@@ -55,15 +55,13 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         CalendarSwipe.Attach(this, CalendarHeader, SlotsScroll, Popups, MoveDays);
         // ☰ ותפריט הצד, כמו בשאר המסכים של התלמיד
         TopRow.Add(StudentMenu.Burger(this, Popups), 0, 0);
-        // משמאל: "היום" (רק בשבוע אחר) ואייקון הפרופיל. שני הצדדים באותו רוחב כדי שהחודש יישאר באמצע.
-        TopRow.ColumnDefinitions[0].Width = new GridLength(104);
-        TopRow.ColumnDefinitions[2].Width = new GridLength(104);
-        TopRow.Remove(TodayChip);
-        TopRow.Add(new HorizontalStackLayout
-        {
-            Spacing = 8, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center,
-            Children = { TodayChip, StudentMenu.ProfileButton(this) }
-        }, 2, 0);
+        // משמאל: אייקון הפרופיל. שני הצדדים באותו רוחב כדי שהחודש יישאר באמצע.
+        TopRow.ColumnDefinitions[0].Width = new GridLength(56);
+        TopRow.ColumnDefinitions[2].Width = new GridLength(56);
+        var profile = StudentMenu.ProfileButton(this);
+        profile.HorizontalOptions = LayoutOptions.End;
+        profile.VerticalOptions = LayoutOptions.Center;
+        TopRow.Add(profile, 2, 0);
         // הסרגל ברוחב מלא וצמוד למעלה, כמו בשאר המסכים (Theme.FloatingBar)
         if (CalendarHeader.Parent is Border bar)
         {
@@ -214,8 +212,6 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private void UpdateWeekDisplay()
     {
         CurrentMonthLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
-        // "היום" מופיע רק בשבוע אחר (בשבוע הנוכחי היום כבר מסומן בסרגל)
-        TodayChip.IsVisible = WeekStart(_currentSelectedDate) != WeekStart(IsraelTime.Today);
     }
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה, שבת = מעומעם.</summary>
@@ -277,11 +273,6 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         UpdateWeekDisplay();
         GenerateDaysBar();
         GenerateTimeSlots(); // אותו שבוע - כבר טעון
-    }
-
-    private void OnTodayTapped(object? sender, TappedEventArgs e)
-    {
-        if (_currentSelectedDate.Date != IsraelTime.Today) OnTodayClicked(sender, e);
     }
 
     /// <summary>קפיצה ליום מסוים (מבחירת היום בלוח השנה).</summary>
@@ -601,6 +592,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     /// <summary>לחיצה על שעה: מסמנים אותה ומציגים למטה "קביעת שיעור ב-18:00" (או "העברה ל-18:00").</summary>
     private void PickSlot(Border chip, string value, string shown)
     {
+        // לחיצה נוספת על אותה שעה מבטלת את הבחירה
+        if (chip == _pickedChip) { HideSlotCta(); return; }
         if (_pickedChip != null) PaintChip(_pickedChip, false);
         PaintChip(chip, true);
         _pickedChip = chip;
@@ -917,6 +910,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         if (lesson.IsOnline && !string.IsNullOrEmpty(lesson.OnlineLink)) actions.Add(new PopupAction(JoinAction, Theme.SuccessSoft, Theme.Success, "videocam"));
         actions.Add(new PopupAction(notesAction, Icon: "edit_note"));
         actions.Add(new PopupAction(MoveAction, Icon: "swap_horiz"));
+        string lengthAction = lesson.IsRecurring ? "שינוי משך השיעור לשבוע הזה" : "שינוי משך השיעור";
+        actions.Add(new PopupAction(lengthAction, Icon: "timelapse"));
         // שיעור רגיל אפשר להעביר לאונליין ובחזרה (שיעור קבוע - רק דרך אופק)
         if (!lesson.IsRecurring && lesson.IsOnline) actions.Add(new PopupAction(ToHomeAction, Icon: "home"));
         else if (!lesson.IsRecurring && ScheduleRules.Current.OnlineEnabled) actions.Add(new PopupAction(ToOnlineAction, Icon: "videocam"));
@@ -954,6 +949,15 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         else if (action == ToOnlineAction || action == ToHomeAction)
         {
             await SwitchOnline(lesson, action == ToOnlineAction);
+        }
+        else if (action == lengthAction)
+        {
+            if (TooLateToCancel(lesson))
+            {
+                await Popups.ShowAlert("אי אפשר לשנות", $"אפשר לשנות את משך השיעור עד {_cancelMinHours} שעות לפני שהוא מתחיל.\nאם קרה משהו, צור קשר עם אופק.", "הבנתי");
+                return;
+            }
+            await ChangeLength(lesson);
         }
         else if (action == MoveAction)
         {
@@ -1197,6 +1201,47 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private void OnCancelMoveClicked(object? sender, EventArgs e) => EndMove();
 
     public void OnTabLeft() { if (_moving != null) EndMove(); }
+
+    /// <summary>שינוי משך שיעור עתידי (אותו יום ושעה): רק אורכים שנכנסים לפני השיעור הבא. השרת בודק שוב (moveLesson).</summary>
+    private async Task ChangeLength(ScheduleEntry lesson)
+    {
+        var rules = ScheduleRules.Current;
+        DateTime date = DateTime.Parse(lesson.DateString);
+        var start = TimeSpan.Parse(lesson.StartTimeString);
+        var others = EntriesFor(date).Where(l => !SameLesson(l, lesson)).Select(l =>
+        {
+            var s = TimeSpan.Parse(l.StartTimeString);
+            return (Start: s, End: s.Add(TimeSpan.FromMinutes(l.TotalBlockedMinutes)));
+        }).ToList();
+        var options = new[] { 60, 90, 120 }
+            .Where(m => m != lesson.DurationMinutes)
+            .Where(m => Fits(others, start, m, rules.BreakMinutes))
+            .Where(m => date.DayOfWeek != DayOfWeek.Friday || start.TotalMinutes + m + rules.BreakMinutes <= rules.FridayEnd)
+            .Select(m => (Minutes: m, Text: $"{DurationText(m)} (עד {start.Add(TimeSpan.FromMinutes(m)):hh\\:mm})"))
+            .ToList();
+        if (options.Count == 0)
+        {
+            await Popups.ShowAlert("אין אפשרות להאריך", "אחרי השיעור הזה יש שיעור אחר, ולכן אי אפשר להאריך אותו.", "הבנתי");
+            return;
+        }
+        string? picked = await Popups.ShowActionSheet($"שינוי משך השיעור\nעכשיו: {DurationText(lesson.DurationMinutes)}, מ-{lesson.StartTimeString}", "ביטול", null,
+                                                      options.Select(o => o.Text).ToArray());
+        var choice = options.FirstOrDefault(o => o.Text == picked);
+        if (choice.Minutes == 0) return;
+
+        using (Popups.Busy("מעדכן את השיעור..."))
+        {
+            try { await CloudFunctions.MoveLesson(lesson, date, lesson.StartTimeString, duration: choice.Minutes); }
+            catch (CloudFunctionException ex)
+            {
+                await ReloadSchedule();
+                await Popups.ShowAlert("המשך לא שונה", ex.Message, "סגור");
+                return;
+            }
+            await ReloadSchedule();
+        }
+        await Popups.ShowAlert("עודכן", $"השיעור עודכן ל{DurationText(choice.Minutes)}.", "מעולה");
+    }
 
     private async void OnMoveTargetTapped(string slotTimeStr)
     {
