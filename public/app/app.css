@@ -58,15 +58,14 @@ main { flex: 1; padding: 14px 16px calc(104px + env(safe-area-inset-bottom)); }
     box-shadow: var(--card-shadow); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .lesson-card { display: flex; align-items: stretch; gap: 10px; background: var(--primary-soft); border-radius: var(--radius); padding: 12px 14px;
     border-inline-start: 4px solid var(--primary); margin-bottom: 8px; width: 100%; text-align: start; }
-.lesson-card.past { background: var(--surface); border-inline-start-color: var(--faint); border: 1px solid var(--line); border-inline-start-width: 4px; }
+/* שיעור שהתקיים: אותו כרטיס, עמום ועם פס אפור */
+.lesson-card.past { opacity: .55; border-inline-start-color: var(--faint); }
 .lesson-card .lc-main { flex: 1; min-width: 0; }
 .lesson-card .lc-title { font-weight: 400; color: var(--primary-text); }
-.lesson-card.past .lc-title { color: var(--text); }
 .lesson-card .lc-time { font-weight: 400; color: var(--primary-text); align-self: center; }
 .meta-row { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
 .meta { display: inline-flex; align-items: center; gap: 3px; color: #3B82F6; font-size: 13px; }
 .meta .icon { font-size: 15px; }
-.lesson-card.past .meta { color: var(--muted); }
 .empty { text-align: center; color: var(--muted); margin-top: 60px; }
 .empty .icon { font-size: 42px; color: var(--faint); display: block; margin: 0 auto 8px; }
 .empty h2 { color: var(--text); font-size: 17px; margin: 0 0 4px; }
@@ -452,7 +451,7 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
 .lesson-card { background: var(--glass); border: 1px solid var(--glass-stroke); border-inline-start: 4px solid var(--primary);
     box-shadow: var(--card-shadow); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .lesson-card .meta { color: var(--primary); }
-.lesson-card.past { background: rgba(255, 255, 255, .45); border: 1px solid var(--glass-stroke); border-inline-start: 4px solid var(--faint); box-shadow: none; }
+.lesson-card.past { border-inline-start-color: var(--faint); box-shadow: none; }
 .mp-day.sel { background: var(--hero); box-shadow: var(--btn-shadow); }
 .mp-nav:hover { background: var(--tab-selected); }
 .choice { background: var(--glass-strong); border: 1px solid var(--soft-stroke); border-radius: 14px; }

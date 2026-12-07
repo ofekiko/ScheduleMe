@@ -235,9 +235,11 @@ public class MyLessonsPage : ContentPage
         if (past && lesson.HasNote) meta.Add(Theme.Meta("menu_book", "יש סיכום", Theme.CardMeta));
         if (lesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", $"{lesson.FileCount}", Theme.CardMeta));
         string title = (lesson.KidId != null ? $"{lesson.StudentName} · " : "") + (lesson.Subject ?? "שיעור");
+        // שיעור שהתקיים: אותו כרטיס כמו שיעור קרוב, עמום ועם פס אפור
         var card = past
-            ? Theme.LessonCard(title, lesson.StartTimeString, meta, Theme.TextFaint, Theme.Surface, Theme.TextMuted)
+            ? Theme.LessonCard(title, lesson.StartTimeString, meta, Theme.TextFaint)
             : Theme.LessonCard(title, lesson.StartTimeString, meta);
+        if (past) card.Opacity = 0.55;
         card.Margin = new Thickness(0, 0, 0, 8);
         return card;
     }
