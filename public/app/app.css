@@ -604,21 +604,21 @@ html.blue1 {
 }
 html.blue1 body { background: linear-gradient(180deg, #DCE7FB 0%, #EEF3FB 50%, #FFFFFF 100%) fixed; }
 
-/* ================= כחול 2: רקע קרם, כחול לילה, כפתור קרם ================= */
+/* ================= כחול 2: רקע אוף וייט, כחול לילה, כפתור אוף וייט ================= */
 html.blue2 {
-    --primary: #1F2D5C; --primary-dark: #1F2D5C; --primary-text: #1F2D5C; --primary-soft: #F1EADC; --chip-border: #E2D6C0;
-    --page: #F5EFE3; --surface: #FFFCF6; --text: #1C2541; --muted: #78716C; --faint: #A8A29E; --line: #E9E0CF; --taken-bg: #EEE7DA;
-    --tab-selected: #EFE7D8; --soft-stroke: #E9E0CF;
-    --glass: rgba(255, 252, 246, .9); --glass-bar: rgba(255, 252, 246, .94); --glass-stroke: #EADFCB; --glass-strong: rgba(255, 252, 246, .96);
-    --card-shadow: 0 6px 16px rgba(68, 51, 26, .06);
+    --primary: #1F2D5C; --primary-dark: #1F2D5C; --primary-text: #1F2D5C; --primary-soft: #F1F1ED; --chip-border: #DDDBD5;
+    --page: #F6F6F3; --surface: #FFFFFF; --text: #1C2541; --muted: #6B6A66; --faint: #A3A29D; --line: #E7E5E0; --taken-bg: #EEEEEA;
+    --tab-selected: #EDEDE9; --soft-stroke: #E7E5E0;
+    --glass: rgba(255, 255, 255, .9); --glass-bar: rgba(255, 255, 255, .94); --glass-stroke: #E7E5E0; --glass-strong: rgba(255, 255, 255, .96);
+    --card-shadow: 0 6px 16px rgba(15, 23, 42, .06);
     --hero: linear-gradient(135deg, #1F2D5C, #3B4F8C); --btn-shadow: 0 6px 14px rgba(31, 45, 92, .25);
     --hero-card: linear-gradient(135deg, #1F2D5C, #283A70); --hero-card-border: 0; --hero-shadow: 0 8px 20px rgba(31, 45, 92, .25);
     --hero-text: #fff; --hero-faded: rgba(255, 255, 255, .75); --hero-time: rgba(255, 255, 255, .92);
-    --hero-tag-bg: rgba(255, 255, 255, .16); --hero-tag-text: #F6EFE0;
-    --hero-main-bg: #F6EFE0; --hero-main-text: #1F2D5C; --hero-sec-bg: transparent; --hero-sec-text: #fff; --hero-sec-border: rgba(255, 255, 255, .3);
+    --hero-tag-bg: rgba(255, 255, 255, .16); --hero-tag-text: #F8F8F6;
+    --hero-main-bg: #F8F8F6; --hero-main-text: #1F2D5C; --hero-sec-bg: transparent; --hero-sec-text: #fff; --hero-sec-border: rgba(255, 255, 255, .3);
     --tab-icon-on: #fff;
 }
-html.blue2 body { background: linear-gradient(180deg, #F8F2E6 0%, #F4ECDD 50%, #EFE5D2 100%) fixed; }
+html.blue2 body { background: linear-gradient(180deg, #FAFAF8 0%, #F5F5F2 50%, #F1F1EE 100%) fixed; }
 html.blue2 .tab.active { background: transparent; color: var(--primary); }
 html.blue2 .tab.active .icon { background: #1F2D5C; color: #fff; border-radius: 14px; padding: 4px 14px; }
 html.blue2 a { color: #1F2D5C; text-decoration: underline; }

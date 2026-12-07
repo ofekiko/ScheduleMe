@@ -45,8 +45,8 @@ public class MainActivity : MauiAppCompatActivity
         if (window == null) return;
         bool dark = OfekTutor.Theme.Dark;
 #pragma warning disable CA1422 // SetStatusBarColor / SetNavigationBarColor - עדיין עובד בגרסאות שבהן הסרגל לא שקוף
-        window.SetStatusBarColor(Android.Graphics.Color.ParseColor(dark ? "#16234A" : OfekTutor.Theme.Blue switch { 1 => "#DCE7FB", 2 => "#F8F2E6", _ => "#E3EDFF" }));
-        window.SetNavigationBarColor(Android.Graphics.Color.ParseColor(dark ? "#0F1A33" : OfekTutor.Theme.Blue switch { 1 => "#FFFFFF", 2 => "#EFE5D2", _ => "#F1F5FD" }));
+        window.SetStatusBarColor(Android.Graphics.Color.ParseColor(dark ? "#16234A" : OfekTutor.Theme.Blue switch { 1 => "#DCE7FB", 2 => "#FAFAF8", _ => "#E3EDFF" }));
+        window.SetNavigationBarColor(Android.Graphics.Color.ParseColor(dark ? "#0F1A33" : OfekTutor.Theme.Blue switch { 1 => "#FFFFFF", 2 => "#F1F1EE", _ => "#F1F5FD" }));
 #pragma warning restore CA1422
         var insets = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
         insets.AppearanceLightStatusBars = !dark;

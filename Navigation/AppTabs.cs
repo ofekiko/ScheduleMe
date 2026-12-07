@@ -109,7 +109,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         var bg = new Android.Graphics.Drawables.GradientDrawable();
         bool dark = Theme.Dark;
         int blue = Theme.Blue;
-        bg.SetColor(dark ? Android.Graphics.Color.Argb(235, 15, 23, 42) : blue == 2 ? Android.Graphics.Color.Argb(245, 255, 252, 246) : Android.Graphics.Color.Argb(240, 255, 255, 255));
+        bg.SetColor(dark ? Android.Graphics.Color.Argb(235, 15, 23, 42) : blue == 2 ? Android.Graphics.Color.Argb(245, 255, 255, 255) : Android.Graphics.Color.Argb(240, 255, 255, 255));
         bg.SetCornerRadius(Px(18));
         bg.SetStroke(Px(1), dark ? Android.Graphics.Color.Argb(38, 255, 255, 255) : Android.Graphics.Color.Argb(255, 255, 255, 255));
         bar.Background = bg;
@@ -139,7 +139,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
                 dark
                     ? new int[] { Android.Graphics.Color.ParseColor("#0F1A33"), Android.Graphics.Color.ParseColor("#22163F") }
                     : blue == 1 ? new int[] { Android.Graphics.Color.ParseColor("#F7FAFE"), Android.Graphics.Color.ParseColor("#FFFFFF") }
-                    : blue == 2 ? new int[] { Android.Graphics.Color.ParseColor("#F1E8D8"), Android.Graphics.Color.ParseColor("#EFE5D2") }
+                    : blue == 2 ? new int[] { Android.Graphics.Color.ParseColor("#F3F3F0"), Android.Graphics.Color.ParseColor("#F1F1EE") }
                     : new int[] { Android.Graphics.Color.ParseColor("#F1F5FD"), Android.Graphics.Color.ParseColor("#F1EEFD") });
 
         // טקסט הטאבים ב-Rubik (אנדרואיד לא לוקח את הפונט של MAUI לבד)
