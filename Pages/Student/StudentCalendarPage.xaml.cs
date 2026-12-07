@@ -268,11 +268,13 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     {
         int currentDayOfWeek = (int)_currentSelectedDate.DayOfWeek;
         int difference = clickedDayOfWeek - currentDayOfWeek;
+        if (difference == 0) return;
         _currentSelectedDate = _currentSelectedDate.AddDays(difference);
 
         UpdateWeekDisplay();
         GenerateDaysBar();
         GenerateTimeSlots(); // אותו שבוע - כבר טעון
+        _ = CalendarSwipe.SoftIn(SlotsScroll, difference > 0 ? 1 : -1);
     }
 
     /// <summary>קפיצה ליום מסוים (מבחירת היום בלוח השנה).</summary>
@@ -1378,18 +1380,12 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     private async void OnPreviousWeekClicked(object? sender, EventArgs e)
     {
-        _currentSelectedDate = _currentSelectedDate.AddDays(-7);
-        UpdateWeekDisplay();
-        GenerateDaysBar();
-        await EnsureWeekLoaded(_currentSelectedDate);
+        await MoveDays(-7);
     }
 
     private async void OnNextWeekClicked(object? sender, EventArgs e)
     {
-        _currentSelectedDate = _currentSelectedDate.AddDays(7);
-        UpdateWeekDisplay();
-        GenerateDaysBar();
-        await EnsureWeekLoaded(_currentSelectedDate);
+        await MoveDays(7);
     }
 
     /// <summary>מעביר את היומן במספר ימים (החלקה: יום על השעות, שבוע על סרגל הימים).</summary>
@@ -1398,6 +1394,12 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         _currentSelectedDate = _currentSelectedDate.AddDays(days);
         UpdateWeekDisplay();
         GenerateDaysBar();
+        // מעבר שבוע: סרגל הימים והשעות נכנסים בעדינות מהכיוון שאליו עברו
+        if (days is 7 or -7)
+        {
+            _ = CalendarSwipe.SoftIn(DaysGrid, days > 0 ? 1 : -1);
+            _ = CalendarSwipe.SoftIn(SlotsScroll, days > 0 ? 1 : -1);
+        }
         await EnsureWeekLoaded(_currentSelectedDate);
     }
 }

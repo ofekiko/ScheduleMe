@@ -30,13 +30,8 @@ public static class CalendarSwipe
             {
                 // התאריך מתחלף מיד; אם צריך לטעון שבוע חדש, הטעינה ממשיכה ברקע
                 var moving = moveDays(days);
-                // תחושה של מעבר: התוכן נכנס מהצד שאליו החליקו
-                if (days is 1 or -1)
-                {
-                    body.TranslationX = next ? -28 : 28;
-                    body.Opacity = 0.35;
-                    await Task.WhenAll(body.TranslateTo(0, 0, 240, Easing.CubicOut), body.FadeTo(1, 200, Easing.CubicOut));
-                }
+                // תחושה של מעבר: התוכן נכנס בעדינות מהצד שאליו עברו (בשבוע - MoveDays מנפיש בעצמו)
+                if (days is 1 or -1) await SoftIn(body, next ? 1 : -1);
                 await moving;
             }
             catch (Exception ex) { AppLog.Error("CalendarSwipe", ex); }
@@ -45,6 +40,21 @@ public static class CalendarSwipe
 
         page.Appearing += (s, e) => { Swiped -= OnSwiped; Swiped += OnSwiped; };
         page.Disappearing += (s, e) => Swiped -= OnSwiped;
+    }
+
+    /// <summary>
+    /// מעבר עדין בין ימים ושבועות: התוכן החדש מופיע בדהייה ותזוזה קטנה (12 פיקסלים) מהכיוון שאליו עברו.
+    /// dir = 1 קדימה (נכנס משמאל, כמו בעברית), -1 אחורה.
+    /// </summary>
+    public static async Task SoftIn(View view, int dir)
+    {
+        view.AbortAnimation("FadeTo");
+        view.AbortAnimation("TranslateTo");
+        view.TranslationX = dir > 0 ? -12 : 12;
+        view.Opacity = 0;
+        await Task.WhenAll(view.TranslateTo(0, 0, 200, Easing.CubicOut), view.FadeTo(1, 200, Easing.CubicOut));
+        view.TranslationX = 0;
+        view.Opacity = 1;
     }
 
     /// <summary>האם נקודה על המסך (בפיקסלים) נמצאת בתוך התחום של הרכיב.</summary>

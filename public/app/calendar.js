@@ -140,7 +140,7 @@ function drawHeader() {
         const d = addDays(ws, i);
         const hasMine = entriesFor(d).some(l => l.IsMine);
         const cls = ["day", d === s ? "sel" : "", d < today ? "past" : "", i === 6 ? "sat" : "", i !== 6 && vacationOn(d) ? "vac" : ""].join(" ");
-        days.append(h("button", { class: cls, onclick: () => { cal.selected = d; drawHeader(); draw(); } },
+        days.append(h("button", { class: cls, onclick: () => { if (d === cal.selected) return; const dir = d > cal.selected ? 1 : -1; cal.selected = d; drawHeader(); draw(); softIn(body, dir); } },
             h("span", { class: "dn" }, HEB_DAY_LETTERS[i]),
             h("span", { class: "dd" }, Number(d.slice(8))),
             hasMine ? h("span", { class: "dot" }) : null));
@@ -218,6 +218,15 @@ function shiftWeek(n) {
     cal.selected = addDays(cal.selected, n);
     drawHeader();
     ensureWeek(cal.selected);
+    softIn(headEl.querySelector(".days"), n > 0 ? 1 : -1);
+    softIn(body, n > 0 ? 1 : -1);
+}
+
+/** מעבר עדין: התוכן החדש מופיע בדהייה ותזוזה קטנה מהכיוון שאליו עברו (קדימה = משמאל, בעברית). */
+function softIn(el, dir) {
+    if (!el || !el.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate([{ opacity: 0, transform: `translateX(${dir > 0 ? -12 : 12}px)` }, { opacity: 1, transform: "none" }],
+        { duration: 200, easing: "cubic-bezier(.3,.7,.2,1)" });
 }
 
 /** אורך שיעור (כולל ההפסקה) שמתחיל ב-start לא חופף לאף שיעור/חסימה - אותו חוק כמו בשרת. */
