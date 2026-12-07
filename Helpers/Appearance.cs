@@ -3,20 +3,20 @@ using Microsoft.Maui.Controls.Shapes;
 namespace OfekTutor;
 
 /// <summary>
-/// בחירת המראה: בהיר, כהה, כחול 1 או כחול 2. נשמר במכשיר.
+/// בחירת המראה: בהיר, כהה, כחול 1, כחול 2 או כחול 3. נשמר במכשיר.
 /// כל עוד לא נבחר כלום - אוטומטי: בהיר או כהה לפי הגדרת הטלפון.
 /// שינוי הבחירה מחליף את UserAppTheme, ו-App בונה את המסכים מחדש בצבעים החדשים.
 /// </summary>
 public static class Appearance
 {
     private const string Key = "appearance";
-    public const string Auto = "auto", Light = "light", Dark = "dark", Blue1 = "blue1", Blue2 = "blue2";
+    public const string Auto = "auto", Light = "light", Dark = "dark", Blue1 = "blue1", Blue2 = "blue2", Blue3 = "blue3";
 
     private static string? _current;
     public static string Current => _current ??= Preferences.Default.Get(Key, Auto);
 
-    /// <summary>1 = כחול 1, 2 = כחול 2, אחרת 0.</summary>
-    public static int BlueStyle => Current switch { Blue1 => 1, Blue2 => 2, _ => 0 };
+    /// <summary>1 = כחול 1, 2 = כחול 2, 3 = כחול 3, אחרת 0.</summary>
+    public static int BlueStyle => Current switch { Blue1 => 1, Blue2 => 2, Blue3 => 3, _ => 0 };
 
     /// <summary>מחיל את הבחירה השמורה (בפתיחת האפליקציה ואחרי שינוי).</summary>
     public static void Apply(Application? app = null)
@@ -25,7 +25,7 @@ public static class Appearance
         if (app == null) return;
         app.UserAppTheme = Current switch
         {
-            Light or Blue1 or Blue2 => AppTheme.Light,
+            Light or Blue1 or Blue2 or Blue3 => AppTheme.Light,
             Dark => AppTheme.Dark,
             _ => AppTheme.Unspecified
         };
@@ -43,11 +43,11 @@ public static class Appearance
     /// <summary>מה מסומן בשורה: הבחירה, ובאוטומטי - בהיר או כהה לפי הטלפון.</summary>
     private static string Effective => Current == Auto ? (Theme.Dark ? Dark : Light) : Current;
 
-    /// <summary>שורת "מראה": ארבעה כפתורים צמודים, הנבחר מלא.</summary>
+    /// <summary>שורת "מראה": חמישה כפתורים צמודים, הנבחר מלא.</summary>
     public static View Picker()
     {
-        var options = new[] { (Light, "בהיר"), (Dark, "כהה"), (Blue1, "כחול 1"), (Blue2, "כחול 2") };
-        var grid = new Grid { ColumnSpacing = 4 };
+        var options = new[] { (Light, "בהיר"), (Dark, "כהה"), (Blue1, "כחול 1"), (Blue2, "כחול 2"), (Blue3, "כחול 3") };
+        var grid = new Grid { ColumnSpacing = 3 };
         var segments = new List<(string value, Border box, Label label)>();
 
         void Paint()
@@ -64,7 +64,7 @@ public static class Appearance
         {
             var (value, text) = options[i];
             grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            var label = new Label { Text = text, FontSize = 13, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
+            var label = new Label { Text = text, FontSize = 12, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
             var box = new Border
             {
                 StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 9 },

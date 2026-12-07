@@ -589,8 +589,8 @@ html.dark .spinner, html.dark .spinner.small { background: conic-gradient(from 0
 /* בחירת המראה בתפריט הצד */
 .appearance { padding: 6px 18px 10px; }
 .appearance-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
-.seg button { padding: 8px 0; border-radius: 9px; font-size: 13px; color: var(--primary-dark); }
+.seg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
+.seg button { padding: 8px 0; border-radius: 9px; font-size: 12px; color: var(--primary-dark); }
 .seg button.on { background: var(--hero); color: #fff; box-shadow: var(--btn-shadow); }
 
 /* ================= כחול 1: רקע תכלת, כרטיסים לבנים, כפתור כחול מלא ================= */
@@ -622,3 +622,15 @@ html.blue2 body { background: linear-gradient(180deg, #FAFAF8 0%, #F5F5F2 50%, #
 html.blue2 .tab.active { background: transparent; color: var(--primary); }
 html.blue2 .tab.active .icon { background: #1F2D5C; color: #fff; border-radius: 14px; padding: 4px 14px; }
 html.blue2 a { color: #1F2D5C; text-decoration: underline; }
+
+/* ================= כחול 3: כחול 2 עם עומק - זוהר נייבי ברקע, כרטיסים שקופים למחצה, צללים עמוקים ================= */
+html.blue3 {
+    --page: #F8F8F6; --muted: #5E6478;
+    --glass: rgba(255, 255, 255, .72); --glass-bar: rgba(255, 255, 255, .78); --glass-stroke: rgba(255, 255, 255, .95); --glass-strong: rgba(255, 255, 255, .9);
+    --card-shadow: 0 1px 2px rgba(31, 45, 92, .06), 0 10px 24px rgba(31, 45, 92, .09);
+    --hero-card: radial-gradient(circle at 90% 0%, rgba(70, 90, 150, .5) 0, transparent 55%), linear-gradient(135deg, #1F2D5C, #2A3C78);
+    --hero-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 16px 30px rgba(31, 45, 92, .32), 0 4px 8px rgba(31, 45, 92, .15);
+}
+html.blue3 body { background: radial-gradient(circle at 100% 0%, rgba(31, 45, 92, .16) 0, transparent 55%), radial-gradient(circle at 0% 70%, rgba(31, 45, 92, .08) 0, transparent 45%),
+    radial-gradient(circle at 90% 100%, rgba(31, 45, 92, .12) 0, transparent 45%), #F8F8F6 fixed; }
+html.blue3 .hero-btn.main { box-shadow: 0 4px 10px rgba(0, 0, 0, .18); }

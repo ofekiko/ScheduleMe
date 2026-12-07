@@ -35,8 +35,8 @@ const isStandalone = () => window.matchMedia("(display-mode: standalone)").match
 
 // מראה: אוטומטי (לפי המכשיר) / בהיר / כהה - נשמר בדפדפן (theme.js)
 function appearancePicker() {
-    const options = [["light", "בהיר"], ["dark", "כהה"], ["blue1", "כחול 1"], ["blue2", "כחול 2"]];
-    const classes = ["dark", "blue1", "blue2"];
+    const options = [["light", "בהיר"], ["dark", "כהה"], ["blue1", "כחול 1"], ["blue2", "כחול 2"], ["blue3", "כחול 3"]];
+    const classes = ["dark", "blue1", "blue2", "blue3"];
     const effective = () => {
         let p = "auto";
         try { p = localStorage.getItem("appearance") || "auto"; } catch (e) { }
@@ -47,7 +47,7 @@ function appearancePicker() {
     const apply = value => {
         if (window.appearance) { window.appearance.set(value); return; }
         try { localStorage.setItem("appearance", value); } catch (e) { }
-        classes.forEach(c => document.documentElement.classList.toggle(c, c === value));
+        classes.forEach(c => document.documentElement.classList.toggle(c, c === value || (c === "blue2" && value === "blue3")));
         document.documentElement.style.colorScheme = value === "dark" ? "dark" : "light";
     };
     const buttons = options.map(([value, text]) => h("button", {
