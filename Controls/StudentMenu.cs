@@ -55,7 +55,36 @@ public static class StudentMenu
     }
 
     /// <summary>פותח את תפריט הצד מעל הדף (צריך שה-Content של הדף יהיה Grid).</summary>
-    public static async void Open(ContentPage page, PopupHost popups)
+    public static void Open(ContentPage page, PopupHost popups) => OpenPanel(page, go =>
+    {
+        string name = MessagesState.StudentName;
+        var unread = MessagesState.Unread;
+        return new List<View>
+        {
+            Head(name, name.Length > 0 ? $"שלום, {FirstName(name)}" : "שלום"),
+            Line(),
+            Item("forum", "הודעות", () => go(() => page.Navigation.PushAsync(new MessagesPage())), badge: unread),
+            Item("person", "פרופיל", () => go(() => page.Navigation.PushAsync(new StudentProfilePage(FirebaseService.CurrentEmail ?? "")))),
+            Line(),
+            new VerticalStackLayout
+            {
+                Spacing = 6, Padding = new Thickness(18, 6, 18, 8),
+                Children = { new Label { Text = "מראה", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }, Appearance.Picker() }
+            },
+            Line(),
+            Item("support_agent", "צור קשר", () => go(() => ShowContact(popups))),
+            Item("gavel", "תקנון", () => go(() => page.Navigation.PushAsync(new TermsPage()))),
+            Item("shield", "פרטיות ואבטחה", () => go(() => page.Navigation.PushAsync(new PrivacyPolicyPage()))),
+            Line(),
+            Item("logout", "התנתקות", () => go(() => Logout(popups)), Theme.Danger)
+        };
+    });
+
+    /// <summary>
+    /// תפריט צד כללי (גם של המורה, Controls/TeacherMenu): נפתח מעל הדף מימין ונסגר בלחיצה על הרקע.
+    /// build מקבל go(action) - סוגר את התפריט ואז מריץ את הפעולה - ומחזיר את השורות.
+    /// </summary>
+    public static async void OpenPanel(ContentPage page, Func<Action<Func<Task>>, IList<View>> build)
     {
         if (page.Content is not Grid root) return;
         PopupHost.DismissAll();
@@ -90,7 +119,18 @@ public static class StudentMenu
             catch (Exception ex) { AppLog.Error("StudentMenu.Go", ex); }
         }
 
-        string name = MessagesState.StudentName;
+        var items = new VerticalStackLayout { Spacing = 0 };
+        foreach (var v in build(Go)) items.Children.Add(v);
+        panel.Content = new ScrollView { Content = items };
+
+        root.Children.Add(overlay);
+        panel.TranslationX = Shift();
+        await Task.WhenAll(panel.TranslateToAsync(0, 0, 220, Easing.CubicOut), dim.FadeToAsync(0.4, 220));
+    }
+
+    /// <summary>ראש התפריט: עיגול עם האות הראשונה, ברכה והאימייל.</summary>
+    public static View Head(string name, string hello)
+    {
         var avatar = new Border
         {
             WidthRequest = 46, HeightRequest = 46, StrokeThickness = 0, BackgroundColor = Theme.PrimarySoft,
@@ -106,47 +146,18 @@ public static class StudentMenu
             VerticalOptions = LayoutOptions.Center, Spacing = 0,
             Children =
             {
-                new Label { Text = name.Length > 0 ? $"שלום, {FirstName(name)}" : "שלום", FontSize = 17, FontAttributes = FontAttributes.None, TextColor = Theme.Text },
+                new Label { Text = hello, FontSize = 17, FontAttributes = FontAttributes.None, TextColor = Theme.Text },
                 new Label { Text = FirebaseService.CurrentEmail ?? "", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, LineBreakMode = LineBreakMode.TailTruncation }
             }
         }, 1, 0);
-
-        var unread = MessagesState.Unread;
-        var items = new VerticalStackLayout
-        {
-            Spacing = 0,
-            Children =
-            {
-                head,
-                Line(),
-                Item("forum", "הודעות", () => Go(() => page.Navigation.PushAsync(new MessagesPage())), badge: unread),
-                Item("person", "פרופיל", () => Go(() => page.Navigation.PushAsync(new StudentProfilePage(FirebaseService.CurrentEmail ?? "")))),
-                Line(),
-                new VerticalStackLayout
-                {
-                    Spacing = 6, Padding = new Thickness(18, 6, 18, 8),
-                    Children = { new Label { Text = "מראה", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }, Appearance.Picker() }
-                },
-                Line(),
-                Item("support_agent", "צור קשר", () => Go(() => ShowContact(popups))),
-                Item("gavel", "תקנון", () => Go(() => page.Navigation.PushAsync(new TermsPage()))),
-                Item("shield", "פרטיות ואבטחה", () => Go(() => page.Navigation.PushAsync(new PrivacyPolicyPage()))),
-                Line(),
-                Item("logout", "התנתקות", () => Go(() => Logout(popups)), Theme.Danger)
-            }
-        };
-        panel.Content = new ScrollView { Content = items };
-
-        root.Children.Add(overlay);
-        panel.TranslationX = Shift();
-        await Task.WhenAll(panel.TranslateToAsync(0, 0, 220, Easing.CubicOut), dim.FadeToAsync(0.4, 220));
+        return head;
     }
 
     public static string FirstName(string full) => (full ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
 
-    private static View Line() => new BoxView { HeightRequest = 1, Color = Theme.Line, Margin = new Thickness(0, 6) };
+    public static View Line() => new BoxView { HeightRequest = 1, Color = Theme.Line, Margin = new Thickness(0, 6) };
 
-    private static View Item(string icon, string text, Action onTap, Color? color = null, int badge = 0)
+    public static View Item(string icon, string text, Action onTap, Color? color = null, int badge = 0)
     {
         var grid = new Grid
         {

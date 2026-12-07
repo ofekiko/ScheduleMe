@@ -40,6 +40,7 @@ public partial class PaymentsPage : ContentPage
         Title = "תשלומים";
         FlowDirection = FlowDirection.RightToLeft;
         BackgroundColor = Theme.Page;
+        NavigationPage.SetHasNavigationBar(this, false);
 
         _prev.Clicked += async (s, e) => { if (_mode == Mode.Year) _year--; else _month = _month.AddMonths(-1); await Reload(); };
         _next.Clicked += async (s, e) => { if (_mode == Mode.Year) _year++; else _month = _month.AddMonths(1); await Reload(); };
@@ -73,10 +74,12 @@ public partial class PaymentsPage : ContentPage
             Children = { tabs, nav }
         };
 
-        var page = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star) } };
-        page.Add(header, 0, 0);
-        page.Add(new BoxView { HeightRequest = 1, Color = Theme.Line }, 0, 1);
-        page.Add(new ScrollView { Content = new VerticalStackLayout { Padding = new Thickness(16, 14, 16, 24), Spacing = 10, Children = { _summary, _list } } }, 0, 2);
+        // הסרגל העליון: ☰ (תפריט הצד של המורה) והכותרת
+        var page = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star) } };
+        page.Add(Theme.FloatingBar(TeacherMenu.Burger(this), "תשלומים", null), 0, 0);
+        page.Add(header, 0, 1);
+        page.Add(new BoxView { HeightRequest = 1, Color = Theme.Line }, 0, 2);
+        page.Add(new ScrollView { Content = new VerticalStackLayout { Padding = new Thickness(16, 14, 16, 24), Spacing = 10, Children = { _summary, _list } } }, 0, 3);
 
         Content = new Grid { Children = { page, _popups } };
     }

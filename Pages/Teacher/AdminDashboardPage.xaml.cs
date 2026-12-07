@@ -28,6 +28,19 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     public AdminDashboardPage()
     {
         InitializeComponent();
+        // ☰ (תפריט הצד של המורה) מימין, והסרגל ברוחב מלא וצמוד למעלה כמו בשאר המסכים
+        TopRow.Add(TeacherMenu.Burger(this), 0, 0);
+        if (CalendarHeader.Parent is Border bar)
+        {
+            bar.Margin = 0;
+            bar.StrokeThickness = 0;
+            bar.StrokeShape = new Microsoft.Maui.Controls.Shapes.Rectangle();
+            bar.Shadow = null;
+            bar.BackgroundColor = Colors.Transparent;
+            bar.Background = Theme.BarBrush;
+            CalendarHeader.Padding = 0;
+            CalendarHeader.Children.Add(new BoxView { HeightRequest = 1, Color = Theme.BarLine, Margin = new Thickness(0, 4, 0, 0) });
+        }
         _currentSelectedDate = IsraelTime.Today;
 
         UpdateWeekDisplay();

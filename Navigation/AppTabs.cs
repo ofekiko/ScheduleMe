@@ -242,7 +242,7 @@ public class StudentTabs : AppTabs
     }
 }
 
-/// <summary>הטאבים של המורה: בית · יומן · תשלומים · הודעות · הגדרות.</summary>
+/// <summary>הטאבים של המורה: בית · יומן · תשלומים. תלמידים, הודעות והגדרות - בתפריט הצד (☰, Controls/TeacherMenu).</summary>
 public class TeacherTabs : AppTabs
 {
     private const int CalendarTab = 1, PaymentsTab = 2;
@@ -264,8 +264,6 @@ public class TeacherTabs : AppTabs
         AddTab(new TeacherHomePage(), "בית", "home");
         AddTab(_calendar, "יומן", "calendar_month");
         AddTab(new PaymentsPage(), "תשלומים", "payments");
-        AddTab(new TeacherMessagesPage(), "הודעות", "campaign");
-        AddTab(new SettingsPage(), "הגדרות", "settings");
     }
 }
 
