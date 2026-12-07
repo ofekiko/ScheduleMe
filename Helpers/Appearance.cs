@@ -3,7 +3,7 @@ using Microsoft.Maui.Controls.Shapes;
 namespace OfekTutor;
 
 /// <summary>
-/// בחירת המראה: בהיר, כהה, כחול 1, כחול 2 או כחול 3. נשמר במכשיר.
+/// בחירת המראה: בהיר, כהה, כחול 1, כחול 2 או כחול 2 כהה (נשמר כ-blue3). נשמר במכשיר.
 /// כל עוד לא נבחר כלום - אוטומטי: בהיר או כהה לפי הגדרת הטלפון.
 /// שינוי הבחירה מחליף את UserAppTheme, ו-App בונה את המסכים מחדש בצבעים החדשים.
 /// </summary>
@@ -15,7 +15,7 @@ public static class Appearance
     private static string? _current;
     public static string Current => _current ??= Preferences.Default.Get(Key, Auto);
 
-    /// <summary>1 = כחול 1, 2 = כחול 2, 3 = כחול 3, אחרת 0.</summary>
+    /// <summary>1 = כחול 1, 2 = כחול 2, 3 = כחול 2 כהה, אחרת 0.</summary>
     public static int BlueStyle => Current switch { Blue1 => 1, Blue2 => 2, Blue3 => 3, _ => 0 };
 
     /// <summary>מחיל את הבחירה השמורה (בפתיחת האפליקציה ואחרי שינוי).</summary>
@@ -25,8 +25,8 @@ public static class Appearance
         if (app == null) return;
         app.UserAppTheme = Current switch
         {
-            Light or Blue1 or Blue2 or Blue3 => AppTheme.Light,
-            Dark => AppTheme.Dark,
+            Light or Blue1 or Blue2 => AppTheme.Light,
+            Dark or Blue3 => AppTheme.Dark,
             _ => AppTheme.Unspecified
         };
     }
@@ -46,7 +46,7 @@ public static class Appearance
     /// <summary>שורת "מראה": חמישה כפתורים צמודים, הנבחר מלא.</summary>
     public static View Picker()
     {
-        var options = new[] { (Light, "בהיר"), (Dark, "כהה"), (Blue1, "כחול 1"), (Blue2, "כחול 2"), (Blue3, "כחול 3") };
+        var options = new[] { (Light, "בהיר"), (Dark, "כהה"), (Blue1, "כחול 1"), (Blue2, "כחול 2"), (Blue3, "כחול כהה") };
         var grid = new Grid { ColumnSpacing = 3 };
         var segments = new List<(string value, Border box, Label label)>();
 

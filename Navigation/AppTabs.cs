@@ -109,7 +109,8 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         var bg = new Android.Graphics.Drawables.GradientDrawable();
         bool dark = Theme.Dark;
         int blue = Theme.Blue;
-        bg.SetColor(dark ? Android.Graphics.Color.Argb(235, 15, 23, 42) : blue >= 2 ? Android.Graphics.Color.Argb(245, 255, 255, 255) : Android.Graphics.Color.Argb(240, 255, 255, 255));
+        bool graphite = Theme.Graphite;
+        bg.SetColor(graphite ? Android.Graphics.Color.Argb(245, 26, 28, 32) : dark ? Android.Graphics.Color.Argb(235, 15, 23, 42) : blue >= 2 ? Android.Graphics.Color.Argb(245, 255, 255, 255) : Android.Graphics.Color.Argb(240, 255, 255, 255));
         bg.SetCornerRadius(Px(18));
         bg.SetStroke(Px(1), dark ? Android.Graphics.Color.Argb(38, 255, 255, 255) : Android.Graphics.Color.Argb(255, 255, 255, 255));
         bar.Background = bg;
@@ -127,7 +128,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         }
 
         bar.ItemActiveIndicatorEnabled = true;
-        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(dark ? "#1F3358" : blue == 1 ? "#DCE7FF" : blue >= 2 ? "#1F2D5C" : "#E0EAFF"));
+        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(graphite ? "#9FB2E6" : dark ? "#1F3358" : blue == 1 ? "#DCE7FF" : blue >= 2 ? "#1F2D5C" : "#E0EAFF"));
         bar.ItemActiveIndicatorWidth = Px(60);
         bar.ItemActiveIndicatorHeight = Px(32);
         bar.ItemActiveIndicatorShapeAppearance = Google.Android.Material.Shape.ShapeAppearanceModel.InvokeBuilder()
@@ -136,7 +137,9 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         if (bar.Parent is Android.Views.View parent)
             parent.Background = new Android.Graphics.Drawables.GradientDrawable(
                 Android.Graphics.Drawables.GradientDrawable.Orientation.RightLeft!,
-                dark
+                graphite
+                    ? new int[] { Android.Graphics.Color.ParseColor("#121316"), Android.Graphics.Color.ParseColor("#101114") }
+                    : dark
                     ? new int[] { Android.Graphics.Color.ParseColor("#0F1A33"), Android.Graphics.Color.ParseColor("#22163F") }
                     : blue == 1 ? new int[] { Android.Graphics.Color.ParseColor("#F7FAFE"), Android.Graphics.Color.ParseColor("#FFFFFF") }
                     : blue >= 2 ? new int[] { Android.Graphics.Color.ParseColor("#F3F3F0"), Android.Graphics.Color.ParseColor("#F1F1EE") }

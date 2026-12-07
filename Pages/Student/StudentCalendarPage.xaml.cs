@@ -607,7 +607,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             _slotCtaText = new Label { FontSize = 16, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
             _slotCta = new Border
             {
-                Background = Theme.HeroOnNavy ? new SolidColorBrush(Color.FromArgb("#1F2D5C")) : Theme.HeroBrush,
+                Background = Theme.HeroOnNavy && !Theme.Graphite ? new SolidColorBrush(Color.FromArgb("#1F2D5C")) : Theme.HeroBrush,
                 StrokeThickness = 0,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
                 Shadow = new Shadow { Brush = new SolidColorBrush(Color.FromArgb("#1F2D5C")), Opacity = 0.3f, Radius = 20, Offset = new Point(0, 8) },
@@ -631,7 +631,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     private static void PaintChip(Border chip, bool selected)
     {
-        Color sel = Theme.HeroOnNavy ? Color.FromArgb("#1F2D5C") : Theme.Primary;
+        Color sel = Theme.HeroOnNavy && !Theme.Graphite ? Color.FromArgb("#1F2D5C") : Theme.Primary;
         chip.BackgroundColor = selected ? sel : Theme.Surface;
         chip.Stroke = selected ? sel : Theme.ChipBorder;
         if (chip.Content is Label l) l.TextColor = selected ? Theme.OnPrimary : Theme.Text;

@@ -622,24 +622,11 @@ html.blue2 .tab.active { background: transparent; color: var(--primary); }
 html.blue2 .tab.active .icon { background: #1F2D5C; color: #fff; border-radius: 14px; padding: 4px 14px; }
 html.blue2 a { color: #1F2D5C; text-decoration: underline; }
 
-/* ================= כחול 3: כחול 2 עם עומק - זוהר נייבי ברקע, כרטיסים שקופים למחצה, צללים עמוקים ================= */
-html.blue3 {
-    --page: #F8F8F6; --muted: #5E6478;
-    --glass: rgba(255, 255, 255, .72); --glass-bar: rgba(255, 255, 255, .78); --glass-stroke: rgba(255, 255, 255, .95); --glass-strong: rgba(255, 255, 255, .9);
-    --card-shadow: 0 1px 2px rgba(31, 45, 92, .06), 0 10px 24px rgba(31, 45, 92, .09);
-    --hero-card: radial-gradient(circle at 90% 0%, rgba(70, 90, 150, .5) 0, transparent 55%), linear-gradient(135deg, #1F2D5C, #2A3C78);
-    --hero-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 16px 30px rgba(31, 45, 92, .32), 0 4px 8px rgba(31, 45, 92, .15);
-}
-html.blue3 body { background: radial-gradient(circle at 100% 0%, rgba(31, 45, 92, .16) 0, transparent 55%), radial-gradient(circle at 0% 70%, rgba(31, 45, 92, .08) 0, transparent 45%),
-    radial-gradient(circle at 90% 100%, rgba(31, 45, 92, .12) 0, transparent 45%), #F8F8F6 fixed; }
-html.blue3 .hero-btn.main { box-shadow: 0 4px 10px rgba(0, 0, 0, .18); }
-
 /* ================= סרגל עליון ברוחב מלא: הדרגה רכה בצבע שורת המצב וקו דק מתחת (כמו באפליקציה) ================= */
 :root { --bar-top: #E3EDFF; --bar-bottom: #EEF3FF; --bar-line: #D3E0FA; }
 html.dark { --bar-top: #16234A; --bar-bottom: #121C3B; --bar-line: #26335A; }
 html.blue1 { --bar-top: #DCE7FB; --bar-bottom: #E8EFFB; --bar-line: #CCDAF3; }
 html.blue2 { --bar-top: #FAFAF8; --bar-bottom: #F6F6F3; --bar-line: #E7E5E0; }
-html.blue3 { --bar-top: #E2E5EE; --bar-bottom: #ECEEF3; --bar-line: #D6DAE5; }
 .topbar, .top-stack, html.dark .topbar, html.dark .top-stack { top: 0; margin: 0; border: 0; border-radius: 0; border-bottom: 1px solid var(--bar-line);
     background: linear-gradient(180deg, var(--bar-top), var(--bar-bottom)); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .topbar { padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; }
@@ -667,9 +654,9 @@ html.dark .top-avatar { color: #93C5FD; }
 .topbar:has(.top-end) { grid-template-columns: 104px 1fr 104px; }
 .top-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
 .top-end .cal-chip.today { justify-self: auto; }
-/* כחול 2 / 3 - כפתורי "זכוכית": ראשי לבן כמעט אטום עם טבעת וצל, משני לבן שקוף; הילה בפינת הכרטיס הבולט */
+/* כחול 2 - כפתורי "זכוכית": ראשי לבן כמעט אטום עם טבעת וצל, משני לבן שקוף; הילה בפינת הכרטיס הבולט */
 html.blue2 { --hero-main-bg: rgba(255, 255, 255, .9); --hero-sec-bg: rgba(255, 255, 255, .12); --hero-sec-border: rgba(255, 255, 255, .25); }
-html.blue2:not(.blue3) { --hero-card: radial-gradient(circle at 85% 0%, rgba(110, 130, 200, .55) 0, transparent 55%), linear-gradient(135deg, #1F2D5C, #2A3C78); }
+html.blue2 { --hero-card: radial-gradient(circle at 85% 0%, rgba(110, 130, 200, .55) 0, transparent 55%), linear-gradient(135deg, #1F2D5C, #2A3C78); }
 html.blue2 .hero-btn.main { box-shadow: 0 0 0 4px rgba(255, 255, 255, .12), 0 8px 20px rgba(0, 0, 0, .25); }
 html.blue2 .hero-btn:not(.main) { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 html.blue2 .lc-btn.main { background: #fff; box-shadow: 0 4px 12px rgba(31, 45, 92, .16); }
@@ -719,3 +706,54 @@ html.dark .slot-frame { background: rgba(255, 255, 255, .04); border-color: rgba
 .msg-select-bar[hidden] { display: none; }
 .msg-select-bar .btn { flex: 1; }
 .msg-select-bar .btn:disabled { opacity: .5; }
+
+/* ================= כחול כהה (גרפיט): הגרסה הכהה של כחול 2 - על <html> יש dark + graphite =================
+   רקע אפור קר ואחיד, כרטיסים אטומים, כרטיס בולט בכחול לילה עם מסגרת תכלת דקה, הדגשות בתכלת. בלי ההילות של "כהה". */
+html.graphite {
+    --primary: #3D5291; --primary-dark: #C3D0F2; --primary-text: #DCE3F7; --primary-soft: #1D2025; --chip-border: #30343C; --button-text: #9FB2E6;
+    --page: #131417; --surface: #1D2025; --text: #ECEDEF; --muted: #969AA3; --faint: #62666F; --line: rgba(255, 255, 255, .08);
+    --taken-bg: #191B1F; --tab-selected: #22252B; --soft-stroke: #2A2E35;
+    --glass: #1D2025; --glass-bar: rgba(26, 28, 32, .94); --glass-stroke: #2A2E35; --glass-strong: rgba(29, 32, 37, .96);
+    --card-shadow: none; --btn-shadow: 0 6px 14px rgba(0, 0, 0, .35);
+    --hero: linear-gradient(135deg, #4A5FA0, #2C3C70); --hero-card: linear-gradient(135deg, #2C3C70, #1F2D5C);
+    --hero-shadow: 0 0 0 1px rgba(159, 178, 230, .25), 0 10px 24px rgba(0, 0, 0, .5);
+    --hero-text: #fff; --hero-faded: rgba(255, 255, 255, .75); --hero-time: rgba(255, 255, 255, .92);
+    --hero-tag-bg: rgba(255, 255, 255, .16); --hero-tag-text: #F8F8F6;
+    --hero-main-bg: #9FB2E6; --hero-main-text: #101114; --hero-sec-bg: rgba(255, 255, 255, .12); --hero-sec-text: #fff; --hero-sec-border: rgba(255, 255, 255, .25);
+    --tab-icon-on: #101114;
+    --bar-top: #17191D; --bar-bottom: #16181B; --bar-line: #26292F;
+}
+html.graphite body { background: linear-gradient(180deg, #17191D 0%, #101114 100%) fixed; }
+html.graphite a { color: #9FB2E6; }
+html.graphite .topbar, html.graphite .top-stack { background: linear-gradient(180deg, var(--bar-top), var(--bar-bottom)); box-shadow: none; }
+html.graphite .tab.active, html.graphite .menu-btn, html.graphite .topbar .back, html.graphite .top-avatar { color: #9FB2E6; }
+html.graphite .tab.active { background: transparent; }
+html.graphite .tab.active .icon { background: #9FB2E6; color: #101114; border-radius: 14px; padding: 4px 14px; }
+html.graphite .menu-btn:hover, html.graphite .topbar .back:hover, html.graphite .menu-item:hover { background: rgba(159, 178, 230, .16); }
+html.graphite .hero-card { background: var(--hero-card); border: 0; box-shadow: var(--hero-shadow); color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.graphite .hero-label, html.graphite .hero-card .meta, html.graphite .hero-card .meta-row { color: rgba(255, 255, 255, .75); }
+html.graphite .hero-card .meta-row > :nth-child(2) { color: rgba(255, 255, 255, .92); }
+html.graphite .hero-tag { background: rgba(255, 255, 255, .16); color: #F8F8F6; }
+html.graphite .hero-btn { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); color: #fff; }
+html.graphite .hero-btn.main { background: #9FB2E6; color: #101114; border-color: transparent; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+html.graphite .meta, html.graphite .next-card .meta-row { color: #9FB2E6; }
+html.graphite .slot.taken { background: #191B1F; color: #555A63; }
+html.graphite .slot-wrap .slot { background: #1D2025; border-color: #30343C; }
+html.graphite .slot-wrap .slot.sel { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 3px rgba(159, 178, 230, .18); }
+html.graphite .slot-col .slot, html.graphite .choice { background: #1D2025; border-color: #2A2E35; }
+html.graphite .slot-frame { background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .08); }
+html.graphite .slot-secs > .slot-frame:nth-child(3) .slot-sec .icon { color: #9FB2E6; }
+html.graphite .field-input:focus { background: #22252B; box-shadow: 0 0 0 3px rgba(159, 178, 230, .25); }
+html.graphite .toast { background: #22252B; }
+html.graphite .sheet { background: #1A1C20; }
+html.graphite .drawer { background: #1A1C20; }
+html.graphite .handle { background: #3A3E46; }
+html.graphite .sheet-row .sheet-icon .icon { color: #9FB2E6; }
+html.graphite .banner.info, html.graphite .box.note { background: rgba(159, 178, 230, .1); }
+html.graphite .msg.teacher { background: rgba(159, 178, 230, .1); }
+html.graphite .empty .icon { color: #4A5263; }
+html.graphite .spinner, html.graphite .spinner.small { background: conic-gradient(from 0deg, rgba(159, 178, 230, 0), #9FB2E6 55%, #3D5291); }
+html.graphite .lc-btn.main { background: #22252B; }
+html.graphite .lesson-card { background: #1D2025; border-color: #2A2E35; border-inline-start-color: #9FB2E6; }
+html.graphite .lesson-card.past { border-inline-start-color: var(--faint); }
+html.graphite .seg button.on { background: #9FB2E6; color: #101114; box-shadow: none; }
