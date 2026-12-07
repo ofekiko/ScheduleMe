@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- מסך הפתיחה של ScheduleMe: אותו סמל כמו באייקון (על רקע כחול, נקבע ב-csproj) -->
+<!-- מסך הפתיחה של ScheduleMe: אותו סמל כמו באייקון (על רקע כחול לילה, נקבע ב-csproj) -->
 <svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
-    <rect x="172" y="128" width="20" height="44" rx="10" fill="#FFFFFF" />
-    <rect x="264" y="128" width="20" height="44" rx="10" fill="#FFFFFF" />
-    <rect x="136" y="150" width="184" height="172" rx="26" fill="none" stroke="#FFFFFF" stroke-width="18" />
-    <rect x="136" y="150" width="184" height="46" rx="20" fill="#FFFFFF" />
-    <rect x="136" y="178" width="184" height="18" fill="#FFFFFF" />
-    <path d="M182 262 L216 294 L276 230" fill="none" stroke="#BFDBFE" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="172" y="128" width="20" height="44" rx="10" fill="#F8F8F6" />
+    <rect x="264" y="128" width="20" height="44" rx="10" fill="#F8F8F6" />
+    <rect x="136" y="150" width="184" height="172" rx="26" fill="none" stroke="#F8F8F6" stroke-width="18" />
+    <rect x="136" y="150" width="184" height="46" rx="20" fill="#F8F8F6" />
+    <rect x="136" y="178" width="184" height="18" fill="#F8F8F6" />
+    <path d="M182 262 L216 294 L276 230" fill="none" stroke="#F8F8F6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

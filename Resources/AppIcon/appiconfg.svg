@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- סמל ScheduleMe: לוח שנה לבן עם וי בכחול בהיר. נשאר בתוך "האזור הבטוח" של האייקון (המרכז). -->
+<!-- סמל ScheduleMe: לוח שנה ווי באוף וייט. נשאר בתוך "האזור הבטוח" של האייקון (המרכז). -->
 <svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
     <!-- טבעות התלייה -->
-    <rect x="172" y="128" width="20" height="44" rx="10" fill="#FFFFFF" />
-    <rect x="264" y="128" width="20" height="44" rx="10" fill="#FFFFFF" />
+    <rect x="172" y="128" width="20" height="44" rx="10" fill="#F8F8F6" />
+    <rect x="264" y="128" width="20" height="44" rx="10" fill="#F8F8F6" />
     <!-- גוף לוח השנה -->
-    <rect x="136" y="150" width="184" height="172" rx="26" fill="none" stroke="#FFFFFF" stroke-width="18" />
+    <rect x="136" y="150" width="184" height="172" rx="26" fill="none" stroke="#F8F8F6" stroke-width="18" />
     <!-- פס עליון -->
-    <rect x="136" y="150" width="184" height="46" rx="20" fill="#FFFFFF" />
-    <rect x="136" y="178" width="184" height="18" fill="#FFFFFF" />
+    <rect x="136" y="150" width="184" height="46" rx="20" fill="#F8F8F6" />
+    <rect x="136" y="178" width="184" height="18" fill="#F8F8F6" />
     <!-- וי -->
-    <path d="M182 262 L216 294 L276 230" fill="none" stroke="#BFDBFE" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M182 262 L216 294 L276 230" fill="none" stroke="#F8F8F6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
