@@ -679,10 +679,10 @@ html.blue2 .lc-btn.main { background: #fff; box-shadow: 0 4px 12px rgba(31, 45, 
 .slot-day small { font-size: 13px; color: var(--muted); }
 .slot-sec { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--muted); margin: 14px 2px 8px; }
 .slot-sec .icon { font-size: 19px; }
-.slot-secs > .slot-sec:nth-of-type(1) .icon { color: #F59E0B; }
-.slot-secs > .slot-sec:nth-of-type(2) .icon { color: #3B82F6; }
-.slot-secs > .slot-sec:nth-of-type(3) .icon { color: #1E40AF; }
-html.dark .slot-secs > .slot-sec:nth-of-type(3) .icon { color: #93C5FD; }
+.slot-secs > .slot-frame:nth-child(1) .icon { color: #F59E0B; }
+.slot-secs > .slot-frame:nth-child(2) .icon { color: #3B82F6; }
+.slot-secs > .slot-frame:nth-child(3) .slot-sec .icon { color: #1E40AF; }
+html.dark .slot-secs > .slot-frame:nth-child(3) .slot-sec .icon { color: #93C5FD; }
 .slot-wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .slot-wrap .slot { padding: 11px 0; font-size: 16px; background: var(--surface); color: var(--text); border: 1px solid var(--chip-border); border-radius: 13px; }
 html.dark .slot-wrap .slot { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .14); }
@@ -697,3 +697,9 @@ html.blue2 .slot-cta { background: #1F2D5C; }
 .choice:has(.icon) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .choice .icon { font-size: 18px; color: var(--muted); }
 .choice.on .icon { color: inherit; }
+
+/* מסגרת עדינה לכל חלק ביום (בוקר / צהריים / ערב) */
+.slot-frame { background: rgba(255, 255, 255, .7); border: 1px solid var(--line); border-radius: 18px; padding: 2px 10px 11px; margin-top: 10px; box-shadow: 0 3px 10px rgba(15, 23, 42, .04); }
+.slot-frame .slot-sec { margin: 9px 2px 8px; }
+.slot-frame:not(:has(.slot-wrap)) { padding-bottom: 2px; }
+html.dark .slot-frame { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .1); box-shadow: none; }

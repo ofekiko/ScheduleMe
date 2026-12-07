@@ -509,16 +509,27 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 chip.OnTap(() => PickSlot(chip, valueStr, timeStr));
                 Place(chip);
             }
-            sections.Children.Add(new HorizontalStackLayout
+            // כל חלק ביום במסגרת לבנה דקה עם פינות מעוגלות
+            var inner = new VerticalStackLayout { Spacing = 0 };
+            inner.Children.Add(new HorizontalStackLayout
             {
-                Spacing = 5, Margin = new Thickness(2, 14, 2, 8),
+                Spacing = 5, Margin = new Thickness(2, 9, 2, inGroup > 0 ? 8 : 9),
                 Children =
                 {
                     Theme.Icon(icon, iconColor, 19),
                     new Label { Text = inGroup > 0 ? title : $"{title} · אין שעות פנויות", FontSize = 14, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }
                 }
             });
-            if (inGroup > 0) sections.Children.Add(wrap);
+            if (inGroup > 0) inner.Children.Add(wrap);
+            sections.Children.Add(new Border
+            {
+                BackgroundColor = Theme.Dark ? Color.FromRgba(255, 255, 255, 10) : Color.FromRgba(255, 255, 255, 180),
+                Stroke = Theme.Dark ? Color.FromRgba(255, 255, 255, 26) : Theme.Line, StrokeThickness = 1,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
+                Padding = new Thickness(10, 0, 10, inGroup > 0 ? 11 : 0), Margin = new Thickness(0, 10, 0, 0),
+                Shadow = Theme.Dark ? null : new Shadow { Brush = Colors.Black, Opacity = 0.04f, Radius = 10, Offset = new Point(0, 3) },
+                Content = inner
+            });
         }
 
         if (freeCount > 0)

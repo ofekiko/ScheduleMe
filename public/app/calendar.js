@@ -326,8 +326,8 @@ function draw() {
             const btn = h("button", { class: "slot", onclick: () => pick(btn, time, shown) }, shown);
             wrap.append(btn);
         }
-        secs.append(h("div", { class: "slot-sec" }, icon(ic), n ? title : `${title} · אין שעות פנויות`));
-        if (n) secs.append(wrap);
+        // כל חלק ביום במסגרת לבנה דקה עם פינות מעוגלות
+        secs.append(h("div", { class: "slot-frame" }, h("div", { class: "slot-sec" }, icon(ic), n ? title : `${title} · אין שעות פנויות`), n ? wrap : null));
     }
     if (free) {
         body.append(h("div", { class: "slot-day" }, h("span", {}, `יום ${HEB_DAYS[dayOfWeek(s)]}, ${Number(s.slice(8, 10))} ב${HEB_MONTHS[Number(s.slice(5, 7)) - 1]}`),
