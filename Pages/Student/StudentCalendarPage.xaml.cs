@@ -362,6 +362,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     /// </summary>
     private void GenerateTimeSlots()
     {
+        HideSlotCta();
         TimeSlotsLayout.Children.Clear();
 
         if (_currentSelectedDate.DayOfWeek == DayOfWeek.Saturday)
@@ -466,7 +467,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }).ToList();
         _busyToday = busy;
 
-        // שלוש עמודות זו לצד זו (בוקר מימין), ובכל אחת רק השעות הפנויות - כל חצי שעה
+        // בוקר / צהריים / ערב - כל אחד בשורה משלו, 4 שעות בשורה, רק השעות הפנויות (כל חצי שעה).
+        // לחיצה על שעה בוחרת אותה, והכפתור למטה ("קביעת שיעור ב-18:00") ממשיך לקביעה / להעברה.
         var groups = new (string Title, string Icon, Color IconColor, TimeSpan From, TimeSpan To)[]
         {
             ("בוקר", "wb_sunny", Color.FromArgb("#F59E0B"), TimeSpan.Zero, new TimeSpan(12, 0, 0)),
@@ -474,30 +476,15 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             ("ערב", "dark_mode", Color.FromArgb(Theme.Dark ? "#A5B4FC" : "#1E40AF"), new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
         };
         int moveMinutes = 60; // גם בהעברה: כל זמן שנכנס בו שיעור של שעה (את האורך בוחרים מחדש אחרי הלחיצה)
-        var columns = new Grid { ColumnSpacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        var sections = new VerticalStackLayout { Spacing = 0 };
         int freeCount = 0;
-        for (int g = 0; g < groups.Length; g++)
+        foreach (var (title, icon, iconColor, from, to) in groups)
         {
-            var (title, icon, iconColor, from, to) = groups[g];
-            columns.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-            var stack = new VerticalStackLayout
-            {
-                Spacing = 7,
-                Children =
-                {
-                    new HorizontalStackLayout
-                    {
-                        Spacing = 4, HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 0, 0, 3),
-                        Children =
-                        {
-                            Theme.Icon(icon, iconColor, 18),
-                            new Label { Text = title, FontSize = 15, FontAttributes = FontAttributes.None, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }
-                        }
-                    }
-                }
-            };
-
+            var wrap = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
+            for (int i = 0; i < 4; i++) wrap.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             int inGroup = 0;
+            void Place(View v) { if (inGroup % 4 == 0) wrap.RowDefinitions.Add(new RowDefinition(GridLength.Auto)); wrap.Add(v, inGroup % 4, inGroup / 4); inGroup++; }
+
             foreach (var t in StudentSlotTimes(firstSlot, lastSlot, rules.SlotMinutes))
             {
                 if (t < from || t >= to) continue;
@@ -511,32 +498,37 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                     // המקום הנוכחי של השיעור שמעבירים
                     var here = SlotChip(timeStr, selected: true);
                     here.Opacity = 0.5;
-                    stack.Children.Add(here);
-                    inGroup++;
+                    Place(here);
                     continue;
                 }
                 // שעה תפוסה לא מוצגת - גם אם אפילו שיעור של שעה שמתחיל כאן (+ ההפסקה) היה נתקע בשיעור הבא
                 if (!Fits(busy, t, moveMinutes, rules.BreakMinutes)) continue;
 
                 freeCount++;
-                inGroup++;
                 var chip = SlotChip(timeStr);
-                chip.OnTap(() => { if (_moving != null) OnMoveTargetTapped(valueStr); else OnFreeSlotTapped(valueStr); });
-                stack.Children.Add(chip);
+                chip.OnTap(() => PickSlot(chip, valueStr, timeStr));
+                Place(chip);
             }
-            if (inGroup == 0)
-                stack.Children.Add(new Label { Text = "אין שעות פנויות", FontSize = Theme.FontCaption, TextColor = Theme.TextFaint, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8) });
-
-            columns.Add(new Border
+            sections.Children.Add(new HorizontalStackLayout
             {
-                BackgroundColor = Theme.Glass, Stroke = Theme.GlassStroke, StrokeThickness = 1, Shadow = Theme.CardShadow,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
-                Padding = new Thickness(7, 11), VerticalOptions = LayoutOptions.Start,
-                Content = stack
-            }, g, 0);
+                Spacing = 5, Margin = new Thickness(2, 14, 2, 8),
+                Children =
+                {
+                    Theme.Icon(icon, iconColor, 19),
+                    new Label { Text = inGroup > 0 ? title : $"{title} · אין שעות פנויות", FontSize = 14, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }
+                }
+            });
+            if (inGroup > 0) sections.Children.Add(wrap);
         }
 
-        if (freeCount > 0) TimeSlotsLayout.Children.Add(columns);
+        if (freeCount > 0)
+        {
+            var dayLine = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, Margin = new Thickness(2, 10, 2, 0) };
+            dayLine.Add(new Label { Text = _currentSelectedDate.ToString("dddd, d בMMMM", new System.Globalization.CultureInfo("he-IL")), FontSize = 16, TextColor = Theme.Text }, 0, 0);
+            dayLine.Add(new Label { Text = freeCount == 1 ? "שעה פנויה אחת" : $"{freeCount} שעות פנויות", FontSize = 13, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
+            TimeSlotsLayout.Children.Add(dayLine);
+            TimeSlotsLayout.Children.Add(sections);
+        }
         else TimeSlotsLayout.Children.Add(Theme.Banner("event_busy", "אין שעות פנויות ביום הזה.", Theme.PrimarySoft, Theme.PrimaryText));
 
         // מתחת לשעות: "אין שעה מתאימה?" + כניסה לרשימת ההמתנה (לא בזמן העברת שיעור)
@@ -580,13 +572,72 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     }
 
     /// <summary>שעה בעמודה: ממלאת את רוחב העמודה.</summary>
+    // ---------------- בחירת שעה + הכפתור למטה ----------------
+    private Border? _slotCta;
+    private Label? _slotCtaText;
+    private Label? _slotCtaIcon;
+    private Border? _pickedChip;
+    private string? _pickedValue;
+
+    private void HideSlotCta()
+    {
+        _pickedChip = null;
+        _pickedValue = null;
+        if (_slotCta != null) _slotCta.IsVisible = false;
+        TimeSlotsLayout.Padding = new Thickness(16, 8, 16, 24);
+    }
+
+    /// <summary>לחיצה על שעה: מסמנים אותה ומציגים למטה "קביעת שיעור ב-18:00" (או "העברה ל-18:00").</summary>
+    private void PickSlot(Border chip, string value, string shown)
+    {
+        if (_pickedChip != null) PaintChip(_pickedChip, false);
+        PaintChip(chip, true);
+        _pickedChip = chip;
+        _pickedValue = value;
+
+        if (_slotCta == null && SlotsScroll.Parent is Grid grid)
+        {
+            _slotCtaIcon = Theme.Icon("event_available", Colors.White, 20);
+            _slotCtaText = new Label { FontSize = 16, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
+            _slotCta = new Border
+            {
+                Background = Theme.HeroOnNavy ? new SolidColorBrush(Color.FromArgb("#1F2D5C")) : Theme.HeroBrush,
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+                Shadow = new Shadow { Brush = new SolidColorBrush(Color.FromArgb("#1F2D5C")), Opacity = 0.3f, Radius = 20, Offset = new Point(0, 8) },
+                Padding = new Thickness(14), Margin = new Thickness(16, 0, 16, 12),
+                VerticalOptions = LayoutOptions.End,
+                Content = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Center, Children = { _slotCtaIcon, _slotCtaText } }
+            };
+            _slotCta.OnTap(() =>
+            {
+                if (_pickedValue is not { } v) return;
+                if (_moving != null) OnMoveTargetTapped(v); else OnFreeSlotTapped(v);
+            });
+            grid.Add(_slotCta, 0, Grid.GetRow(SlotsScroll));
+        }
+        if (_slotCta == null) return;
+        _slotCtaIcon!.Text = _moving != null ? "swap_horiz" : "event_available";
+        _slotCtaText!.Text = _moving != null ? $"העברה ל-{shown}" : $"קביעת שיעור ב-{shown}";
+        _slotCta.IsVisible = true;
+        TimeSlotsLayout.Padding = new Thickness(16, 8, 16, 90); // שהכפתור לא יסתיר את השעות האחרונות
+    }
+
+    private static void PaintChip(Border chip, bool selected)
+    {
+        Color sel = Theme.HeroOnNavy ? Color.FromArgb("#1F2D5C") : Theme.Primary;
+        chip.BackgroundColor = selected ? sel : Theme.Surface;
+        chip.Stroke = selected ? sel : Theme.ChipBorder;
+        if (chip.Content is Label l) l.TextColor = selected ? Theme.OnPrimary : Theme.Text;
+    }
+
     private static Border SlotChip(string text, bool selected = false) => new()
     {
         BackgroundColor = selected ? Theme.Primary : Theme.Surface,
         Stroke = selected ? Theme.Primary : Theme.ChipBorder,
         StrokeThickness = 1.2,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-        Padding = new Thickness(0, 9),
+        Padding = new Thickness(0, 11),
         Content = new Label
         {
             Text = text, FontSize = 16,

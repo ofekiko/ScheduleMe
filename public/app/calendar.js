@@ -4,7 +4,7 @@
 import { api, saveLessonNote, emailTeacher, saveLastBooking } from "./firebase.js";
 import {
     h, icon, alertBox, confirmBox, sheet, toast, spinner, busy, withBusy,
-    israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, dayName, HEB_DAY_LETTERS, HEB_MONTHS, lengthText, formSheet
+    israelNow, addDays, dayOfWeek, weekStart, toMinutes, fromMinutes, dm, dayName, HEB_DAY_LETTERS, HEB_DAYS, HEB_MONTHS, lengthText, formSheet
 } from "./ui.js";
 import { state, kidList, isFamily, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
@@ -296,33 +296,50 @@ function draw() {
     // ---- השעות ----
     const busy = todays.map(l => ({ start: toMinutes(l.StartTimeString), end: toMinutes(l.StartTimeString) + l.DurationMinutes + r.breakMinutes }));
     cal.busy = busy;
-    // שלוש עמודות (בוקר מימין), ובכל אחת רק השעות הפנויות - כל חצי שעה
+    // בוקר / צהריים / ערב - כל אחד בשורה משלו, 4 שעות בשורה, רק השעות הפנויות (כל חצי שעה).
+    // לחיצה על שעה בוחרת אותה, והכפתור למטה ("קביעת שיעור ב-18:00") ממשיך לקביעה / להעברה.
     const groups = [["בוקר", "wb_sunny", 0, 720], ["צהריים", "light_mode", 720, 1020], ["ערב", "dark_mode", 1020, 1440]];
     const moveLen = 60; // גם בהעברה: כל זמן שנכנס בו שיעור של שעה (את האורך בוחרים מחדש אחרי הלחיצה)
     let free = 0;
-    const cols = h("div", { class: "slot-cols" });
+    const secs = h("div", { class: "slot-secs" });
+    const cta = h("button", { class: "slot-cta", hidden: true });
+    let picked = null;
+    const pick = (btn, time, shown) => {
+        secs.querySelectorAll(".slot.sel").forEach(b => b.classList.remove("sel"));
+        btn.classList.add("sel");
+        picked = time;
+        cta.hidden = false;
+        cta.replaceChildren(icon(cal.moving ? "swap_horiz" : "event_available"), cal.moving ? `העברה ל-${shown}` : `קביעת שיעור ב-${shown}`);
+    };
+    cta.onclick = () => { if (picked) cal.moving ? onMoveTarget(picked) : onFreeSlot(picked); };
     for (const [title, ic, from, to] of groups) {
-        const col = h("div", { class: "slot-col" }, h("div", { class: "slot-col-title" }, icon(ic), title));
+        const wrap = h("div", { class: "slot-wrap" });
         let n = 0;
         for (const t of studentSlotTimes(s)) {
             if (t < from || t >= to) continue;
             if (s === now.date && t < now.minutes + r.minMinutesAhead) continue;
             const time = fromMinutes(t), shown = time.replace(/^0/, "");
-            if (time === movingFrom) { col.append(h("div", { class: "slot here" }, shown)); n++; continue; }
+            if (time === movingFrom) { wrap.append(h("div", { class: "slot here" }, shown)); n++; continue; }
             // שעה תפוסה לא מוצגת - גם אם אפילו שיעור של שעה שמתחיל כאן היה נתקע בשיעור הבא
             if (!fits(busy, t, moveLen)) continue;
             free++; n++;
-            col.append(h("button", { class: "slot", onclick: () => cal.moving ? onMoveTarget(time) : onFreeSlot(time) }, shown));
+            const btn = h("button", { class: "slot", onclick: () => pick(btn, time, shown) }, shown);
+            wrap.append(btn);
         }
-        if (!n) col.append(h("div", { class: "slot-none" }, "אין שעות פנויות"));
-        cols.append(col);
+        secs.append(h("div", { class: "slot-sec" }, icon(ic), n ? title : `${title} · אין שעות פנויות`));
+        if (n) secs.append(wrap);
     }
-    if (free) body.append(cols);
+    if (free) {
+        body.append(h("div", { class: "slot-day" }, h("span", {}, `יום ${HEB_DAYS[dayOfWeek(s)]}, ${Number(s.slice(8, 10))} ב${HEB_MONTHS[Number(s.slice(5, 7)) - 1]}`),
+            h("small", {}, free === 1 ? "שעה פנויה אחת" : `${free} שעות פנויות`)));
+        body.append(secs);
+    }
     else body.append(h("div", { class: "banner info", style: "margin-top:12px" }, icon("event_busy"), "אין שעות פנויות ביום הזה."));
     // מתחת לשעות: "אין שעה מתאימה?" + כניסה לרשימת ההמתנה (לא בזמן העברת שיעור)
     if (!cal.moving) body.append(h("div", { class: "wait-cta" },
         h("div", { class: "wait-cta-q" }, free ? "אין שעה מתאימה?" : "רוצה שנודיע לך כשמשהו מתפנה?"),
         h("button", { class: "wait-cta-btn", onclick: openWaitlist }, icon("notifications"), "כניסה לרשימת המתנה")));
+    if (free) body.append(cta);
 }
 
 /** השעות שתלמיד רואה: כל חצי שעה (או לפי גודל המשבצת, אם הוא גדול מזה), משעה עגולה או חצי. */

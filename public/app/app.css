@@ -674,3 +674,22 @@ html.blue2:not(.blue3) { --hero-card: radial-gradient(circle at 85% 0%, rgba(110
 html.blue2 .hero-btn.main { box-shadow: 0 0 0 4px rgba(255, 255, 255, .12), 0 8px 20px rgba(0, 0, 0, .25); }
 html.blue2 .hero-btn:not(.main) { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 html.blue2 .lc-btn.main { background: #fff; box-shadow: 0 4px 12px rgba(31, 45, 92, .16); }
+/* קביעת שיעור: חלקי היום בשורות, 4 שעות בשורה, בחירה + כפתור למטה */
+.slot-day { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 2px 2px; font-size: 16px; }
+.slot-day small { font-size: 13px; color: var(--muted); }
+.slot-sec { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--muted); margin: 14px 2px 8px; }
+.slot-sec .icon { font-size: 19px; }
+.slot-secs > .slot-sec:nth-of-type(1) .icon { color: #F59E0B; }
+.slot-secs > .slot-sec:nth-of-type(2) .icon { color: #3B82F6; }
+.slot-secs > .slot-sec:nth-of-type(3) .icon { color: #1E40AF; }
+html.dark .slot-secs > .slot-sec:nth-of-type(3) .icon { color: #93C5FD; }
+.slot-wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.slot-wrap .slot { padding: 11px 0; font-size: 16px; background: var(--surface); color: var(--text); border: 1px solid var(--chip-border); border-radius: 13px; }
+html.dark .slot-wrap .slot { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .14); }
+.slot-wrap .slot.sel, html.dark .slot-wrap .slot.sel { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px var(--tab-selected); }
+html.blue2 .slot-wrap .slot.sel { background: #1F2D5C; border-color: #1F2D5C; box-shadow: 0 0 0 3px rgba(31, 45, 92, .15); }
+.slot-wrap .slot.here { opacity: .5; background: var(--primary); color: #fff; }
+.slot-cta { position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); width: 100%; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 14px; border-radius: 14px; font-size: 16px; color: #fff; background: var(--hero); box-shadow: 0 8px 20px rgba(31, 45, 92, .3); z-index: 3; }
+html.blue2 .slot-cta { background: #1F2D5C; }
+.slot-cta[hidden] { display: none; }
