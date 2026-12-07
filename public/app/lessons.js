@@ -31,7 +31,7 @@ export async function renderLessons() {
 
     notesCache = null;
     list.replaceChildren(h("div", { class: "section-label" }, "השיעורים הקרובים"));
-    if (!upcoming.length) list.append(h("p", { style: "color:var(--muted);font-size:14px" }, "אין שיעורים מתוכננים. אפשר לקבוע במסך היומן."));
+    if (!upcoming.length) list.append(h("p", { style: "color:var(--muted);font-size:14px" }, "אין שיעורים מתוכננים. אפשר לקבוע במסך \"קביעת שיעור\"."));
     // לכל שיעור קרוב: "פרטי שיעור" (כמו במסך הבית) ו"הערות וקבצים"
     for (const l of upcoming) {
         const card = withDate(l, lessonCard(l, null));

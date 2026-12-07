@@ -235,7 +235,7 @@ public class StudentTabs : AppTabs
         MessagesState.StudentName = studentName ?? "";
         Calendar = new StudentCalendarPage(studentName, studentEmail);
         AddTab(new StudentHomePage(studentName), "בית", "home");
-        AddTab(Calendar, "יומן", "calendar_month");
+        AddTab(Calendar, "קביעת שיעור", "calendar_month");
         AddTab(new MyLessonsPage(), "השיעורים שלי", "list_alt");
         AddTab(new LessonNotesPage(), "סיכומים", "menu_book");
         CurrentPage = Children[0]; // האפליקציה נפתחת תמיד על "בית"

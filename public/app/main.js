@@ -17,7 +17,7 @@ const root = document.getElementById("app");
 
 const TABS = [
     { route: "home", title: "בית", icon: "home" },
-    { route: "calendar", title: "יומן", icon: "calendar_month" },
+    { route: "calendar", title: "קביעת שיעור", icon: "calendar_month" },
     { route: "lessons", title: "השיעורים שלי", icon: "list_alt" },
     { route: "notes", title: "סיכומים", icon: "menu_book" }
 ];
@@ -40,7 +40,7 @@ export function screen(title, content, { back = null, tab = null, header = null,
     const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
         TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => go(t.route) }, icon(t.icon), t.title))));
     root.replaceChildren(top, h("main", {}, content), tabs);
-    const name = typeof title === "string" ? title : tab === "calendar" ? "יומן" : "";
+    const name = typeof title === "string" ? title : tab === "calendar" ? "קביעת שיעור" : "";
     document.title = name && name !== "ScheduleMe" ? `${name} · ScheduleMe` : "ScheduleMe";
     window.scrollTo(0, 0);
 }

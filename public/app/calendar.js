@@ -454,7 +454,7 @@ async function onFreeSlot(time) {
     const whose = kid.kidName ? `של ${kid.kidName} ` : "";
     const n = extras.added.length, hasNote = !!extras.note;
     let sent = "";
-    if (filesFailed) sent = (hasNote ? "\nההערה נשלחה לאופק." : "") + "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ביומן ← \"הערות וקבצים\".";
+    if (filesFailed) sent = (hasNote ? "\nההערה נשלחה לאופק." : "") + "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ב\"קביעת שיעור\" ← \"הערות וקבצים\".";
     else if (hasNote || n) sent = "\n" + (hasNote ? "ההערה" : "") + (hasNote && n ? " ו" : "") +
         (n === 1 ? "הקובץ" : n ? `${n} הקבצים` : "") + (hasNote && !n ? " נשלחה" : " נשלחו") + " לאופק.";
     const lastBooking = { Duration: duration, Subject: subject, Online: online };

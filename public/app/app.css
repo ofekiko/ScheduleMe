@@ -668,3 +668,9 @@ html.dark .top-avatar { color: #93C5FD; }
 .topbar:has(.top-end) { grid-template-columns: 104px 1fr 104px; }
 .top-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
 .top-end .cal-chip.today { justify-self: auto; }
+/* כחול 2 / 3 - כפתורי "זכוכית": ראשי לבן כמעט אטום עם טבעת וצל, משני לבן שקוף; הילה בפינת הכרטיס הבולט */
+html.blue2 { --hero-main-bg: rgba(255, 255, 255, .9); --hero-sec-bg: rgba(255, 255, 255, .12); --hero-sec-border: rgba(255, 255, 255, .25); }
+html.blue2:not(.blue3) { --hero-card: radial-gradient(circle at 85% 0%, rgba(110, 130, 200, .55) 0, transparent 55%), linear-gradient(135deg, #1F2D5C, #2A3C78); }
+html.blue2 .hero-btn.main { box-shadow: 0 0 0 4px rgba(255, 255, 255, .12), 0 8px 20px rgba(0, 0, 0, .25); }
+html.blue2 .hero-btn:not(.main) { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+html.blue2 .lc-btn.main { background: #fff; box-shadow: 0 4px 12px rgba(31, 45, 92, .16); }

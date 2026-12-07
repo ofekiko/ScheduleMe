@@ -181,9 +181,8 @@ public static class Theme
     /// <summary>הרקע של הכרטיס הבולט: זכוכית (בהיר / כהה / כחול 1 - לבן) או כחול לילה (כחול 2).</summary>
     public static Brush HeroCardBrush => Blue switch
     {
-        // כחול 3: הפינה העליונה בהירה יותר (הילה), כדי שהכרטיס ייראה מורם
-        3 => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#3A4E8A"), 0f), new GradientStop(C("#25366C"), 0.45f), new GradientStop(C("#1F2D5C"), 1f) }, new Point(1, 0), new Point(0, 1)),
-        2 => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#1F2D5C"), 0f), new GradientStop(C("#283A70"), 1f) }, new Point(1, 0), new Point(0, 1)),
+        // כחול 2 / 3: הפינה העליונה בהירה יותר (הילה), כדי שהכרטיס ייראה מורם ("זכוכית")
+        2 or 3 => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#3A4E8A"), 0f), new GradientStop(C("#25366C"), 0.45f), new GradientStop(C("#1F2D5C"), 1f) }, new Point(1, 0), new Point(0, 1)),
         _ => new SolidColorBrush(Glass)
     };
 
@@ -285,6 +284,22 @@ public static class Theme
                 Children = { Icon(icon, fg, 17), new Label { Text = text, FontSize = FontSmall, TextColor = fg, VerticalOptions = LayoutOptions.Center } }
             }
         };
+        if (HeroOnNavy)
+        {
+            // כחול 2 / 3 - "זכוכית": ראשי לבן כמעט אטום עם טבעת לבנה עדינה וצל; משני לבן שקוף עם מסגרת
+            if (primary)
+            {
+                b.Background = new SolidColorBrush(A(255, 255, 255, 0.9f));
+                b.Stroke = A(255, 255, 255, 0.18f);
+                b.StrokeThickness = 3;
+                b.Shadow = new Shadow { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.25f, Radius = 14, Offset = new Point(0, 6) };
+            }
+            else
+            {
+                b.Background = new SolidColorBrush(A(255, 255, 255, 0.12f));
+                b.Stroke = A(255, 255, 255, 0.25f);
+            }
+        }
         return b.OnTap(onTap);
     }
 

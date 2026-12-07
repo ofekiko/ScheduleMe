@@ -732,7 +732,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         };
         if (filesFailed)
             sent = (extras.Note.Length > 0 ? "\nההערה נשלחה לאופק." : "") +
-                   "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ביומן ← \"הערות וקבצים\".";
+                   "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ב\"קביעת שיעור\" ← \"הערות וקבצים\".";
         _ = SaveLastBooking(choice);
         var bookedLesson = new ScheduleEntry
         {
