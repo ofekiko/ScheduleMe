@@ -413,6 +413,23 @@ async function bookingOptions(date, time, kids, lengths, current) {
     return c;
 }
 
+/** מסך 3 של הקביעה: סיכום כל מה שנבחר לפני שקובעים. true = לקבוע. */
+function bookingSummary(date, time, c, extras) {
+    const row = (ic, label, value) => h("div", { class: "detail-row" }, icon(ic), h("span", { class: "detail-label" }, label), h("span", { class: "detail-value" }, value));
+    const end = fromMinutes(toMinutes(time) + c.duration);
+    const n = extras.added.length;
+    const content = h("div", {},
+        h("div", { class: "detail-list" },
+            c.kidName ? row("person", "תלמיד/ה", c.kidName) : null,
+            row(c.subject === "מדעי המחשב" ? "code" : "functions", "מקצוע", c.subject),
+            row("event", "תאריך", `יום ${HEB_DAYS[dayOfWeek(date)]}, ${dm(date)}`),
+            row("schedule", "שעה", h("span", {}, h("bdi", { dir: "ltr" }, `${time}–${end}`), " ", h("span", { class: "detail-sub" }, `(${lengthText(c.duration)})`))),
+            row(c.online ? "videocam" : "home", "מיקום", c.online ? "אונליין · Google Meet" : "פרונטלי"),
+            extras.note ? row("notes", "הערה", extras.note) : null,
+            n ? row("attach_file", "קבצים", n === 1 ? extras.added[0].name : `${n} קבצים מצורפים`) : null));
+    return formSheet("סיכום קביעת שיעור", content, "קביעת השיעור", "חזרה");
+}
+
 async function onFreeSlot(time) {
     const date = cal.selected;
     // בחשבון משפחתי: רק ילדים שאין להם עדיין שיעור ביום הזה
@@ -435,16 +452,22 @@ async function onFreeSlot(time) {
         online: !!(last.Online && state.rules.onlineEnabled)
     };
 
-    let extras;
-    for (;;) {
+    let extras = null;
+    options: for (;;) {
         const picked = await bookingOptions(date, time, kids, lengths, choice);
         if (!picked) return;
         choice = picked;
         // בדיקה מוקדמת מול השרת בזמן שממלאים הערות
         const check = api.bookLesson({ date, start: time, duration: choice.duration, subject: null, kidId: choice.kidId, dryRun: true }).then(() => null, e => e.message);
-        // מסך 2: הערה וקבצים ("חזרה" - למסך 1). הקבצים עולים אחרי שהשיעור נקבע.
-        extras = await noteAndFilesSheet({ title: "הערות וקבצים (לא חובה)", sub: "יש חומר שתרצו שנעבור עליו? אפשר לכתוב או לצרף דף עבודה", accept: "קביעת השיעור", cancel: "חזרה" });
-        if (!extras) continue;
+        for (;;) {
+            // מסך 2: הערה וקבצים ("חזרה" - למסך 1). הקבצים עולים אחרי שהשיעור נקבע.
+            const n = await noteAndFilesSheet({ title: "הערות וקבצים (לא חובה)", sub: "יש חומר שתרצו שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
+                note: extras ? extras.note : "", added: extras ? extras.added : [], accept: "המשך", cancel: "חזרה" });
+            if (!n) continue options;
+            extras = n;
+            // מסך 3: סיכום של כל מה שנבחר ("חזרה" - להערות וקבצים)
+            if (await bookingSummary(date, time, choice, extras)) break;
+        }
         const problem = await withBusy("בודק שהשעה פנויה...", () => check);
         if (problem) { await alertBox("לא ניתן לקבוע", problem); return; }
         break;

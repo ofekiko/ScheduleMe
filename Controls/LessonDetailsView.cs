@@ -22,11 +22,14 @@ public static class LessonDetailsView
     }
 
     /// <param name="withNote">false כשההערה מוצגת בנפרד (בשיעור שהתקיים).</param>
-    public static View Card(ScheduleEntry l, bool withNote = true)
+    /// <param name="withSubject">שורת מקצוע (בסיכום קביעת שיעור, שם אין כותרת עם המקצוע).</param>
+    /// <param name="fileNames">שמות קבצים שעוד לא עלו (בסיכום קביעת שיעור).</param>
+    public static View Card(ScheduleEntry l, bool withNote = true, bool withSubject = false, IList<string>? fileNames = null)
     {
         DateTime date = DateTime.Parse(l.DateString);
         var rows = new List<View>();
         if (l.KidId != null && !string.IsNullOrEmpty(l.StudentName)) rows.Add(Row("person", "תלמיד/ה", l.StudentName!));
+        if (withSubject && !string.IsNullOrWhiteSpace(l.Subject)) rows.Add(Row(StudentCalendarPage.SubjectIcon(l.Subject!), "מקצוע", l.Subject!));
         rows.Add(Row("event", "תאריך", date.ToString("dddd, d/M/yyyy", Hebrew)));
         // "19:30–21:00 (שעה וחצי)" - המשך בסוגריים בצבע בהיר יותר, כפרט משני. השעות תמיד משמאל לימין.
         var time = new FormattedString();
@@ -36,8 +39,9 @@ public static class LessonDetailsView
         rows.Add(Row(l.IsOnline ? "videocam" : "home", "מיקום", l.IsOnline ? "אונליין · Google Meet" : "פרונטלי"));
         if (l.IsRecurring) rows.Add(Row("repeat", "תדירות", "שיעור קבוע, כל שבוע"));
         if (withNote && !string.IsNullOrWhiteSpace(l.StudentNotes)) rows.Add(Row("notes", "הערה", l.StudentNotes!));
-        int files = l.Files?.Count ?? l.FileCount;
-        if (withNote && files > 0) rows.Add(Row("attach_file", "קבצים", files == 1 ? "קובץ אחד מצורף" : $"{files} קבצים מצורפים"));
+        int files = fileNames?.Count ?? l.Files?.Count ?? l.FileCount;
+        if (withNote && files > 0)
+            rows.Add(Row("attach_file", "קבצים", fileNames?.Count == 1 ? fileNames[0] : files == 1 ? "קובץ אחד מצורף" : $"{files} קבצים מצורפים"));
 
         var body = new VerticalStackLayout { Spacing = 0 };
         for (int i = 0; i < rows.Count; i++)

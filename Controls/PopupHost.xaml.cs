@@ -387,6 +387,8 @@ public partial class PopupHost : ContentView
     // ---------------- הערות וקבצים (חלון אחד) ----------------
 
     private const string NoteFilesAccept = "\u0001accept";
+    /// <summary>הגודל של כל קובץ שנבחר, כדי שאפשר יהיה לפתוח את החלון שוב עם אותם קבצים (חזרה מהסיכום).</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FileResult, object> PickedSizes = new();
 
     /// <summary>
     /// גיליון אחד עם תיבת טקסט להערה וכפתור לצירוף קבצים (עד 5, עד 15MB לקובץ).
@@ -394,11 +396,13 @@ public partial class PopupHost : ContentView
     /// </summary>
     /// <returns>מה שנבחר, או null אם המשתמש ביטל.</returns>
     public async Task<NoteFilesResult?> ShowNoteAndFiles(string title, string? subtitle, string? note,
-                                                         IEnumerable<LessonFile>? files, string accept, string cancel = "ביטול")
+                                                         IEnumerable<LessonFile>? files, string accept, string cancel = "ביטול",
+                                                         IEnumerable<FileResult>? added = null)
     {
         const int maxFiles = 5;
         var kept = files?.ToList() ?? new List<LessonFile>();
-        var added = new List<(FileResult File, long Size)>();
+        var newFiles = (added ?? Enumerable.Empty<FileResult>())
+            .Select(f => (File: f, Size: PickedSizes.TryGetValue(f, out var s) ? (long)s : 0L)).ToList();
 
         var editor = new Editor
         {
@@ -431,10 +435,10 @@ public partial class PopupHost : ContentView
             list.Children.Clear();
             foreach (var f in kept.ToList())
                 list.Children.Add(Theme.FileRow(f, null, () => { kept.Remove(f); Render(); }));
-            foreach (var a in added.ToList())
-                list.Children.Add(Theme.FileRow(new LessonFile { Name = a.File.FileName, Size = a.Size }, null, () => { added.Remove(a); Render(); }));
+            foreach (var a in newFiles.ToList())
+                list.Children.Add(Theme.FileRow(new LessonFile { Name = a.File.FileName, Size = a.Size }, null, () => { newFiles.Remove(a); Render(); }));
             list.IsVisible = list.Children.Count > 0;
-            int count = kept.Count + added.Count;
+            int count = kept.Count + newFiles.Count;
             attach.IsEnabled = count < maxFiles;
             attach.Text = count < maxFiles ? "צירוף קובץ" : $"אפשר לצרף עד {maxFiles} קבצים";
         }
@@ -449,12 +453,13 @@ public partial class PopupHost : ContentView
             var tooBig = new List<string>();
             foreach (var p in picked)
             {
-                if (p == null || kept.Count + added.Count >= maxFiles) continue;
+                if (p == null || kept.Count + newFiles.Count >= maxFiles) continue;
                 long size = 0;
                 try { await using var st = await p.OpenReadAsync(); if (st.CanSeek) size = st.Length; }
                 catch (Exception ex) { AppLog.Error("NoteAndFiles.Size", ex); }
                 if (size > CloudFunctions.MaxFileBytes) { tooBig.Add(p.FileName); continue; }
-                added.Add((p, size));
+                PickedSizes.AddOrUpdate(p, size);
+                newFiles.Add((p, size));
             }
             Render();
             error.Text = tooBig.Count > 0 ? $"אפשר לצרף קבצים עד 15MB. לא צורף: {string.Join(", ", tooBig)}" : "";
@@ -469,7 +474,7 @@ public partial class PopupHost : ContentView
 
         string? r = await sheetTask;
         if (r != NoteFilesAccept) return null;
-        return new NoteFilesResult((editor.Text ?? "").Trim(), kept, added.Select(a => a.File).ToList());
+        return new NoteFilesResult((editor.Text ?? "").Trim(), kept, newFiles.Select(a => a.File).ToList());
     }
 
     private TaskCompletionSource<string?>? _actionSheetTcs;

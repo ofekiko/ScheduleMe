@@ -694,6 +694,21 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         return string.IsNullOrEmpty(action) ? null : DurationFromText(action);
     }
 
+    /// <summary>מסך 3 של הקביעה: סיכום כל מה שנבחר לפני שקובעים. true = לקבוע.</summary>
+    private async Task<bool> ShowBookingSummary(DateTime date, string time, BookingChoice c, NoteFilesResult extras)
+    {
+        const string book = "קביעת השיעור";
+        var preview = new ScheduleEntry
+        {
+            DateString = date.ToString("yyyy-MM-dd"), StartTimeString = time, DurationMinutes = c.Duration,
+            Subject = c.Subject, IsOnline = c.Online, KidId = c.KidId, StudentName = c.KidName,
+            StudentNotes = string.IsNullOrWhiteSpace(extras.Note) ? null : extras.Note
+        };
+        var card = LessonDetailsView.Card(preview, withSubject: true, fileNames: extras.Added.Select(f => f.FileName).ToList());
+        string? picked = await Popups.ShowDetailsSheet("סיכום קביעת שיעור", card, "חזרה", new PopupAction(book, Theme.Primary, Colors.White, "event_available"));
+        return picked == book;
+    }
+
     private async void OnFreeSlotTapped(string slotTimeStr)
     {
         DateTime targetDate = _currentSelectedDate.Date;
@@ -711,7 +726,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
         var lengths = AvailableLengths(targetDate, slotTimeStr);
         BookingChoice choice = await DefaultChoice(kids, lengths);
-        NoteFilesResult? extras;
+        NoteFilesResult? extras = null;
         while (true)
         {
             // מסך 1: ילד, משך, מקצוע, פרונטלי/אונליין
@@ -723,9 +738,17 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             Task<string?> availabilityCheck = CheckSlotAvailable(targetDate, slotTimeStr, choice.Duration, choice.KidId);
 
             // מסך 2: הערה וקבצים (הקבצים עולים אחרי שהשיעור נקבע). "חזרה" - למסך 1.
-            extras = await Popups.ShowNoteAndFiles("הערות וקבצים (לא חובה)", "יש חומר שתרצה שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
-                                                   null, null, "קבע את השיעור", "חזרה");
-            if (extras == null) continue;
+            // מסך 3: סיכום של כל מה שנבחר. "חזרה" - להערות וקבצים (עם מה שכבר נכתב וצורף).
+            bool confirmed = false;
+            while (true)
+            {
+                var n = await Popups.ShowNoteAndFiles("הערות וקבצים (לא חובה)", "יש חומר שתרצה שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
+                                                      extras?.Note, null, "המשך", "חזרה", extras?.Added);
+                if (n == null) break;
+                extras = n;
+                if (await ShowBookingSummary(targetDate, slotTimeStr, choice, extras)) { confirmed = true; break; }
+            }
+            if (!confirmed || extras == null) continue;
 
             string? unavailableReason;
             using (Popups.Busy("בודק שהשעה פנויה...")) unavailableReason = await availabilityCheck;
