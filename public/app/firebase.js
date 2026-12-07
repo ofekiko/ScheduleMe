@@ -151,6 +151,7 @@ export const api = {
     joinWaitlist: (date, start, duration) => call("joinWaitlist", { date, start, duration }),
     leaveWaitlist: date => call("leaveWaitlist", { date }),
     setLessonOnline: (l, online) => call("setLessonOnline", { date: l.DateString, ...keyOf(l), online }),
+    updateLessonDetails: (l, changes) => call("updateLessonDetails", { date: l.DateString, ...keyOf(l), ...changes }),
     setLessonAttachments: (l, files) =>
         call("setLessonAttachments", { date: l.DateString, ...keyOf(l), files: files.map(f => ({ path: f.Path, name: f.Name })) }),
     myLessonNotes: async () => (await call("myLessonNotes", {})).notes || [],

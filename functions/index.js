@@ -24,6 +24,7 @@ exports.myLessonNotes = scheduling.myLessonNotes;
 exports.setLessonAttachments = scheduling.setLessonAttachments;
 exports.cleanupOldLessonFiles = scheduling.cleanupOldLessonFiles;
 exports.setLessonOnline = scheduling.setLessonOnline;
+exports.updateLessonDetails = scheduling.updateLessonDetails;
 
 // תחזוקה: גיבוי יומי וסיכום שגיאות מהאפליקציה
 const maintenance = require("./maintenance");

@@ -701,17 +701,18 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     }
 
     /// <summary>מסך 3 של הקביעה: סיכום כל מה שנבחר לפני שקובעים. true = לקבוע.</summary>
-    private async Task<bool> ShowBookingSummary(DateTime date, string time, BookingChoice c, NoteFilesResult extras)
+    private async Task<bool> ShowBookingSummary(DateTime date, string time, BookingChoice c, NoteFilesResult extras,
+                                                string title = "סיכום קביעת שיעור", string book = "קביעת השיעור")
     {
-        const string book = "קביעת השיעור";
         var preview = new ScheduleEntry
         {
             DateString = date.ToString("yyyy-MM-dd"), StartTimeString = time, DurationMinutes = c.Duration,
             Subject = c.Subject, IsOnline = c.Online, KidId = c.KidId, StudentName = c.KidName,
             StudentNotes = string.IsNullOrWhiteSpace(extras.Note) ? null : extras.Note
         };
-        var card = LessonDetailsView.Card(preview, withSubject: true, fileNames: extras.Added.Select(f => f.FileName).ToList());
-        string? picked = await Popups.ShowDetailsSheet("סיכום קביעת שיעור", card, "חזרה", new PopupAction(book, Theme.Primary, Colors.White, "event_available"));
+        var names = extras.Kept.Select(f => f.Name ?? "").Concat(extras.Added.Select(f => f.FileName)).ToList();
+        var card = LessonDetailsView.Card(preview, withSubject: true, fileNames: names);
+        string? picked = await Popups.ShowDetailsSheet(title, card, "חזרה", new PopupAction(book, Theme.Primary, Colors.White, "event_available"));
         return picked == book;
     }
 
@@ -906,17 +907,13 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
         // "פרטי השיעור" - אותה תצוגה כמו במסך הבית, והפעולות מתחת
         string cancelActionText = lesson.IsRecurring ? "ביטול השיעור לשבוע הזה" : "ביטול השיעור";
-        const string notesAction = "הערות וקבצים";
         const string addToCalendar = "הוספה ליומן שלי";
         var actions = new List<PopupAction>();
         if (lesson.IsOnline && !string.IsNullOrEmpty(lesson.OnlineLink)) actions.Add(new PopupAction(JoinAction, Theme.SuccessSoft, Theme.Success, "videocam"));
-        actions.Add(new PopupAction(notesAction, Icon: "edit_note"));
         actions.Add(new PopupAction(MoveAction, Icon: "swap_horiz"));
-        string lengthAction = lesson.IsRecurring ? "שינוי משך השיעור לשבוע הזה" : "שינוי משך השיעור";
-        actions.Add(new PopupAction(lengthAction, Icon: "timelapse"));
-        // שיעור רגיל אפשר להעביר לאונליין ובחזרה (שיעור קבוע - רק דרך אופק)
-        if (!lesson.IsRecurring && lesson.IsOnline) actions.Add(new PopupAction(ToHomeAction, Icon: "home"));
-        else if (!lesson.IsRecurring && ScheduleRules.Current.OnlineEnabled) actions.Add(new PopupAction(ToOnlineAction, Icon: "videocam"));
+        // משך, מקצוע, מיקום, הערות וקבצים - הכל במסך אחד (כמו בקביעה). שיעור קבוע - רק לשבוע הזה.
+        string editAction = lesson.IsRecurring ? "שינוי פרטי השיעור לשבוע הזה" : "שינוי פרטי השיעור";
+        actions.Add(new PopupAction(editAction, Icon: "edit"));
         actions.Add(new PopupAction(addToCalendar, Icon: "event"));
         actions.Add(new PopupAction(cancelActionText, Theme.DangerSoft, Theme.Danger, "close"));
         string? action = await Popups.ShowDetailsSheet(LessonDetailsView.Title(lesson), LessonDetailsView.Card(lesson), "סגור", actions.ToArray());
@@ -940,26 +937,13 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             }
             await HandleStudentCancellation(lesson);
         }
-        else if (action == notesAction)
-        {
-            await HandleNotesAndFiles(lesson);
-        }
         else if (action == JoinAction)
         {
             await OpenLink(lesson.OnlineLink!);
         }
-        else if (action == ToOnlineAction || action == ToHomeAction)
+        else if (action == editAction)
         {
-            await SwitchOnline(lesson, action == ToOnlineAction);
-        }
-        else if (action == lengthAction)
-        {
-            if (TooLateToCancel(lesson))
-            {
-                await Popups.ShowAlert("אי אפשר לשנות", $"אפשר לשנות את משך השיעור עד {_cancelMinHours} שעות לפני שהוא מתחיל.\nאם קרה משהו, צור קשר עם אופק.", "הבנתי");
-                return;
-            }
-            await ChangeLength(lesson);
+            await EditLessonDetails(lesson);
         }
         else if (action == MoveAction)
         {
@@ -978,8 +962,6 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     // ==========================================
 
     private const string JoinAction = "הצטרפות לשיעור";
-    private const string ToOnlineAction = "העברה לשיעור אונליין";
-    private const string ToHomeAction = "העברה לשיעור פרונטלי";
 
     private async Task OpenLink(string link)
     {
@@ -991,27 +973,6 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         {
             AppLog.Error("OpenLink", ex);
             await Popups.ShowAlert("שגיאה", $"לא הצלחנו לפתוח את הקישור:\n{link}", "סגור");
-        }
-    }
-
-    private async Task SwitchOnline(ScheduleEntry lesson, bool online)
-    {
-        string question = online
-            ? "להעביר את השיעור לאונליין? אופק יקבל הודעה, והקישור יופיע כאן בשיעור."
-            : "להחזיר את השיעור לפרונטלי (אופק מגיע אליך)? אופק יקבל הודעה.";
-        if (!await Popups.ShowConfirm(online ? "שיעור אונליין" : "שיעור פרונטלי", question, "כן", "לא")) return;
-        using (Popups.Busy("מעדכן את השיעור..."))
-        {
-            try
-            {
-                await CloudFunctions.SetLessonOnline(lesson, online);
-            }
-            catch (CloudFunctionException ex)
-            {
-                await Popups.ShowAlert("לא בוצע", ex.Message, "סגור");
-                return;
-            }
-            await ReloadSchedule();
         }
     }
 
@@ -1204,45 +1165,111 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     public void OnTabLeft() { if (_moving != null) EndMove(); }
 
-    /// <summary>שינוי משך שיעור עתידי (אותו יום ושעה): רק אורכים שנכנסים לפני השיעור הבא. השרת בודק שוב (moveLesson).</summary>
-    private async Task ChangeLength(ScheduleEntry lesson)
+    /// <summary>
+    /// "שינוי פרטי השיעור": אותם מסכים כמו בקביעה (משך, מקצוע, מיקום ← הערות וקבצים ← סיכום), עם מה שכבר נבחר.
+    /// נשמר רק מה שהשתנה. שיעור קבוע משתנה רק לשבוע הזה (השרת יוצר במקומו שיעור רגיל). אופק מקבל הודעה.
+    /// </summary>
+    private async Task EditLessonDetails(ScheduleEntry lesson)
     {
         var rules = ScheduleRules.Current;
         DateTime date = DateTime.Parse(lesson.DateString);
         var start = TimeSpan.Parse(lesson.StartTimeString);
+        // משך: רק אורכים שנכנסים לפני השיעור הבא, ואחרי מועד הביטול - רק האורך הנוכחי
         var others = EntriesFor(date).Where(l => !SameLesson(l, lesson)).Select(l =>
         {
             var s = TimeSpan.Parse(l.StartTimeString);
             return (Start: s, End: s.Add(TimeSpan.FromMinutes(l.TotalBlockedMinutes)));
         }).ToList();
-        var options = new[] { 60, 90, 120 }
-            .Where(m => m != lesson.DurationMinutes)
-            .Where(m => Fits(others, start, m, rules.BreakMinutes))
-            .Where(m => date.DayOfWeek != DayOfWeek.Friday || start.TotalMinutes + m + rules.BreakMinutes <= rules.FridayEnd)
-            .Select(m => (Minutes: m, Text: $"{DurationText(m)} (עד {start.Add(TimeSpan.FromMinutes(m)):hh\\:mm})"))
+        var lengths = TooLateToCancel(lesson) ? new List<int> { lesson.DurationMinutes } : new[] { 60, 90, 120 }
+            .Where(m => m == lesson.DurationMinutes || (Fits(others, start, m, rules.BreakMinutes) &&
+                        (date.DayOfWeek != DayOfWeek.Friday || start.TotalMinutes + m + rules.BreakMinutes <= rules.FridayEnd)))
             .ToList();
-        if (options.Count == 0)
+
+        string origSubject = Subjects.Contains(lesson.Subject) ? lesson.Subject! : Subjects[0];
+        var choice = new BookingChoice(null, lesson.KidId != null ? lesson.StudentName : null, lesson.DurationMinutes, origSubject, lesson.IsOnline);
+        var origFiles = lesson.Files ?? new List<LessonFile>();
+        var extras = new NoteFilesResult(lesson.StudentNotes ?? "", origFiles.ToList(), new List<FileResult>());
+        string title = lesson.IsRecurring ? "שינוי פרטי השיעור (לשבוע הזה)" : "שינוי פרטי השיעור";
+        bool confirmed = false;
+        while (!confirmed)
         {
-            await Popups.ShowAlert("אין אפשרות להאריך", "אחרי השיעור הזה יש שיעור אחר, ולכן אי אפשר להאריך אותו.", "הבנתי");
+            var picked = await AskBookingOptions(date, lesson.StartTimeString, new(), lengths, choice, title, rules.OnlineEnabled || lesson.IsOnline);
+            if (picked == null) return;
+            choice = picked;
+            while (true)
+            {
+                var n = await Popups.ShowNoteAndFiles("הערות וקבצים", "יש חומר שתרצה שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
+                                                      extras.Note, extras.Kept, "המשך", "חזרה", extras.Added);
+                if (n == null) break;
+                extras = n;
+                if (await ShowBookingSummary(date, lesson.StartTimeString, choice, extras, "סיכום השינויים", "שמירת השינויים")) { confirmed = true; break; }
+            }
+        }
+
+        int? newDuration = choice.Duration != lesson.DurationMinutes ? choice.Duration : null;
+        string? newSubject = choice.Subject != origSubject ? choice.Subject : null;
+        bool? newOnline = choice.Online != lesson.IsOnline ? choice.Online : null;
+        bool serverChange = newDuration != null || newSubject != null || newOnline != null;
+        bool noteChanged = extras.Note != (lesson.StudentNotes ?? "").Trim();
+        bool filesChanged = extras.Added.Count > 0 || extras.Kept.Count != origFiles.Count;
+        if (!serverChange && !noteChanged && !filesChanged)
+        {
+            await Popups.ShowAlert("לא היו שינויים", "פרטי השיעור נשארו כמו שהיו.", "הבנתי");
             return;
         }
-        string? picked = await Popups.ShowActionSheet($"שינוי משך השיעור\nעכשיו: {DurationText(lesson.DurationMinutes)}, מ-{lesson.StartTimeString}", "ביטול", null,
-                                                      options.Select(o => o.Text).ToArray());
-        var choice = options.FirstOrDefault(o => o.Text == picked);
-        if (choice.Minutes == 0) return;
 
-        using (Popups.Busy("מעדכן את השיעור..."))
+        bool partFailed = false;
+        using (Popups.Busy(extras.Added.Count > 0 ? "שומר ומעלה קבצים..." : "שומר את השינויים..."))
         {
-            try { await CloudFunctions.MoveLesson(lesson, date, lesson.StartTimeString, duration: choice.Minutes); }
-            catch (CloudFunctionException ex)
+            var target = lesson;
+            if (serverChange)
             {
-                await ReloadSchedule();
-                await Popups.ShowAlert("המשך לא שונה", ex.Message, "סגור");
-                return;
+                try
+                {
+                    string? newId = await CloudFunctions.UpdateLessonDetails(lesson, newDuration, newSubject, newOnline);
+                    // שיעור קבוע הפך לשיעור רגיל לשבוע הזה: ההערה והקבצים נשמרים בשיעור החדש
+                    if (lesson.IsRecurring && newId != null)
+                        target = new ScheduleEntry
+                        {
+                            DateString = lesson.DateString, StartTimeString = lesson.StartTimeString, DurationMinutes = choice.Duration,
+                            IsMine = true, Id = newId, Subject = choice.Subject, KidId = lesson.KidId, StudentName = lesson.StudentName
+                        };
+                }
+                catch (CloudFunctionException ex)
+                {
+                    await ReloadSchedule();
+                    await Popups.ShowAlert("השינויים לא נשמרו", ex.Message, "סגור");
+                    return;
+                }
             }
+            if (noteChanged)
+            {
+                try
+                {
+                    var updateData = new Dictionary<string, object> { { "StudentNotes", extras.Note } };
+                    if (target.IsRecurring && !string.IsNullOrEmpty(target.RecurringId))
+                        await FirebaseService.Db.Child("RecurringLessons").Child(target.RecurringId).PatchAsync(updateData);
+                    else if (!string.IsNullOrEmpty(target.Id))
+                        await FirebaseService.Db.Child("Lessons").Child(target.Id).PatchAsync(updateData);
+                    string who = lesson.KidId != null ? $"{lesson.StudentName} ({_studentName})" : _studentName;
+                    await SendNotificationEmail($"עדכון הערה: {who}",
+                        $"התלמיד/ה {who} עדכן/ה את ההערה לשיעור ב-{lesson.DateString} ({lesson.StartTimeString}):\n\n\"{extras.Note}\"");
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Error("EditLessonDetails/note", ex);
+                    partFailed = true;
+                }
+            }
+            if (filesChanged && !await SaveLessonFiles(target, extras.Kept, extras.Added)) partFailed = true;
             await ReloadSchedule();
         }
-        await Popups.ShowAlert("עודכן", $"השיעור עודכן ל{DurationText(choice.Minutes)}.", "מעולה");
+        if (partFailed)
+        {
+            await Popups.ShowAlert("חלק מהשינויים לא נשמרו", "ההערה או הקבצים לא נשמרו. אפשר לנסות שוב מ\"שינוי פרטי השיעור\".", "סגור");
+            return;
+        }
+        await Popups.ShowAlert("נשמר", "השינויים נשמרו. אופק יקבל הודעה.", "מעולה");
     }
 
     private async void OnMoveTargetTapped(string slotTimeStr)

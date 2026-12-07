@@ -127,6 +127,17 @@ public static class CloudFunctions
         });
     }
 
+    /// <summary>
+    /// "שינוי פרטי השיעור": משך / מקצוע / פרונטלי-אונליין (null = בלי שינוי), באותו יום ושעה.
+    /// שיעור קבוע משתנה רק לשבוע הזה. מחזיר את מזהה השיעור אחרי השינוי (חדש אם זה היה שיעור קבוע).
+    /// </summary>
+    public static async Task<string?> UpdateLessonDetails(ScheduleEntry lesson, int? duration, string? subject, bool? online)
+    {
+        var (kind, id) = KeyOf(lesson);
+        var res = await Call<JsonNode>("updateLessonDetails", new { date = lesson.DateString, kind, id, duration, subject, online });
+        return res?["id"]?.GetValue<string>();
+    }
+
     /// <summary>המורה: סיכום ושיעורי בית לשיעור שהתחיל (שניהם ריקים = מחיקה). בפעם הראשונה התלמיד מקבל הודעה.</summary>
     public static Task SaveLessonNote(ScheduleEntry lesson, string summary, string homework, IEnumerable<LessonFile>? files = null)
     {

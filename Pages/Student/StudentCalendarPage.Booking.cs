@@ -112,8 +112,10 @@ public partial class StudentCalendarPage
     }
 
     /// <summary>מסך 1: הכל בחלון אחד. null אם ביטלו.</summary>
-    private async Task<BookingChoice?> AskBookingOptions(DateTime date, string slotTimeStr, List<KeyValuePair<string, KidModel>> kids, List<int> lengths, BookingChoice current)
+    private async Task<BookingChoice?> AskBookingOptions(DateTime date, string slotTimeStr, List<KeyValuePair<string, KidModel>> kids, List<int> lengths, BookingChoice current,
+                                                         string title = "קביעת שיעור", bool? showOnline = null)
     {
+        bool withOnline = showOnline ?? ScheduleRules.Current.OnlineEnabled;
         string? kidId = current.KidId;
         int duration = current.Duration;
         string subject = current.Subject;
@@ -136,17 +138,17 @@ public partial class StudentCalendarPage
         content.Children.Add(ChoiceRow(lengths.Select(m => (DurationText(m), m)), () => duration, v => duration = v));
         content.Children.Add(Centered(Theme.SectionLabel("מקצוע")));
         content.Children.Add(ChoiceRow(Subjects.Select(s => (s, s)), () => subject, v => subject = v, SubjectIcon));
-        if (ScheduleRules.Current.OnlineEnabled)
+        if (withOnline)
         {
             content.Children.Add(Centered(Theme.SectionLabel("איפה")));
             content.Children.Add(ChoiceRow(new[] { ("פרונטלי", false), ("אונליין", true) }, () => online, v => online = v, isOnline => isOnline ? "videocam" : "home"));
         }
 
         const string next = "המשך";
-        string? action = await Popups.ShowDetailsSheet("קביעת שיעור", content, "ביטול", new PopupAction(next, Theme.Primary, Colors.White));
+        string? action = await Popups.ShowDetailsSheet(title, content, "ביטול", new PopupAction(next, Theme.Primary, Colors.White));
         if (action != next) return null;
-        string? kidName = kids.FirstOrDefault(k => k.Key == kidId).Value?.FullName;
-        return new BookingChoice(kidId, kidName, duration, subject, ScheduleRules.Current.OnlineEnabled && online);
+        string? kidName = kids.FirstOrDefault(k => k.Key == kidId).Value?.FullName ?? current.KidName;
+        return new BookingChoice(kidId, kidName, duration, subject, withOnline && online);
     }
 
     /// <summary>מה לסמן מראש: מה שנבחר בפעם הקודמת (אם עדיין אפשרי), אחרת שעה · מתמטיקה · פרונטלי.</summary>

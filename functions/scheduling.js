@@ -1252,6 +1252,110 @@ exports.setLessonOnline = regional.https.onCall(async (data, context) => {
 });
 
 // ==========================================
+// updateLessonDetails - "שינוי פרטי השיעור": משך, מקצוע ופרונטלי/אונליין בבת אחת
+// ==========================================
+// אותו יום ואותה שעה. שינוי משך נבדק כמו העברה (עד cancelMinHours לפני, ושנכנס לפני השיעור הבא);
+// מקצוע ומיקום - כל עוד השיעור לא התחיל. שיעור קבוע משתנה רק לשבוע הזה: המופע של התאריך מבוטל
+// ובמקומו נוצר שיעור רגיל עם הפרטים החדשים (כמו בהעברה). המורה מקבל מייל על כל שינוי.
+//
+// קלט: { date, kind: "lesson" | "recurring", id, duration?, subject?, online? }
+// פלט: { ok, id, changed } - id = מזהה השיעור אחרי השינוי (חדש אם זה היה שיעור קבוע)
+exports.updateLessonDetails = regional.https.onCall(async (data, context) => {
+    const { uid, email } = requireAuth(context);
+    await loadRules();
+    const date = data && data.date, kind = data && data.kind, id = data && data.id;
+    const duration = data && data.duration ? Number(data.duration) : null;
+    const subject = data && typeof data.subject === "string" ? data.subject : null;
+    const online = data && typeof data.online === "boolean" ? data.online : null;
+    if (!DATE_RE.test(date || "") || (kind !== "lesson" && kind !== "recurring") || typeof id !== "string" || !id || id.includes("/")) {
+        throw new HttpsError("invalid-argument", "בקשה לא תקינה.");
+    }
+    if (duration !== null && !RULES.durations.includes(duration)) throw new HttpsError("invalid-argument", "אורך שיעור לא תקין.");
+    if (subject !== null && !RULES.subjects.includes(subject)) throw new HttpsError("invalid-argument", "מקצוע לא תקין.");
+    if (online === true && !RULES.onlineLink) throw new HttpsError("failed-precondition", "שיעורים אונליין לא זמינים כרגע.");
+
+    const byTeacher = isAdminEmail(email);
+    const db = admin.database();
+
+    const { item, newId, changes } = await withDayLock(date, async () => {
+        const dayItems = buildDay(date, await loadScheduleData(date, date));
+        const found = dayItems.find(i => i.kind === kind && i.id === id && (byTeacher || sameEmail(i.email, email)));
+        if (!found) throw new HttpsError("not-found", "השיעור לא נמצא. ייתכן שהוא בוטל או הועבר.");
+        const ch = {
+            duration: duration !== null && duration !== found.durationMinutes ? duration : null,
+            subject: subject !== null && subject !== (found.subject || "") ? subject : null,
+            online: online !== null && online !== !!found.online ? online : null
+        };
+        if (ch.duration === null && ch.subject === null && ch.online === null) return { item: found, newId: found.id, changes: null };
+        const now = israelNow();
+        if (minutesUntilLesson(date, found.start, now) <= 0) {
+            throw new HttpsError("failed-precondition", "השיעור הזה כבר התחיל או הסתיים, ולכן אי אפשר לשנות אותו.");
+        }
+        if (ch.duration !== null) {
+            validateMove(found, { date, newDate: date, newStart: found.start, duration: ch.duration }, now, dayItems, byTeacher);
+        }
+
+        let update, lessonKey = null;
+        if (found.kind === "lesson") {
+            const base = `Lessons/${found.id}`;
+            update = {};
+            if (ch.duration !== null) update[`${base}/DurationMinutes`] = ch.duration;
+            if (ch.subject !== null) update[`${base}/Subject`] = ch.subject;
+            if (ch.online !== null) Object.assign(update, planOnline(found, ch.online, ""));
+        } else {
+            lessonKey = db.ref("Lessons").push().key;
+            const cancelKey = db.ref("CancelledRecurringLessons").push().key;
+            update = planMove(found, { date, newDate: date, newStart: found.start, duration: ch.duration || found.durationMinutes }, lessonKey, cancelKey, null);
+            const lessonPath = `Lessons/${lessonKey}`;
+            if (ch.subject !== null) update[lessonPath].Subject = ch.subject;
+            if (ch.online === true) update[lessonPath].IsOnline = true;
+            if (ch.online === false) { delete update[lessonPath].IsOnline; delete update[lessonPath].OnlineLink; }
+            // הקבצים שהתלמיד צירף עוברים לשיעור החדש
+            const oldKey = lessonNoteKey(date, "recurring", found.id);
+            const attached = (await db.ref(`LessonAttachments/${oldKey}`).once("value")).val();
+            if (attached) {
+                update[`LessonAttachments/${oldKey}`] = null;
+                update[`LessonAttachments/${lessonNoteKey(date, "lesson", lessonKey)}`] = attached;
+            }
+        }
+        await db.ref().update(update);
+        return { item: found, newId: lessonKey || found.id, changes: ch };
+    });
+    if (!changes) return { ok: true, id: newId, changed: false };
+
+    const when = `${notify.formatDateHe(date)} בשעה ${item.start}`;
+    const kidName = item.kidId ? item.name : null;
+    const parts = [];
+    if (changes.duration !== null) parts.push(`משך: מ${durationText(item.durationMinutes)} ל${durationText(changes.duration)}`);
+    if (changes.subject !== null) parts.push(`מקצוע: מ${item.subject || "שיעור"} ל${changes.subject}`);
+    if (changes.online !== null) parts.push(`מיקום: ${changes.online ? "אונליין" : "פרונטלי"}`);
+    const recurringNote = item.kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות הבאים.`] : [];
+
+    if (byTeacher) {
+        await notify.notifyStudent(item.email, {
+            pushTitle: "פרטי השיעור השתנו",
+            pushBody: name => `היי ${name}, אופק עדכן את השיעור${kidName ? ` של ${kidName}` : ""} ב${when}: ${parts.join(", ")}.`,
+            emailSubject: `פרטי השיעור השתנו: ${when}`,
+            emailBody: name => notify.studentEmail(name, [`אופק עדכן את ${notify.whose(kidName)} ב${when}:`, ...parts, ...recurringNote])
+        });
+    } else {
+        const student = (await db.ref(`Students/${uid}`).once("value")).val();
+        const studentName = displayName({ kidId: item.kidId, name: kidName || (student && student.FullName) }, student, email);
+        await Promise.all([
+            notify.queueEmail({
+                subject: `שינוי פרטי שיעור: ${studentName}`,
+                body: `התלמיד/ה ${studentName} שינה/תה את פרטי השיעור${item.kind === "recurring" ? " הקבוע (רק לשבוע הזה)" : ""} ב-${date} בשעה ${item.start}:\n` + parts.join("\n")
+            }),
+            notify.notifyStudent(email, {
+                emailSubject: `פרטי השיעור השתנו: ${when}`,
+                emailBody: name => notify.studentEmail(name, [`עדכנת את השיעור${kidName ? ` של ${kidName}` : ""} ב${when}:`, ...parts, ...recurringNote, "", "נתראה!"])
+            })
+        ]);
+    }
+    return { ok: true, id: newId, changed: true };
+});
+
+// ==========================================
 // סיכום שיעור ושיעורי בית
 // ==========================================
 // נשמר ב-/LessonNotes/{date}_{kind}_{id} (אותו מפתח כמו בתשלומים).
