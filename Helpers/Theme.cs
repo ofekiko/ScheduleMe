@@ -33,8 +33,8 @@ public static class Theme
     public static int Blue => Dark ? 0 : Appearance.BlueStyle;
     /// <summary>מפתח הערכה הנוכחית - App בונה את המסכים מחדש כשהוא משתנה.</summary>
     public static string Key => Dark ? "dark" : "light" + Blue;
-    /// <summary>בכחול 1 / כחול 2 הכרטיס הבולט כחול לילה עם טקסט לבן.</summary>
-    public static bool HeroOnNavy => Blue > 0;
+    /// <summary>בכחול 2 הכרטיס הבולט כחול לילה עם טקסט לבן (בכחול 1 הוא לבן).</summary>
+    public static bool HeroOnNavy => Blue == 2;
 
     private static Color C(string hex) => Color.FromArgb(hex);
     // צבע 0-255 עם שקיפות 0-1. (Color.FromRgba עם מספרים שלמים ושקיפות עשרונית מפרש את הצבע כ-0-1, כלומר לבן)
@@ -126,7 +126,7 @@ public static class Theme
     /// <summary>טקסט משני בכרטיס הבולט (בהיר: לבן שקוף על ההדרגה; כהה: אפור-כחול על הזכוכית).</summary>
     public static Color HeroFaded => Dark ? C("#94A3B8") : HeroOnNavy ? A(255, 255, 255, 0.75f) : C("#64748B");
     /// <summary>שעת השיעור בכרטיס הבולט (כהה: תכלת, כמו במוקאפ).</summary>
-    public static Color HeroTime => Dark ? C("#38BDF8") : HeroOnNavy ? A(255, 255, 255, 0.92f) : C("#0284C7");
+    public static Color HeroTime => Dark ? C("#38BDF8") : HeroOnNavy ? A(255, 255, 255, 0.92f) : Blue == 1 ? C("#2563EB") : C("#0284C7");
     /// <summary>הכותרת בכרטיס הבולט.</summary>
     public static Color HeroText => HeroOnNavy ? Colors.White : Text;
     /// <summary>הטאב הנבחר בסרגל התחתון: הרקע והאייקון (בכחול 2 - כחול לילה מלא עם אייקון לבן).</summary>
@@ -171,10 +171,9 @@ public static class Theme
             }, new Point(1, 0), new Point(0, 1))
         };
 
-    /// <summary>הרקע של הכרטיס הבולט: זכוכית (בהיר / כהה) או כחול לילה (כחול 1 / כחול 2).</summary>
+    /// <summary>הרקע של הכרטיס הבולט: זכוכית (בהיר / כהה / כחול 1 - לבן) או כחול לילה (כחול 2).</summary>
     public static Brush HeroCardBrush => Blue switch
     {
-        1 => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#1E2A5A"), 0f), new GradientStop(C("#2A3B7C"), 1f) }, new Point(1, 0), new Point(0, 1)),
         2 => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#1F2D5C"), 0f), new GradientStop(C("#283A70"), 1f) }, new Point(1, 0), new Point(0, 1)),
         _ => new SolidColorBrush(Glass)
     };

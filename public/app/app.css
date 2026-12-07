@@ -590,15 +590,14 @@ html.dark .spinner, html.dark .spinner.small { background: conic-gradient(from 0
 .seg button { padding: 8px 0; border-radius: 9px; font-size: 13px; color: var(--primary-dark); }
 .seg button.on { background: var(--hero); color: #fff; box-shadow: var(--btn-shadow); }
 
-/* ================= כחול 1: רקע תכלת, כרטיס בולט כחול לילה, כפתור כחול מלא ================= */
+/* ================= כחול 1: רקע תכלת, כרטיסים לבנים, כפתור כחול מלא ================= */
 html.blue1 {
     --primary: #2563EB; --primary-text: #1E2A5A; --text: #0F1A3A; --page: #EEF3FB; --tab-selected: #DCE7FF;
     --glass: rgba(255, 255, 255, .88); --glass-bar: rgba(255, 255, 255, .92);
     --hero: linear-gradient(135deg, #2563EB, #60A5FA);
-    --hero-card: linear-gradient(135deg, #1E2A5A, #2A3B7C); --hero-card-border: 0; --hero-shadow: 0 8px 20px rgba(30, 42, 90, .25);
-    --hero-text: #fff; --hero-faded: rgba(255, 255, 255, .75); --hero-time: rgba(255, 255, 255, .92);
-    --hero-tag-bg: #DCE7FF; --hero-tag-text: #1E2A5A;
-    --hero-main-bg: #2F6BFF; --hero-main-text: #fff; --hero-sec-bg: transparent; --hero-sec-text: #fff; --hero-sec-border: rgba(255, 255, 255, .35);
+    /* הכרטיס הבולט לבן, כפתור ראשי כחול מלא */
+    --hero-time: #2563EB; --hero-tag-bg: #DCE7FF; --hero-tag-text: #1E2A5A;
+    --hero-main-bg: #2F6BFF; --hero-main-text: #fff;
 }
 html.blue1 body { background: linear-gradient(180deg, #DCE7FB 0%, #EEF3FB 50%, #FFFFFF 100%) fixed; }
 
