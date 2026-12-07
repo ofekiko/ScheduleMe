@@ -68,10 +68,10 @@ export async function renderHome() {
         parts.push(mine[0] ? nextCard(mine[0]) : noLessonCard());
         // שני כרטיסים קטנים: שיעורי בית + כמה שיעורים בשבועיים הקרובים
         const count = mine.filter(l => l.DateString < addDays(now.date, 14)).length;
-        const countCard = h("button", { class: "card mini-card", onclick: () => go("calendar") },
+        const countCard = h("button", { class: "card mini-card", onclick: () => go("lessons") },
             h("div", { class: "meta" }, icon("calendar_month"), "בשבועיים הקרובים"),
             h("div", { class: "mini-big" }, count === 1 ? "שיעור אחד" : `${count} שיעורים`),
-            h("div", { class: "more" }, "ליומן"));
+            h("div", { class: "more" }, "לשיעורים שלי"));
         parts.push(h("div", { class: `mini-grid${hwCard ? "" : " single"}` }, hwCard, countCard));
     } else {
         parts.push(h("div", { class: "card" }, h("p", { class: "muted" }, "לא הצלחנו לטעון את השיעורים. בדקו את החיבור."),
@@ -88,18 +88,29 @@ export async function renderHome() {
 
 const noteWhen = n => `${n.KidId && n.StudentName ? n.StudentName + " · " : ""}${n.Subject} · יום ${HEB_DAYS[dayOfWeek(n.DateString)]} ${dm(n.DateString)}`;
 
-/** "היום" / "מחר" / "בעוד יומיים" / "בעוד 5 ימים" */
-function inDays(date) {
-    const days = Math.round((Date.parse(date) - Date.parse(israelNow().date)) / 86400000);
-    return days <= 0 ? "היום" : days === 1 ? "מחר" : days === 2 ? "בעוד יומיים" : `בעוד ${days} ימים`;
+/** הכותרת הגדולה: "היום" / "מחר" / "יום חמישי" */
+function dayTitle(date) {
+    const today = israelNow().date;
+    if (date === today) return "היום";
+    if (date === addDays(today, 1)) return "מחר";
+    return `יום ${HEB_DAYS[dayOfWeek(date)]}`;
 }
 
-/** הכרטיס הבולט: הדרגה אינדיגו-סגול, השיעור הבא, ושלושה כפתורים (פרטים · הערות · הודעה) */
+/** מתחת לכותרת: "יום שלישי, 8 בדצמבר" (היום/מחר) או "10 בדצמבר" */
+function dateLine(date) {
+    const dayMonth = `${Number(date.slice(8, 10))} ב${HEB_MONTHS[Number(date.slice(5, 7)) - 1]}`;
+    return date <= addDays(israelNow().date, 1) ? `יום ${HEB_DAYS[dayOfWeek(date)]}, ${dayMonth}` : dayMonth;
+}
+
+/**
+ * הכרטיס הבולט: היום/מחר/שם היום בגדול (בלי המקצוע - התלמידים יודעים מה הם לומדים), התאריך מתחת,
+ * שם הילד (אצל הורה), השעה, ושלושה כפתורים (פרטים · הערות · הודעה)
+ */
 function nextCard(l) {
     const today = israelNow().date;
     const metas = [
-        h("span", { class: "meta" }, icon("event"), dayTag(l.DateString)),
-        h("span", { class: "meta" }, icon("schedule"), range(l)),
+        l.KidId && l.StudentName ? h("span", { class: "meta" }, icon("person"), l.StudentName) : null,
+        h("span", { class: "meta" }, icon("schedule"), h("bdi", { dir: "ltr" }, range(l))),
         h("span", { class: "meta" }, icon(l.IsOnline ? "videocam" : "home"), l.IsOnline ? "אונליין" : "פרונטלי"),
         l.IsRecurring ? h("span", { class: "meta" }, icon("repeat"), "קבוע") : null,
         (l.Files || []).length ? h("span", { class: "meta" }, icon("attach_file"), `${l.Files.length} קבצים`) : null
@@ -107,8 +118,9 @@ function nextCard(l) {
     const join = l.IsOnline && l.OnlineLink && l.DateString === today
         ? h("button", { class: "hero-btn main", onclick: () => window.open(l.OnlineLink, "_blank") }, icon("videocam"), "הצטרפות לשיעור") : null;
     return h("div", { class: "hero-card" },
-        h("div", { class: "next-head" }, h("span", { class: "hero-label" }, "השיעור הבא שלך"), h("span", { class: "hero-tag" }, inDays(l.DateString))),
-        h("div", { class: "hero-title" }, lessonTitle(l)),
+        h("div", { class: "next-head" }, h("span", { class: "hero-label" }, "השיעור הבא שלך")),
+        h("div", { class: "hero-title hero-day" }, dayTitle(l.DateString)),
+        h("div", { class: "hero-date" }, dateLine(l.DateString)),
         h("div", { class: "meta-row" }, metas),
         h("div", { class: "hero-actions" },
             h("button", { class: "hero-btn main", onclick: () => details(l) }, icon("info"), "פרטים"),
@@ -124,7 +136,8 @@ function noLessonCard() {
         h("button", { class: "btn primary", onclick: () => go("calendar") }, "לקביעת שיעור"));
 }
 
-async function details(l) {
+/** "פרטי השיעור" (גם מ"השיעורים שלי"): הפרטים, הצטרפות, הוספה ליומן, וביטול/העברה ביומן */
+export async function details(l) {
     const opts = [];
     if (l.IsOnline && l.OnlineLink) opts.push({ text: "הצטרפות לשיעור", icon: "videocam", value: "link" });
     opts.push({ text: "הוספה ליומן שלי", icon: "event", value: "add" });

@@ -107,12 +107,15 @@ public static class MessagesState
 /// <summary>
 /// "הודעות" (מתפריט הצד): הודעות של אופק לכל התלמידים (בכחול, למעלה לפי התאריך) והתראות אישיות -
 /// תזכורות, שיעור שבוטל, מקום שהתפנה. מהחדש לישן, חודש אחורה.
+/// X על הודעה מוחק אותה, ו"מחיקת הכל" בסרגל העליון מוחק את כולן (בלי חלון אישור).
 /// </summary>
 public class MessagesPage : ContentPage
 {
     private readonly PopupHost _popups = new();
     private readonly VerticalStackLayout _list = new() { Padding = new Thickness(16, 14, 16, 24), Spacing = 10 };
     private static readonly System.Globalization.CultureInfo Hebrew = new("he-IL");
+    private List<MessageItem> _items = new();
+    private readonly ToolbarItem _deleteAll;
 
     public MessagesPage()
     {
@@ -122,6 +125,33 @@ public class MessagesPage : ContentPage
         var refresh = new RefreshView { Content = new ScrollView { Content = _list }, RefreshColor = Theme.Primary };
         refresh.Refreshing += async (s, e) => { await Load(); refresh.IsRefreshing = false; };
         Content = new Grid { Children = { refresh, _popups } };
+        _deleteAll = new ToolbarItem { Text = "מחיקת הכל", Order = ToolbarItemOrder.Primary, Command = new Command(async () => await DeleteAll()) };
+    }
+
+    /// <summary>"מחיקת הכל": מוחק את כל ההודעות שמוצגות (התראות אישיות נמחקות, הודעות של אופק מוסתרות).</summary>
+    private async Task DeleteAll()
+    {
+        if (_items.Count == 0) return;
+        var all = _items.ToList();
+        _items.Clear();
+        ToolbarItems.Remove(_deleteAll);
+        _list.Children.Clear();
+        _list.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 80, 0, 0) });
+        try { await Task.WhenAll(all.Select(MessagesState.Delete)); }
+        catch (Exception ex)
+        {
+            AppLog.Error("MessagesPage.DeleteAll", ex);
+            await _popups.ShowAlert("שגיאה", "לא הצלחנו למחוק את כל ההודעות.", "סגור");
+        }
+        await Load();
+    }
+
+    /// <summary>הכפתור "מחיקת הכל" מופיע רק כשיש הודעות.</summary>
+    private void SyncDeleteAll()
+    {
+        bool show = _items.Count > 0;
+        if (show && !ToolbarItems.Contains(_deleteAll)) ToolbarItems.Add(_deleteAll);
+        else if (!show) ToolbarItems.Remove(_deleteAll);
     }
 
     protected override async void OnAppearing()
@@ -146,6 +176,8 @@ public class MessagesPage : ContentPage
         }
 
         _list.Children.Clear();
+        _items = items;
+        SyncDeleteAll();
         if (items.Count == 0)
         {
             _list.Children.Add(new VerticalStackLayout
@@ -169,6 +201,8 @@ public class MessagesPage : ContentPage
         {
             await card.FadeToAsync(0, 150);
             _list.Children.Remove(card);
+            _items.Remove(m);
+            SyncDeleteAll();
             await MessagesState.Delete(m);
             if (_list.Children.Count == 0) await Load(); // "אין הודעות"
         }

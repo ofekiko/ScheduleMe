@@ -5,7 +5,8 @@ import { api, uploadStudentFile, MAX_FILE_BYTES } from "./firebase.js";
 import { h, icon, alertBox, confirmBox, sheet, formSheet, spinner, toast, busy, withBusy, israelNow, addDays, toMinutes, fromMinutes, dayName, lengthText, fileSize } from "./ui.js";
 import { state, lessonTitle } from "./state.js";
 import { screen } from "./main.js";
-import { lessonCard, openInCalendar } from "./calendar.js";
+import { lessonCard, editLessonNote } from "./calendar.js";
+import { details } from "./home.js";
 import { detailRows, detailTitle } from "./details.js";
 
 // ---------------- השיעורים שלי ----------------
@@ -31,7 +32,14 @@ export async function renderLessons() {
     notesCache = null;
     list.replaceChildren(h("div", { class: "section-label" }, "השיעורים הקרובים"));
     if (!upcoming.length) list.append(h("p", { style: "color:var(--muted);font-size:14px" }, "אין שיעורים מתוכננים. אפשר לקבוע במסך היומן."));
-    for (const l of upcoming) list.append(withDate(l, lessonCard(l, () => openInCalendar(l))));
+    // לכל שיעור קרוב: "פרטי שיעור" (כמו במסך הבית) ו"הערות וקבצים"
+    for (const l of upcoming) {
+        const card = withDate(l, lessonCard(l, null));
+        card.querySelector(".lc-main").append(h("div", { class: "lc-actions" },
+            h("button", { class: "lc-btn main", onclick: () => details(l) }, icon("info"), "פרטי שיעור"),
+            h("button", { class: "lc-btn", onclick: async () => { await editLessonNote(l); renderLessons(); } }, icon("edit_note"), "הערות וקבצים")));
+        list.append(card);
+    }
 
     if (history.length) {
         list.append(h("div", { class: "section-label" }, "שיעורים שהתקיימו (3 החודשים האחרונים)"));

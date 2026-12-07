@@ -44,10 +44,9 @@ export function screen(title, content, { back = null, tab = null, header = null,
     window.scrollTo(0, 0);
 }
 
-/** האות הראשונה של השם בריבוע בהדרגה (בצד השמאלי של הסרגל העליון) - פותח את הפרופיל. */
+/** אייקון פרופיל בעיגול (בצד השמאלי של הסרגל העליון) - פותח את הפרופיל. */
 function avatarButton() {
-    const name = String((state.profile && state.profile.FullName) || "").trim();
-    return h("button", { class: "top-avatar", "aria-label": "פרופיל", onclick: () => go("details") }, name ? name[0] : icon("person"));
+    return h("button", { class: "top-avatar", "aria-label": "פרופיל", onclick: () => go("details") }, icon("person"));
 }
 
 async function route() {

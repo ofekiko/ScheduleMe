@@ -36,7 +36,7 @@ public class TeacherHomePage : ContentPage
         // סרגל צף כמו אצל התלמיד: יומן מימין (פותח את טאב היומן), ScheduleMe באמצע, "א" משמאל
         var calendar = Theme.BarTile("calendar_month");
         calendar.OnTap(() => Tabs?.ShowCalendar());
-        var bar = Theme.FloatingBar(calendar, "ScheduleMe", Theme.Avatar("אופק"));
+        var bar = Theme.FloatingBar(calendar, "ScheduleMe", Theme.Avatar());
 
         var layout = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Star) } };
         layout.Add(bar, 0, 0);

@@ -4,7 +4,8 @@ namespace OfekTutor;
 
 /// <summary>
 /// טאב "השיעורים שלי": השיעורים הקרובים, ומתחתם השיעורים שהתקיימו ב-3 החודשים האחרונים.
-/// לחיצה על שיעור קרוב פותחת אותו ביומן (ביטול, העברה, קבצים); על שיעור שהיה - הפרטים, הסיכום והקבצים.
+/// לכל שיעור קרוב שני כפתורים: "פרטי שיעור" (כמו במסך הבית - ביטול/העברה, הוספה ליומן, הצטרפות) ו"הערות וקבצים".
+/// לחיצה על שיעור שהיה - הפרטים, הסיכום והקבצים.
 /// </summary>
 public class MyLessonsPage : ContentPage
 {
@@ -64,10 +65,19 @@ public class MyLessonsPage : ContentPage
         {
             var card = Card(lesson);
             var captured = lesson;
-            card.OnTap(async () =>
+            if (card is Border { Content: Grid g } && g.Children.OfType<VerticalStackLayout>().FirstOrDefault() is { } body)
             {
-                if (FindParent<StudentTabs>() is { } tabs) await tabs.OpenInCalendar(captured);
-            });
+                var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 8, Margin = new Thickness(0, 10, 0, 2) };
+                row.Add(CardButton("פרטי שיעור", "info", true, () => Run(() => StudentHomePage.ShowLessonDetails(_popups, FindParent<StudentTabs>(), captured), "Details")), 0, 0);
+                row.Add(CardButton("הערות וקבצים", "edit_note", false, () => Run(EditNotes, "Notes")), 1, 0);
+                body.Children.Add(row);
+            }
+            async Task EditNotes()
+            {
+                if (FindParent<StudentTabs>() is not { } tabs) return;
+                await tabs.Calendar.HandleNotesAndFiles(captured, _popups);
+                await Load();
+            }
             _list.Children.Add(card);
         }
 
@@ -83,6 +93,30 @@ public class MyLessonsPage : ContentPage
                 _list.Children.Add(card);
             }
         }
+    }
+
+    private static async void Run(Func<Task> action, string name)
+    {
+        try { await action(); }
+        catch (Exception ex) { AppLog.Error($"MyLessons.{name}", ex); }
+    }
+
+    /// <summary>כפתור קטן בכרטיס שיעור: לבן מלא (ראשי) או מסגרת בלבד.</summary>
+    private static View CardButton(string text, string icon, bool primary, Action onTap)
+    {
+        var b = new Border
+        {
+            BackgroundColor = primary ? Theme.Surface : Colors.Transparent,
+            Stroke = Theme.ChipBorder, StrokeThickness = primary ? 0 : 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 11 },
+            Padding = new Thickness(6, 8),
+            Content = new HorizontalStackLayout
+            {
+                Spacing = 5, HorizontalOptions = LayoutOptions.Center,
+                Children = { Theme.Icon(icon, Theme.ButtonText, 17), new Label { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.ButtonText, VerticalOptions = LayoutOptions.Center } }
+            }
+        };
+        return b.OnTap(onTap);
     }
 
     private T? FindParent<T>() where T : Element

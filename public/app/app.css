@@ -634,3 +634,31 @@ html.blue3 {
 html.blue3 body { background: radial-gradient(circle at 100% 0%, rgba(31, 45, 92, .16) 0, transparent 55%), radial-gradient(circle at 0% 70%, rgba(31, 45, 92, .08) 0, transparent 45%),
     radial-gradient(circle at 90% 100%, rgba(31, 45, 92, .12) 0, transparent 45%), #F8F8F6 fixed; }
 html.blue3 .hero-btn.main { box-shadow: 0 4px 10px rgba(0, 0, 0, .18); }
+
+/* ================= סרגל עליון ברוחב מלא: הדרגה רכה בצבע שורת המצב וקו דק מתחת (כמו באפליקציה) ================= */
+:root { --bar-top: #E3EDFF; --bar-bottom: #EEF3FF; --bar-line: #D3E0FA; }
+html.dark { --bar-top: #16234A; --bar-bottom: #121C3B; --bar-line: #26335A; }
+html.blue1 { --bar-top: #DCE7FB; --bar-bottom: #E8EFFB; --bar-line: #CCDAF3; }
+html.blue2 { --bar-top: #FAFAF8; --bar-bottom: #F6F6F3; --bar-line: #E7E5E0; }
+html.blue3 { --bar-top: #E2E5EE; --bar-bottom: #ECEEF3; --bar-line: #D6DAE5; }
+.topbar, .top-stack, html.dark .topbar, html.dark .top-stack { top: 0; margin: 0; border: 0; border-radius: 0; border-bottom: 1px solid var(--bar-line);
+    background: linear-gradient(180deg, var(--bar-top), var(--bar-bottom)); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.topbar { padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; }
+.top-stack { padding-top: env(safe-area-inset-top); }
+.top-stack .topbar { padding-top: 8px; border-bottom: 0; background: transparent; }
+.top-avatar, html.dark .top-avatar { border-radius: 50%; background: var(--tab-selected); color: var(--primary); box-shadow: none; }
+html.dark .top-avatar { color: #93C5FD; }
+.top-avatar .icon { font-size: 22px; }
+.topbar:has(.top-text-btn) { grid-template-columns: 96px 1fr 96px; }
+.top-text-btn { justify-self: end; display: flex; align-items: center; gap: 3px; font-size: 14px; color: var(--primary-text); padding: 6px 4px; }
+.top-text-btn .icon { font-size: 18px; }
+/* מסך הבית: היום/מחר/שם היום בגדול, והתאריך מתחת */
+.hero-title.hero-day { font-size: 30px; line-height: 1.15; margin-top: 2px; }
+.hero-date { font-size: 15px; color: var(--hero-faded, inherit); opacity: .85; margin-bottom: 4px; }
+/* השיעורים שלי: שני כפתורים בכל שיעור קרוב */
+.lesson-card.static { cursor: default; }
+.lc-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.lc-btn { display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 11px; padding: 8px 6px; font-size: 14px;
+    color: var(--button-text, var(--primary)); border: 1px solid var(--chip-border, var(--line)); background: transparent; }
+.lc-btn.main { background: var(--tab-selected); border-color: transparent; }
+.lc-btn .icon { font-size: 17px; }

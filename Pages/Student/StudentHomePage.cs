@@ -146,8 +146,14 @@ public class StudentHomePage : ContentPage
         return date.ToString("dddd · d/M", Hebrew);
     }
 
-    private static string LessonName(ScheduleEntry l) =>
-        (l.KidId != null && !string.IsNullOrEmpty(l.StudentName) ? $"{l.StudentName} · " : "") + (l.Subject ?? "שיעור");
+    /// <summary>הכותרת הגדולה בכרטיס הבולט: "היום" / "מחר" / "יום חמישי".</summary>
+    private static string DayTitle(DateTime date)
+    {
+        DateTime today = IsraelTime.Today;
+        if (date == today) return "היום";
+        if (date == today.AddDays(1)) return "מחר";
+        return date.ToString("dddd", Hebrew);
+    }
 
     private static string TimeRange(ScheduleEntry l)
     {
@@ -170,26 +176,22 @@ public class StudentHomePage : ContentPage
         return b;
     }
 
-    /// <summary>"היום" / "מחר" / "בעוד יומיים" / "בעוד 5 ימים" - לתגית שעל הכרטיס הבולט.</summary>
-    private static string InDays(DateTime date)
-    {
-        int days = (date - IsraelTime.Today).Days;
-        return days <= 0 ? "היום" : days == 1 ? "מחר" : days == 2 ? "בעוד יומיים" : $"בעוד {days} ימים";
-    }
-
-    /// <summary>הכרטיס הבולט: הדרגה אינדיגו-סגול, השיעור הבא, ושלושה כפתורים (פרטים · הערות · הודעה).</summary>
+    /// <summary>
+    /// הכרטיס הבולט: השיעור הבא - היום/מחר/שם היום בגדול (בלי המקצוע, התלמידים יודעים מה הם לומדים),
+    /// התאריך מתחת, שם הילד (אצל הורה), השעה, ושלושה כפתורים (פרטים · הערות · הודעה).
+    /// </summary>
     private View NextLessonCard(ScheduleEntry l)
     {
         DateTime date = DateTime.Parse(l.DateString);
         var faded = Theme.HeroFaded;
 
-        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        head.Add(new Label { Text = "השיעור הבא שלך", FontSize = Theme.FontSmall, TextColor = faded, VerticalOptions = LayoutOptions.Center }, 0, 0);
-        head.Add(Theme.HeroTag(InDays(date)), 1, 0);
+        var head = new Label { Text = "השיעור הבא שלך", FontSize = Theme.FontSmall, TextColor = faded };
+        bool near = date <= IsraelTime.Today.AddDays(1);
+        var dateLine = new Label { Text = date.ToString(near ? "dddd, d בMMMM" : "d בMMMM", Hebrew), FontSize = 15, TextColor = faded, Margin = new Thickness(0, -4, 0, 0) };
 
         var meta = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
         void AddMeta(string icon, string text) { var m = Theme.Meta(icon, text, faded); m.Margin = new Thickness(0, 0, 12, 2); meta.Children.Add(m); }
-        AddMeta("event", DayTag(date));
+        if (l.KidId != null && !string.IsNullOrEmpty(l.StudentName)) AddMeta("person", l.StudentName!);
         AddMeta("schedule", TimeRange(l));
         if (meta.Children.LastOrDefault() is HorizontalStackLayout timeMeta)   // השעה בתכלת במצב כהה
             foreach (var c in timeMeta.Children) { if (c is Label tl) tl.TextColor = Theme.HeroTime; }
@@ -203,7 +205,7 @@ public class StudentHomePage : ContentPage
             ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) },
             ColumnSpacing = 8, Margin = new Thickness(0, 6, 0, 0)
         };
-        row.Add(Theme.HeroButton("פרטים", "info", true, () => Run(() => ShowDetails(l), "Details")), 0, 0);
+        row.Add(Theme.HeroButton("פרטים", "info", true, () => Run(() => ShowLessonDetails(_popups, Tabs, l), "Details")), 0, 0);
         row.Add(Theme.HeroButton("הערות", "edit_note", false, () => Run(() => EditNotes(l), "Notes")), 1, 0);
         row.Add(Theme.HeroButton("הודעה", "chat", false, () => Run(() =>
             StudentMenu.OpenWhatsApp($"היי אופק, לגבי השיעור ב{DayTag(date).Replace(" · ", " ")} בשעה {l.StartTimeString}: "), "WhatsApp")), 2, 0);
@@ -214,7 +216,8 @@ public class StudentHomePage : ContentPage
             Children =
             {
                 head,
-                new Label { Text = LessonName(l), FontSize = 22, TextColor = Theme.HeroText },
+                new Label { Text = DayTitle(date), FontSize = 30, TextColor = Theme.HeroText },
+                dateLine,
                 meta,
                 row
             }
@@ -224,7 +227,7 @@ public class StudentHomePage : ContentPage
         return Theme.HeroCard(stack);
     }
 
-    /// <summary>כרטיס קטן: כמה שיעורים בשבועיים הקרובים (לחיצה פותחת את היומן).</summary>
+    /// <summary>כרטיס קטן: כמה שיעורים בשבועיים הקרובים (לחיצה פותחת את "השיעורים שלי").</summary>
     private View CountCard(int count)
     {
         var card = Theme.Card(new VerticalStackLayout
@@ -234,10 +237,10 @@ public class StudentHomePage : ContentPage
             {
                 Theme.Meta("calendar_month", "בשבועיים הקרובים", Theme.Slate),
                 new Label { Text = count == 1 ? "שיעור אחד" : $"{count} שיעורים", FontSize = 20, TextColor = Theme.Text },
-                new Label { Text = "ליומן", FontSize = Theme.FontSmall, TextColor = Theme.Primary }
+                new Label { Text = "לשיעורים שלי", FontSize = Theme.FontSmall, TextColor = Theme.Primary }
             }
         }, new Thickness(14, 12));
-        card.OnTap(() => Tabs?.ShowCalendar());
+        card.OnTap(() => Tabs?.ShowMyLessons());
         return card;
     }
 
@@ -310,7 +313,8 @@ public class StudentHomePage : ContentPage
 
     // ---------------- פעולות ----------------
 
-    private async Task ShowDetails(ScheduleEntry l)
+    /// <summary>"פרטי השיעור" (גם מ"השיעורים שלי"): הפרטים, הצטרפות, הוספה ליומן, וביטול/העברה ביומן.</summary>
+    public static async Task ShowLessonDetails(PopupHost popups, StudentTabs? tabs, ScheduleEntry l)
     {
         var content = LessonDetailsView.Card(l);
 
@@ -322,8 +326,8 @@ public class StudentHomePage : ContentPage
         actions.Add(new PopupAction(addToCalendar, Icon: "event"));
         actions.Add(new PopupAction(inCalendar, Icon: "calendar_month"));
 
-        string? action = await _popups.ShowDetailsSheet(LessonDetailsView.Title(l), content, "סגור", actions.ToArray());
-        if (action == inCalendar && Tabs is { } tabs) await tabs.OpenInCalendar(l);
+        string? action = await popups.ShowDetailsSheet(LessonDetailsView.Title(l), content, "סגור", actions.ToArray());
+        if (action == inCalendar && tabs != null) await tabs.OpenInCalendar(l);
         else if (action == addToCalendar) await CalendarExport.Add(l);
         else if (action == link) await Launcher.OpenAsync(new Uri(l.OnlineLink!));
     }

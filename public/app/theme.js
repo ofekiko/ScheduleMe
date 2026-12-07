@@ -4,7 +4,7 @@
 (function () {
     var KEY = "appearance";
     var mq = window.matchMedia("(prefers-color-scheme: dark)");
-    var COLORS = { light: "#EEF3FC", dark: "#0B1222", blue1: "#DCE7FB", blue2: "#FAFAF8", blue3: "#E2E5EE" };
+    var COLORS = { light: "#E3EDFF", dark: "#16234A", blue1: "#DCE7FB", blue2: "#FAFAF8", blue3: "#E2E5EE" };
     function pref() { try { return localStorage.getItem(KEY) || "auto"; } catch (e) { return "auto"; } }
     function effective() { var p = pref(); return p === "auto" || !COLORS[p] ? (mq.matches ? "dark" : "light") : p; }
     function apply() {

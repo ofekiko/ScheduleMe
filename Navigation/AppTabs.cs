@@ -210,7 +210,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 /// </summary>
 public class StudentTabs : AppTabs
 {
-    private const int CalendarTab = 1, NotesTab = 3;
+    private const int CalendarTab = 1, LessonsTab = 2, NotesTab = 3;
     public StudentCalendarPage Calendar { get; }
     public string StudentName { get; }
     public string StudentEmail { get; }
@@ -226,6 +226,7 @@ public class StudentTabs : AppTabs
 
     public void ShowCalendar() => CurrentPage = Children[CalendarTab];
     public void ShowNotes() => CurrentPage = Children[NotesTab];
+    public void ShowMyLessons() => CurrentPage = Children[LessonsTab];
 
     public StudentTabs(string studentName, string studentEmail)
     {

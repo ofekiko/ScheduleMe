@@ -288,29 +288,33 @@ public static class Theme
         return b.OnTap(onTap);
     }
 
-    /// <summary>סרגל עליון צף: מלבן לבן מעוגל עם צל, כמו סרגל הטאבים. start / end - אריחים קטנים (☰, אות השם).</summary>
+    /// <summary>
+    /// הסרגל העליון: ברוחב מלא, צמוד למעלה, בהדרגה רכה שמתחילה בצבע של שורת המצב (MainActivity) וקו דק מתחת.
+    /// start / end - אריחים קטנים (☰, אייקון הפרופיל).
+    /// </summary>
     public static Border FloatingBar(View? start, string title, View? end)
     {
         var grid = new Grid
         {
             ColumnDefinitions = { new ColumnDefinition(new GridLength(44)), new ColumnDefinition(GridLength.Star), new ColumnDefinition(new GridLength(44)) },
-            HeightRequest = 40
+            HeightRequest = 40, Margin = new Thickness(12, 6, 12, 8)
         };
         if (start != null) grid.Add(start, 0, 0);
         grid.Add(new Label { Text = title, FontSize = 17, TextColor = PrimaryText, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center }, 1, 0);
         if (end != null) grid.Add(end, 2, 0);
+        var (top, bottom, line) = Dark ? ("#16234A", "#121C3B", "#26335A") : Blue switch
+        {
+            1 => ("#DCE7FB", "#E8EFFB", "#CCDAF3"),
+            2 => ("#FAFAF8", "#F6F6F3", "#E7E5E0"),
+            3 => ("#E2E5EE", "#ECEEF3", "#D6DAE5"),
+            _ => ("#E3EDFF", "#EEF3FF", "#D3E0FA")
+        };
         return new Border
         {
-            BackgroundColor = GlassBar,
-            Stroke = GlassStroke,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 18 },
-            Shadow = Dark
-                ? new Shadow { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.4f, Radius = 24, Offset = new Point(0, 8) }
-                : new Shadow { Brush = new SolidColorBrush(C("#0F172A")), Opacity = 0.08f, Radius = 20, Offset = new Point(0, 6) },
-            Padding = new Thickness(8, 6),
-            Margin = new Thickness(12, 10, 12, 0),
-            Content = grid
+            Background = new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(top), 0f), new GradientStop(C(bottom), 1f) }, new Point(0, 0), new Point(0, 1)),
+            StrokeThickness = 0,
+            Padding = 0,
+            Content = new VerticalStackLayout { Spacing = 0, Children = { grid, new BoxView { HeightRequest = 1, Color = C(line) } } }
         };
     }
 
@@ -324,22 +328,15 @@ public static class Theme
         Content = Icon(icon, Dark ? C("#93C5FD") : Primary, 22)
     };
 
-    /// <summary>האות הראשונה של השם בריבוע בהדרגה (צד שמאל של הסרגל העליון).</summary>
-    public static Border Avatar(string? name)
+    /// <summary>אייקון פרופיל (אדם) בעיגול, בצד שמאל של הסרגל העליון.</summary>
+    public static Border Avatar() => new()
     {
-        string n = (name ?? "").Trim();
-        View content = n.Length > 0
-            ? new Label { Text = n[..1], FontSize = 16, TextColor = Colors.White, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
-            : Icon("person", Colors.White, 20);
-        return new Border
-        {
-            WidthRequest = 36, HeightRequest = 36,
-            Background = HeroBrush, StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 11 },
-            HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center,
-            Content = content
-        };
-    }
+        WidthRequest = 36, HeightRequest = 36,
+        BackgroundColor = TabSelected, StrokeThickness = 0,
+        StrokeShape = new Ellipse(),
+        HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center,
+        Content = Icon("person", Dark ? C("#93C5FD") : Primary, 22)
+    };
 
     /// <summary>תגית קטנה על הכרטיס הבולט ("בעוד יומיים").</summary>
     public static Border HeroTag(string text) => new()

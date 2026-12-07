@@ -149,7 +149,8 @@ const iconFor = m => m.FromTeacher ? "campaign" : /בוטל/.test(m.Title) ? "ev
 
 export async function renderMessages() {
     const list = h("div", {}, spinner());
-    screen("הודעות", list, { back: () => history.length > 1 ? history.back() : go("home") });
+    const clearAll = h("button", { class: "top-text-btn", style: "visibility:hidden", onclick: removeAll }, icon("delete_sweep"), "מחיקת הכל");
+    screen("הודעות", list, { back: () => history.length > 1 ? history.back() : go("home"), end: clearAll });
     let items;
     try { items = (await loadMessages()).items; }
     catch (e) { list.replaceChildren(); return alertBox("שגיאה", "לא הצלחנו לטעון את ההודעות."); }
@@ -160,6 +161,15 @@ export async function renderMessages() {
         return;
     }
     const empty = () => h("div", { class: "empty" }, icon("forum"), h("h2", {}, "אין הודעות"), "כאן יופיעו הודעות מאופק, תזכורות לשיעורים ועדכונים.");
+    clearAll.style.visibility = "visible";
+    // "מחיקת הכל": בלי חלון אישור - מוחק את כל ההודעות שמוצגות
+    async function removeAll() {
+        clearAll.style.visibility = "hidden";
+        list.replaceChildren(spinner());
+        const results = await Promise.allSettled(items.map(m => deleteMessage(m)));
+        if (results.some(r => r.status === "rejected")) { alertBox("שגיאה", "לא הצלחנו למחוק את כל ההודעות."); return renderMessages(); }
+        list.replaceChildren(empty());
+    }
     list.replaceChildren(...items.map(m => {
         const card = h("div", { class: `card msg${m.FromTeacher ? " teacher" : ""}` },
             h("div", { class: "msg-head" }, icon(iconFor(m)), h("b", {}, m.Title), h("span", { class: "msg-when" }, when(m.At)),
@@ -169,7 +179,8 @@ export async function renderMessages() {
             card.classList.add("gone");
             try {
                 await deleteMessage(m);
-                setTimeout(() => { card.remove(); if (!list.children.length) list.replaceChildren(empty()); }, 150);
+                items.splice(items.indexOf(m), 1);
+                setTimeout(() => { card.remove(); if (!list.children.length) { clearAll.style.visibility = "hidden"; list.replaceChildren(empty()); } }, 150);
             } catch (e) {
                 card.classList.remove("gone");
                 alertBox("שגיאה", "לא הצלחנו למחוק את ההודעה.");

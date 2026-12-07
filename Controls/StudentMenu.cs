@@ -15,12 +15,8 @@ public static class StudentMenu
     /// <summary>הסרגל העליון: ☰ (עם נקודה אדומה כשיש הודעה חדשה) והכותרת.</summary>
     public static View TopBar(ContentPage page, string title, PopupHost popups)
     {
-        // סרגל צף: ☰ מימין, הכותרת באמצע, ואות השם משמאל (פותח את הפרופיל)
-        var avatarHost = new ContentView { HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center };
-        void SyncAvatar() => avatarHost.Content = Theme.Avatar(MessagesState.StudentName);
-        SyncAvatar();
-        MessagesState.Changed += SyncAvatar;
-        page.Appearing += (s, e) => SyncAvatar();
+        // ☰ מימין, הכותרת באמצע, ואייקון הפרופיל משמאל (פותח את הפרופיל)
+        var avatarHost = new ContentView { HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center, Content = Theme.Avatar() };
         avatarHost.OnTap(async () =>
         {
             try { await page.Navigation.PushAsync(new StudentProfilePage(FirebaseService.CurrentEmail ?? "")); }
