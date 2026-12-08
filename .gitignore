@@ -77,3 +77,4 @@ obj/
 .DS_Store
 # קבצי APK לשליחה (לא בקוד)
 release/
+tools/worksheets/out/

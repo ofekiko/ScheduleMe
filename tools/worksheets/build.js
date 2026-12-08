@@ -1,0 +1,179 @@
+// בונה את דפי העבודה: HTML לכל דף → PDF (Edge במצב headless) → public/worksheets, ו-manifest.json לרשימה.
+// הרצה: node tools/worksheets/build.js [--html-only]
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const { rng } = require('./lib');
+const { T } = require('./middle');
+const { H } = require('./high');
+
+const B = 'בסיסי', A = 'מתקדם';
+const sheets = [];
+let seed = 1000;
+const add = (id, grade, subject, title, gen, opts = {}) =>
+  sheets.push({ id, grade, subject, title, gen, level: opts.level || null, cols: opts.cols || 1, intro: opts.intro || '', seed: seed++ });
+
+// כיתה ז'
+const G7 = "ז'";
+add('g7-add-b', G7, 'מספרים מכוונים', 'חיבור וחיסור מספרים מכוונים', r => T.signedAdd(r, B), { level: B, cols: 2, intro: 'חשבו.' });
+add('g7-add-a', G7, 'מספרים מכוונים', 'חיבור וחיסור מספרים מכוונים', r => T.signedAdd(r, A), { level: A, cols: 2, intro: 'חשבו.' });
+add('g7-mul-b', G7, 'מספרים מכוונים', 'כפל וחילוק מספרים מכוונים', r => T.signedMul(r, B), { level: B, cols: 2, intro: 'חשבו.' });
+add('g7-mul-a', G7, 'מספרים מכוונים', 'כפל וחילוק מספרים מכוונים', r => T.signedMul(r, A), { level: A, cols: 2, intro: 'חשבו.' });
+add('g7-order-b', G7, 'סדר פעולות חשבון', 'סדר פעולות חשבון', r => T.order(r, B), { level: B, cols: 2, intro: 'חשבו לפי סדר פעולות החשבון.' });
+add('g7-order-a', G7, 'סדר פעולות חשבון', 'סדר פעולות חשבון', r => T.order(r, A), { level: A, cols: 2, intro: 'חשבו לפי סדר פעולות החשבון.' });
+add('g7-collect-b', G7, 'ביטויים אלגבריים', 'כינוס איברים דומים', r => T.collect(r, B), { level: B, cols: 2, intro: 'כנסו איברים דומים.' });
+add('g7-collect-a', G7, 'ביטויים אלגבריים', 'כינוס איברים דומים', r => T.collect(r, A), { level: A, cols: 2, intro: 'כנסו איברים דומים.' });
+add('g7-eq-b', G7, 'משוואות', 'משוואות ממעלה ראשונה', r => T.linEq(r, B), { level: B, cols: 2, intro: 'פתרו את המשוואות.' });
+add('g7-eq-a', G7, 'משוואות', 'משוואות עם סוגריים ומשני הצדדים', r => T.linEq(r, A), { level: A, cols: 2, intro: 'פתרו את המשוואות.' });
+add('g7-percent', G7, 'אחוזים', 'אחוזים', r => T.percent(r, B), { level: B });
+add('g7-percent-a', G7, 'אחוזים', 'אחוזים - שינויים והנחות', r => T.percent(r, A), { level: A });
+add('g7-ratio', G7, 'יחס ופרופורציה', 'יחס ופרופורציה', r => T.ratio(r));
+add('g7-angles', G7, 'גאומטריה', 'זוויות ומשולשים', r => T.angles(r));
+
+// כיתה ח'
+const G8 = "ח'";
+add('g8-dist-b', G8, 'חוק הפילוג', 'פתיחת סוגריים', r => T.distribute(r, B), { level: B, cols: 2, intro: 'פתחו סוגריים.' });
+add('g8-dist-a', G8, 'חוק הפילוג', 'כפל ביטויים', r => T.distribute(r, A), { level: A, cols: 2, intro: 'פתחו סוגריים וכנסו איברים דומים.' });
+add('g8-fraceq', G8, 'משוואות', 'משוואות עם שברים', r => T.fracEq(r), { cols: 2, intro: 'פתרו את המשוואות.' });
+add('g8-eq-a', G8, 'משוואות', 'משוואות משני הצדדים', r => T.linEq(r, A), { level: A, cols: 2, intro: 'פתרו את המשוואות.' });
+add('g8-pow-b', G8, 'חזקות', 'חזקות', r => T.powers(r, B), { level: B, cols: 2, intro: 'חשבו.' });
+add('g8-pow-a', G8, 'חזקות', 'חוקי חזקות', r => T.powers(r, A), { level: A, cols: 2, intro: 'פשטו לפי חוקי החזקות.' });
+add('g8-linfn-b', G8, 'פונקציה קווית', 'פונקציה קווית', r => T.linearFn(r, B), { level: B });
+add('g8-linfn-a', G8, 'פונקציה קווית', 'משוואת ישר ונקודות חיתוך', r => T.linearFn(r, A), { level: A });
+add('g8-sys-b', G8, 'מערכת משוואות', 'מערכת משוואות', r => T.system(r, B), { level: B, cols: 2, intro: 'פתרו את מערכות המשוואות.' });
+add('g8-sys-a', G8, 'מערכת משוואות', 'מערכת משוואות', r => T.system(r, A), { level: A, cols: 2, intro: 'פתרו את מערכות המשוואות.' });
+add('g8-word', G8, 'בעיות מילוליות', 'בעיות מילוליות', r => T.wordEq(r), { intro: 'בנו משוואה ופתרו.' });
+add('g8-area', G8, 'גאומטריה', 'שטחים והיקפים', r => T.area(r));
+
+// כיתה ט'
+const G9 = "ט'";
+add('g9-short-b', G9, 'כפל מקוצר', 'נוסחאות הכפל המקוצר', r => T.shortMult(r, B), { level: B, cols: 2, intro: 'פתחו לפי נוסחאות הכפל המקוצר.' });
+add('g9-short-a', G9, 'כפל מקוצר', 'נוסחאות הכפל המקוצר', r => T.shortMult(r, A), { level: A, cols: 2, intro: 'פתחו לפי נוסחאות הכפל המקוצר.' });
+add('g9-factor-b', G9, 'פירוק לגורמים', 'פירוק לגורמים', r => T.factor(r, B), { level: B, cols: 2, intro: 'פרקו לגורמים.' });
+add('g9-factor-a', G9, 'פירוק לגורמים', 'פירוק לגורמים', r => T.factor(r, A), { level: A, cols: 2, intro: 'פרקו לגורמים.' });
+add('g9-quad-b', G9, 'משוואה ריבועית', 'משוואות ריבועיות', r => T.quadEq(r, B), { level: B, cols: 2, intro: 'פתרו את המשוואות.' });
+add('g9-quad-a', G9, 'משוואה ריבועית', 'משוואות ריבועיות', r => T.quadEq(r, A), { level: A, cols: 2, intro: 'פתרו את המשוואות.' });
+add('g9-quadfn', G9, 'פונקציה ריבועית', 'הפרבולה: חיתוכים וקודקוד', r => T.quadFn(r));
+add('g9-pyth', G9, 'משפט פיתגורס', 'משפט פיתגורס', r => T.pythag(r));
+add('g9-roots', G9, 'שורשים', 'שורשים', r => T.roots(r), { cols: 2 });
+add('g9-ineq', G9, 'אי-שוויונות', 'אי-שוויונות ממעלה ראשונה', r => T.linIneq(r), { cols: 2, intro: 'פתרו את אי-השוויונות.' });
+add('g9-word', G9, 'בעיות מילוליות', 'בעיות מילוליות', r => T.wordEq(r), { intro: 'בנו משוואה ופתרו.' });
+
+// כיתה י'
+const G10 = "י'";
+add('g10-quadineq', G10, 'אי-שוויונות', 'אי-שוויונות ריבועיים', r => T.quadIneq(r), { cols: 2, intro: 'פתרו את אי-השוויונות.' });
+add('g10-linepar', G10, 'פונקציה ריבועית', 'חיתוך ישר ופרבולה', r => T.lineParabola(r));
+add('g10-vertex', G10, 'פונקציה ריבועית', 'צורת קודקוד', r => T.vertexForm(r));
+add('g10-quadfn', G10, 'פונקציה ריבועית', 'הפרבולה: חיתוכים וקודקוד', r => T.quadFn(r));
+add('g10-trig', G10, 'טריגונומטריה', 'טריגונומטריה במשולש ישר זווית', r => T.trigRight(r), { intro: 'עגלו לשתי ספרות אחרי הנקודה.' });
+add('g10-line', G10, 'הנדסה אנליטית', 'הישר: אמצע, מרחק ומשוואה', r => T.analyticLine(r));
+add('g10-rateq', G10, 'משוואות', 'משוואות עם שברים אלגבריים', r => T.ratEq(r), { cols: 2, intro: 'פתרו את המשוואות.' });
+
+// כיתות י"א - י"ב לפי יחידות. הנושא מתחיל ביחידות, כך שבאפליקציה הם מסודרים לפי יחידות
+const G11 = 'י"א', G12 = 'י"ב';
+const U = (n, s) => `${n} יח' · ${s}`;
+// י"א
+add('g11-3-percent', G11, U(3, 'אחוזים'), 'אחוזים ושינויים במחיר', r => T.percent(r, A));
+add('g11-3-stats', G11, U(3, 'סטטיסטיקה'), 'ממוצע, חציון וסטיית תקן', r => H.stats(r));
+add('g11-3-prob', G11, U(3, 'הסתברות'), 'הסתברות', r => H.probBasic(r));
+add('g11-3-trig', G11, U(3, 'טריגונומטריה'), 'טריגונומטריה במשולש ישר זווית', r => T.trigRight(r), { intro: 'עגלו לשתי ספרות אחרי הנקודה.' });
+add('g11-3-line', G11, U(3, 'הנדסה אנליטית'), 'הישר: אמצע, מרחק ומשוואה', r => T.analyticLine(r));
+add('g11-3-deriv', G11, U(3, 'חשבון דיפרנציאלי'), 'נגזרת של פולינום ומשיק', r => H.derivPoly(r));
+add('g11-4-seq', G11, U(4, 'סדרות'), 'סדרה חשבונית והנדסית', r => H.seqArith(r, 4));
+add('g11-4-prob', G11, U(4, 'הסתברות'), 'הסתברות', r => H.probAdv(r, 4));
+add('g11-4-trig', G11, U(4, 'טריגונומטריה'), 'משפט הסינוסים והקוסינוסים', r => H.lawSinCos(r), { intro: 'עגלו לשתי ספרות אחרי הנקודה.' });
+add('g11-4-circle', G11, U(4, 'הנדסה אנליטית'), 'המעגל', r => H.circle(r));
+add('g11-4-deriv', G11, U(4, 'חשבון דיפרנציאלי'), 'נגזרות ומשיקים', r => H.derivPoly(r));
+add('g11-4-study', G11, U(4, 'חשבון דיפרנציאלי'), 'חקירת פולינום', r => H.cubicStudy(r));
+add('g11-5-seq', G11, U(5, 'סדרות'), 'סדרות, כולל סדרה הנדסית אינסופית', r => H.seqArith(r, 5));
+add('g11-5-prob', G11, U(5, 'הסתברות'), 'הסתברות מותנית וברנולי', r => H.probAdv(r, 5));
+add('g11-5-trigeq', G11, U(5, 'טריגונומטריה'), 'משוואות טריגונומטריות', r => H.trigEq(r), { cols: 2, intro: 'פתרו (כל הפתרונות, ${k} שלם).'.replace('${k}', 'k') });
+add('g11-5-trig', G11, U(5, 'טריגונומטריה'), 'משפט הסינוסים והקוסינוסים', r => H.lawSinCos(r), { intro: 'עגלו לשתי ספרות אחרי הנקודה.' });
+add('g11-5-deriv', G11, U(5, 'חשבון דיפרנציאלי'), 'כללי גזירה: שרשרת, מנה ושורש', r => H.derivAdv(r, 4), { cols: 2 });
+add('g11-5-study', G11, U(5, 'חשבון דיפרנציאלי'), 'חקירת פולינום', r => H.cubicStudy(r));
+add('g11-5-opt', G11, U(5, 'חשבון דיפרנציאלי'), 'בעיות קיצון', r => H.optimize(r, 5));
+// י"ב
+add('g12-3-growth', G12, U(3, 'גדילה ודעיכה'), 'גדילה ודעיכה', r => H.growth(r, 3));
+add('g12-3-deriv', G12, U(3, 'חשבון דיפרנציאלי'), 'נקודות קיצון ועלייה וירידה', r => H.cubicStudy(r));
+add('g12-3-normal', G12, U(3, 'סטטיסטיקה'), 'התפלגות נורמלית', r => H.normal(r));
+add('g12-3-motion', G12, U(3, 'בעיות מילוליות'), 'בעיות תנועה', r => H.motion(r));
+add('g12-4-growth', G12, U(4, 'גדילה ודעיכה'), 'גדילה ודעיכה', r => H.growth(r, 4));
+add('g12-4-explog', G12, U(4, 'מעריכיות ולוגריתמים'), 'משוואות מעריכיות ולוגריתמים', r => H.expLog(r, 4), { cols: 2 });
+add('g12-4-int', G12, U(4, 'אינטגרלים'), 'אינטגרלים ושטחים', r => H.integral(r, 4));
+add('g12-4-rat', G12, U(4, 'חשבון דיפרנציאלי'), 'חקירת פונקציה רציונלית', r => H.ratStudy(r, 4));
+add('g12-4-adv', G12, U(4, 'חשבון דיפרנציאלי'), 'גזירת מנה ושורש', r => H.derivAdv(r, 4), { cols: 2 });
+add('g12-4-opt', G12, U(4, 'חשבון דיפרנציאלי'), 'בעיות קיצון', r => H.optimize(r, 4));
+add('g12-5-explog', G12, U(5, 'מעריכיות ולוגריתמים'), 'מעריכיות ולוגריתמים, כולל e ו-ln', r => H.expLog(r, 5), { cols: 2 });
+add('g12-5-deriv', G12, U(5, 'חשבון דיפרנציאלי'), 'גזירה: טריגו, e ו-ln', r => H.derivAdv(r, 5), { cols: 2 });
+add('g12-5-study', G12, U(5, 'חשבון דיפרנציאלי'), 'חקירת פונקציות', r => H.ratStudy(r, 5));
+add('g12-5-int', G12, U(5, 'אינטגרלים'), 'אינטגרלים ושטחים', r => H.integral(r, 5));
+add('g12-5-complex', G12, U(5, 'מספרים מרוכבים'), 'מספרים מרוכבים', r => H.complex(r), { cols: 2 });
+add('g12-5-vec', G12, U(5, 'וקטורים'), 'וקטורים במרחב', r => H.vectors(r));
+add('g12-5-growth', G12, U(5, 'גדילה ודעיכה'), 'גדילה ודעיכה', r => H.growth(r, 5));
+
+const CSS = `
+@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+* { box-sizing: border-box; }
+body { font-family: Arial, "Segoe UI", sans-serif; color: #111827; font-size: 13.5pt; line-height: 1.45; margin: 0; }
+header { border-bottom: 2px solid #1F2D5C; padding-bottom: 6px; margin-bottom: 10px; }
+h1 { font-size: 20pt; font-weight: normal; margin: 0 0 2px; color: #1F2D5C; }
+.sub { color: #4B5563; font-size: 11.5pt; }
+.name { display: flex; gap: 28px; margin: 8px 0 12px; font-size: 11.5pt; color: #374151; }
+.name span { flex: 1; border-bottom: 1px solid #9CA3AF; padding-bottom: 2px; }
+.intro { margin: 0 0 8px; color: #374151; }
+ol { margin: 0; padding-inline-start: 26px; }
+ol.c2 { columns: 2; column-gap: 28px; }
+ol li { margin: 0 0 14px; break-inside: avoid; }
+ol.c1 li { margin-bottom: 30px; }
+ol.c2 li { margin-bottom: 26px; }
+.m { unicode-bidi: isolate; white-space: nowrap; font-family: "Cambria Math", "Times New Roman", serif; font-size: 1.05em; }
+.fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .9em; margin: 0 2px; }
+.fr > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
+.fr > span:last-child { padding: 0 3px; }
+.sys { display: inline-block; border-right: 2px solid #6B7280; padding-right: 8px; line-height: 1.8; }
+.answers { break-before: page; }
+.answers h2 { font-size: 15pt; font-weight: normal; color: #1F2D5C; border-bottom: 1px solid #D1D5DB; padding-bottom: 4px; }
+.answers ol { columns: 2; column-gap: 28px; font-size: 11.5pt; }
+.answers ol li { margin-bottom: 6px; }
+.answers ol.wide { columns: 1; }
+footer { margin-top: 18px; color: #9CA3AF; font-size: 9pt; text-align: center; }
+`;
+
+function html(s, qs) {
+  const gradeLabel = `כיתה ${s.grade}`;
+  const sub = [gradeLabel, s.subject, s.level].filter(Boolean).join(' · ');
+  const longAns = qs.some(q => q.a.length > 160);
+  return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${s.title}</title><style>${CSS}</style></head><body>
+<header><h1>${s.title}</h1><div class="sub">${sub}</div></header>
+<div class="name"><span>שם:</span><span>תאריך:</span></div>
+${s.intro ? `<p class="intro">${s.intro}</p>` : ''}
+<ol class="${s.cols === 2 ? 'c2' : 'c1'}">${qs.map(q => `<li>${q.q}</li>`).join('\n')}</ol>
+<section class="answers"><h2>תשובות</h2><ol class="${longAns ? 'wide' : ''}">${qs.map(q => `<li>${q.a}</li>`).join('\n')}</ol></section>
+</body></html>`;
+}
+
+const root = path.resolve(__dirname, '..', '..');
+const outDir = path.join(root, 'public', 'worksheets');
+const tmpDir = path.join(root, 'tools', 'worksheets', 'out');
+fs.mkdirSync(outDir, { recursive: true });
+fs.mkdirSync(tmpDir, { recursive: true });
+const only = process.argv.find(a => a.startsWith('--only='))?.slice(7);
+const htmlOnly = process.argv.includes('--html-only');
+const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+
+const manifest = [];
+for (const s of sheets) {
+  const qs = s.gen(rng(s.seed));
+  const file = `${s.id}.pdf`;
+  const h = html(s, qs);
+  const hp = path.join(tmpDir, `${s.id}.html`);
+  fs.writeFileSync(hp, h);
+  if (!htmlOnly && (!only || s.id.startsWith(only))) {
+    const pdf = path.join(outDir, file);
+    execFileSync(edge, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--user-data-dir=${path.join(tmpDir, 'edge-profile')}`, `--print-to-pdf=${pdf}`, 'file:///' + hp.replace(/\\/g, '/')], { stdio: 'ignore', timeout: 60000 });
+  }
+  const pdfPath = path.join(outDir, file);
+  manifest.push({ id: s.id, grade: s.grade, subject: s.subject, title: s.title, level: s.level, file, questions: qs.length, size: fs.existsSync(pdfPath) ? fs.statSync(pdfPath).size : 0 });
+}
+fs.writeFileSync(path.join(tmpDir, 'manifest.json'), JSON.stringify(manifest, null, 1));
+console.log(`${manifest.length} sheets, ${manifest.reduce((s, x) => s + x.questions, 0)} questions`);
