@@ -194,7 +194,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     {
         if (_loadedWeeks.Contains(WeekStart(date)))
         {
-            GenerateTimeSlots();
+            ShowDay();
             return;
         }
 
@@ -231,12 +231,25 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     }
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה, שבת = מעומעם.</summary>
+    // סרגל הימים: באותו שבוע רק צובעים מחדש (בנייה של 7 ימים מחדש בכל החלקה תקעה אותה)
+    private DateTime _barWeek;
+    private string? _barSig;
+    private readonly List<(Border Pill, Label Name, Label Num, Border Dot)> _barPills = new();
+
     private void GenerateDaysBar()
     {
-        DaysGrid.Children.Clear();
         string[] days = { "א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳" };
         DateTime weekStart = WeekStart(_currentSelectedDate);
         DateTime today = IsraelTime.Today;
+        string sig = string.Join(",", Enumerable.Range(0, 7).Select(i => VacationOn(weekStart.AddDays(i)) != null ? "v" : "-")) + today.ToString("yyyyMMdd") + Theme.Key;
+        bool rebuild = weekStart != _barWeek || sig != _barSig || _barPills.Count != 7 || DaysGrid.Children.Count != 7;
+        if (rebuild)
+        {
+            DaysGrid.Children.Clear();
+            _barPills.Clear();
+            _barWeek = weekStart;
+            _barSig = sig;
+        }
 
         for (int i = 0; i < 7; i++)
         {
@@ -246,40 +259,40 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             bool vacation = !saturday && VacationOn(date) != null;
             Color fg = selected ? Theme.OnPrimary : saturday ? Theme.TextFaint : vacation ? VacationText : Theme.ButtonText;
 
-            var stack = new VerticalStackLayout
+            if (rebuild)
             {
-                Spacing = 0,
-                Padding = new Thickness(0, 6, 0, 4),
-                Children =
+                var name = new Label { Text = days[i], FontSize = Theme.FontCaption, HorizontalTextAlignment = TextAlignment.Center };
+                var num = new Label { Text = date.Day.ToString(), FontSize = 17, HorizontalTextAlignment = TextAlignment.Center };
+                // נקודה מתחת להיום (Border ולא BoxView: באנדרואיד BoxView עם פינות מעוגלות מצויר כריבוע שחור)
+                var dot = new Border
                 {
-                    new Label { Text = days[i], FontSize = Theme.FontCaption, TextColor = fg, HorizontalTextAlignment = TextAlignment.Center },
-                    new Label { Text = date.Day.ToString(), FontSize = 17, TextColor = fg, HorizontalTextAlignment = TextAlignment.Center },
-                    // נקודה מתחת להיום (Border ולא BoxView: באנדרואיד BoxView עם פינות מעוגלות מצויר כריבוע שחור)
-                    new Border
-                    {
-                        WidthRequest = 6, HeightRequest = 6, Margin = new Thickness(0, 2, 0, 0),
-                        StrokeThickness = 0,
-                        StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
-                        BackgroundColor = selected ? Theme.OnPrimary : Theme.Primary,
-                        Opacity = date == today ? 1 : 0,
-                        HorizontalOptions = LayoutOptions.Center
-                    }
-                }
-            };
-            var pill = new Border
-            {
-                BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : vacation ? VacationBg : Theme.Surface,
-                Background = selected ? Theme.HeroBrush : null,
-                // היום הנבחר מלא עם צל צמוד, ימים רגילים מורמים בצל רך, שבת שטוחה
-                Shadow = selected ? Theme.ButtonShadow : saturday ? null : Theme.CardShadow,
-                StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-                Margin = new Thickness(2, 0),
-                Content = stack
-            };
-            int dayIndex = i;
-            pill.OnTap(() => OnDayClicked(dayIndex));
-            DaysGrid.Add(pill, i, 0);
+                    WidthRequest = 6, HeightRequest = 6, Margin = new Thickness(0, 2, 0, 0),
+                    StrokeThickness = 0,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
+                    Opacity = date == today ? 1 : 0,
+                    HorizontalOptions = LayoutOptions.Center
+                };
+                var pill = new Border
+                {
+                    StrokeThickness = 0,
+                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+                    Margin = new Thickness(2, 0),
+                    Content = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 6, 0, 4), Children = { name, num, dot } }
+                };
+                int dayIndex = i;
+                pill.OnTap(() => OnDayClicked(dayIndex));
+                DaysGrid.Add(pill, i, 0);
+                _barPills.Add((pill, name, num, dot));
+            }
+
+            var (p, n, d, o) = _barPills[i];
+            n.TextColor = fg;
+            d.TextColor = fg;
+            o.BackgroundColor = selected ? Theme.OnPrimary : Theme.Primary;
+            p.BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : vacation ? VacationBg : Theme.Surface;
+            p.Background = selected ? Theme.HeroBrush : null;
+            // היום הנבחר מלא עם צל צמוד, ימים רגילים מורמים בצל רך, שבת שטוחה
+            p.Shadow = selected ? Theme.ButtonShadow : saturday ? null : Theme.CardShadow;
         }
     }
 
@@ -292,7 +305,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
         UpdateWeekDisplay();
         GenerateDaysBar();
-        GenerateTimeSlots(); // אותו שבוע - כבר טעון
+        ShowDay(); // אותו שבוע - כבר טעון (ומהשמור, אם היום כבר נבנה)
         _ = CalendarSwipe.SoftIn(SlotsScroll, difference > 0 ? 1 : -1);
     }
 
@@ -372,29 +385,141 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     /// היום הנבחר: קודם השיעורים שלי (כרטיסים), ואז השעות כ"צ'יפים" לפי חלקי היום.
     /// פנוי = Tan (לחיצה = קביעה / העברה לכאן), תפוס = אפור (לחיצה = רשימת המתנה).
     /// </summary>
+    // ---------------- השעות של היום: נבנות פעם אחת ונשמרות ----------------
+    // בניית כל המשבצות של יום (עשרות רכיבים) תקעה כל החלקה בין ימים. לכן כל יום שנבנה נשמר
+    // (ברכיב מוסתר שנמצא במסך, כך שגם החלק של אנדרואיד כבר מוכן), והימים הסמוכים נבנים מראש ברקע אחרי ההחלקה.
+    // כל שינוי בנתונים (GenerateTimeSlots) מוחק את מה שנשמר ובונה מחדש.
+    private VerticalStackLayout? _stash;
+    private readonly Dictionary<DateTime, (VerticalStackLayout Box, List<(TimeSpan Start, TimeSpan End)>? Busy, DateTime BuiltAt)> _days2 = new();
+    private DateTime? _shownDay;      // היום שמוצג עכשיו, אם אפשר לשמור אותו
+    private int _prefetchToken;
+
+    /// <summary>בונה מחדש את היום המוצג (הנתונים השתנו): מוחק את כל הימים השמורים.</summary>
     private void GenerateTimeSlots()
     {
-        HideSlotCta();
-        TimeSlotsLayout.Children.Clear();
+        _days2.Clear();
+        _stash?.Children.Clear();
+        _shownDay = null;
+        ShowDay();
+    }
 
-        if (_currentSelectedDate.DayOfWeek == DayOfWeek.Saturday)
+    /// <summary>מציג את היום הנבחר: מהשמור אם יש, אחרת בונה. אחר כך מכין ברקע את הימים הסמוכים.</summary>
+    private void ShowDay()
+    {
+        HideSlotCta();
+        DateTime date = _currentSelectedDate.Date;
+
+        // אותו יום כבר מוצג (ונבנה מהנתונים הנוכחיים) - אין מה לבנות
+        if (_shownDay == date && TimeSlotsLayout.Children.Count > 0) { PrefetchAround(date); return; }
+
+        // היום שמוצג עכשיו חוזר לשמור (בלי לבנות אותו שוב כשחוזרים אליו)
+        if (_shownDay is DateTime shown && shown != date && EnsureStash() is { } stash)
         {
-            TimeSlotsLayout.Children.Add(EmptyDay("weekend", "שבת - אין שיעורים היום"));
+            var box = new VerticalStackLayout { Spacing = 0 };
+            var views = TimeSlotsLayout.Children.ToList();
+            TimeSlotsLayout.Children.Clear();
+            foreach (var v in views) box.Children.Add(v);
+            stash.Children.Add(box);
+            if (_days2.TryGetValue(shown, out var old)) { stash.Children.Remove(old.Box); }
+            _days2[shown] = (box, _busyToday, _days2.TryGetValue(shown, out var o2) ? o2.BuiltAt : DateTime.UtcNow);
+        }
+        else TimeSlotsLayout.Children.Clear();
+        _shownDay = null;
+
+        if (_days2.TryGetValue(date, out var saved) && DateTime.UtcNow - saved.BuiltAt < TimeSpan.FromMinutes(3))
+        {
+            var views = saved.Box.Children.ToList();
+            saved.Box.Children.Clear();
+            _stash?.Children.Remove(saved.Box);
+            foreach (var v in views) TimeSlotsLayout.Children.Add(v);
+            _busyToday = saved.Busy ?? new();
+            _days2[date] = (saved.Box, saved.Busy, saved.BuiltAt); // הקופסה ריקה עכשיו; מתמלאת שוב כשעוזבים את היום
+        }
+        else
+        {
+            if (_days2.Remove(date, out var stale)) _stash?.Children.Remove(stale.Box);
+            BuildDay(date, TimeSlotsLayout, out var busy);
+            _busyToday = busy ?? new();
+            if (Cacheable(date)) _days2[date] = (new VerticalStackLayout { Spacing = 0 }, busy, DateTime.UtcNow);
+        }
+        if (Cacheable(date)) _shownDay = date;
+        TrimDays(date);
+        PrefetchAround(date);
+    }
+
+    /// <summary>שומרים רק יום שהנתונים שלו טעונים, ולא בזמן העברת שיעור.</summary>
+    private bool Cacheable(DateTime date) => _moving == null && _loadedWeeks.Contains(WeekStart(date));
+
+    /// <summary>הרכיב המוסתר שבו נשמרים הימים (בתוך המסך, כדי שהחלק של אנדרואיד ייבנה מראש).</summary>
+    private VerticalStackLayout? EnsureStash()
+    {
+        if (_stash != null) return _stash;
+        if (Content is not Grid root) return null;
+        _stash = new VerticalStackLayout { IsVisible = false, InputTransparent = true };
+        Grid.SetRow(_stash, 2);
+        root.Children.Insert(0, _stash);
+        return _stash;
+    }
+
+    /// <summary>שומרים רק את הימים הקרובים ליום המוצג.</summary>
+    private void TrimDays(DateTime around)
+    {
+        foreach (var d in _days2.Keys.Where(d => Math.Abs((d - around).TotalDays) > 3).ToList())
+        {
+            _stash?.Children.Remove(_days2[d].Box);
+            _days2.Remove(d);
+        }
+    }
+
+    /// <summary>אחרי שההחלקה נגמרת: בונים ברקע את היום הבא ואת הקודם (אחד בכל פעם, כדי לא לתקוע).</summary>
+    private void PrefetchAround(DateTime date)
+    {
+        int token = ++_prefetchToken;
+        var targets = new[] { date.AddDays(1), date.AddDays(-1) };
+        int delay = 320;
+        foreach (var d in targets)
+        {
+            var day = d;
+            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(delay), () =>
+            {
+                if (token != _prefetchToken || _currentSelectedDate.Date != date) return; // המשתמש כבר עבר יום
+                if (!Cacheable(day) || _days2.ContainsKey(day) || EnsureStash() is not { } stash) return;
+                try
+                {
+                    var box = new VerticalStackLayout { Spacing = 0 };
+                    stash.Children.Add(box);
+                    BuildDay(day, box, out var busy);
+                    _days2[day] = (box, busy, DateTime.UtcNow);
+                }
+                catch (Exception ex) { AppLog.Error("StudentCalendar.Prefetch", ex); }
+            });
+            delay += 140;
+        }
+    }
+
+    /// <summary>בונה את השעות של יום אחד לתוך target (busyOut = השעות התפוסות ביום, בשביל בחירת אורך השיעור).</summary>
+    private void BuildDay(DateTime date, Layout target, out List<(TimeSpan Start, TimeSpan End)>? busyOut)
+    {
+        busyOut = null;
+
+        if (date.DayOfWeek == DayOfWeek.Saturday)
+        {
+            target.Children.Add(EmptyDay("weekend", "שבת - אין שיעורים היום"));
             return;
         }
 
-        if (!_loadedWeeks.Contains(WeekStart(_currentSelectedDate)))
+        if (!_loadedWeeks.Contains(WeekStart(date)))
         {
-            TimeSlotsLayout.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 80, 0, 0) });
+            target.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 80, 0, 0) });
             return;
         }
 
         // שעות היומן והגבלות הקביעה לפי ההגדרות של המורה (מגיעות מהשרת עם היומן)
         var rules = ScheduleRules.Current;
         TimeSpan firstSlot = rules.FirstSlot;
-        TimeSpan lastSlot = rules.LastSlot(_currentSelectedDate.DayOfWeek);
+        TimeSpan lastSlot = rules.LastSlot(date.DayOfWeek);
 
-        var todaysLessons = EntriesFor(_currentSelectedDate);
+        var todaysLessons = EntriesFor(date);
         string? movingFrom = null; // השעה שבה השיעור שמעבירים נמצא עכשיו (אם הוא ביום הזה)
         bool hasLessonToday;
         if (_moving != null)
@@ -414,17 +539,17 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
         DateTime today = IsraelTime.Today;
         TimeSpan nowTime = IsraelTime.Now.TimeOfDay;
-        bool pastDay = _currentSelectedDate.Date < today;
-        bool tooFar = _currentSelectedDate.Date > today.AddDays(rules.MaxDaysAhead);
+        bool pastDay = date.Date < today;
+        bool tooFar = date.Date > today.AddDays(rules.MaxDaysAhead);
 
-        string selectedKey = _currentSelectedDate.ToString("yyyy-MM-dd");
+        string selectedKey = date.ToString("yyyy-MM-dd");
         if (_waitlistDates.Contains(selectedKey))
         {
-            DateTime waitDate = _currentSelectedDate.Date;
+            DateTime waitDate = date.Date;
             string waitText = _waitlistTimes.TryGetValue(selectedKey, out var wt)
                 ? $"נרשמת לרשימת ההמתנה לשעה {wt.Start} ({DurationText(wt.Duration)}) - נודיע לך כשהיא תתפנה. (לחיצה להסרה)"
                 : "נרשמת לרשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)";
-            TimeSlotsLayout.Children.Add(Theme.Banner("notifications_active", waitText,
+            target.Children.Add(Theme.Banner("notifications_active", waitText,
                 Theme.WarningSoft, Theme.Warning, async () => await LeaveWaitlist(waitDate)));
         }
 
@@ -432,7 +557,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         var mine = todaysLessons.Where(l => l.IsMine).OrderBy(l => l.StartTimeString).ToList();
         if (mine.Count > 0)
         {
-            TimeSlotsLayout.Children.Add(Theme.SectionLabel(mine.Count == 1 && mine[0].KidId == null ? "השיעור שלי" : "השיעורים שלי"));
+            target.Children.Add(Theme.SectionLabel(mine.Count == 1 && mine[0].KidId == null ? "השיעור שלי" : "השיעורים שלי"));
             foreach (var lesson in mine)
             {
                 var meta = new List<View> { Theme.Meta("schedule", $"{lesson.DurationMinutes} דקות", Theme.CardMeta) };
@@ -448,14 +573,14 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 card.Margin = new Thickness(0, 0, 0, 8);
                 var lessonForTap = lesson;
                 card.OnTap(() => OnLessonTapped(lessonForTap));
-                TimeSlotsLayout.Children.Add(card);
+                target.Children.Add(card);
             }
         }
 
         // ---- חופשה של המורה ----
-        if (!pastDay && VacationOn(_currentSelectedDate) is Vacation vac)
+        if (!pastDay && VacationOn(date) is Vacation vac)
         {
-            TimeSlotsLayout.Children.Add(VacationDay(vac));
+            target.Children.Add(VacationDay(vac));
             return;
         }
 
@@ -465,8 +590,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             string text = pastDay ? "היום הזה כבר עבר."
                 : tooFar ? $"אפשר לקבוע עד {rules.MaxDaysAhead} ימים מראש."
                 : IsFamily ? "לכל הילדים כבר יש שיעור ביום הזה." : "כבר יש לך שיעור ביום הזה.";
-            if (mine.Count == 0) TimeSlotsLayout.Children.Add(EmptyDay(pastDay ? "history" : "event_busy", text));
-            else TimeSlotsLayout.Children.Add(new Label { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 8) });
+            if (mine.Count == 0) target.Children.Add(EmptyDay(pastDay ? "history" : "event_busy", text));
+            else target.Children.Add(new Label { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 8) });
             return;
         }
 
@@ -477,7 +602,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             var start = TimeSpan.Parse(l.StartTimeString);
             return (Start: start, End: start.Add(TimeSpan.FromMinutes(l.TotalBlockedMinutes)));
         }).ToList();
-        _busyToday = busy;
+        busyOut = busy;
 
         // בוקר / צהריים / ערב - כל אחד בשורה משלו, 4 שעות בשורה, רק השעות הפנויות (כל חצי שעה).
         // לחיצה על שעה בוחרת אותה, והכפתור למטה ("קביעת שיעור ב-18:00") ממשיך לקביעה / להעברה.
@@ -501,7 +626,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             {
                 if (t < from || t >= to) continue;
                 // היום: שעות שכבר עברו (או פחות מ-MinMinutesAhead מעכשיו) לא מוצגות בכלל
-                if (_currentSelectedDate.Date == today && t < nowTime.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead))) continue;
+                if (date.Date == today && t < nowTime.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead))) continue;
 
                 string timeStr = t.ToString(@"h\:mm");
                 string valueStr = t.ToString(@"hh\:mm");
@@ -546,12 +671,12 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         if (freeCount > 0)
         {
             var dayLine = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, Margin = new Thickness(2, 10, 2, 0) };
-            dayLine.Add(new Label { Text = _currentSelectedDate.ToString("dddd, d בMMMM", new System.Globalization.CultureInfo("he-IL")), FontSize = 16, TextColor = Theme.Text }, 0, 0);
+            dayLine.Add(new Label { Text = date.ToString("dddd, d בMMMM", new System.Globalization.CultureInfo("he-IL")), FontSize = 16, TextColor = Theme.Text }, 0, 0);
             dayLine.Add(new Label { Text = freeCount == 1 ? "שעה פנויה אחת" : $"{freeCount} שעות פנויות", FontSize = 13, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
-            TimeSlotsLayout.Children.Add(dayLine);
-            TimeSlotsLayout.Children.Add(sections);
+            target.Children.Add(dayLine);
+            target.Children.Add(sections);
         }
-        else TimeSlotsLayout.Children.Add(Theme.Banner("event_busy", "אין שעות פנויות ביום הזה.", Theme.PrimarySoft, Theme.PrimaryText));
+        else target.Children.Add(Theme.Banner("event_busy", "אין שעות פנויות ביום הזה.", Theme.PrimarySoft, Theme.PrimaryText));
 
         // מתחת לשעות: "אין שעה מתאימה?" + כניסה לרשימת ההמתנה (לא בזמן העברת שיעור)
         if (_moving == null)
@@ -572,7 +697,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 }
             };
             button.OnTap(async () => await ShowWaitlistSheet());
-            TimeSlotsLayout.Children.Add(new VerticalStackLayout
+            target.Children.Add(new VerticalStackLayout
             {
                 Spacing = 8, Margin = new Thickness(0, 18, 0, 8),
                 Children =
@@ -603,6 +728,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     private void HideSlotCta()
     {
+        if (_pickedChip != null) PaintChip(_pickedChip, false); // המשבצות נשמרות - לא משאירים אחת צבועה
         _pickedChip = null;
         _pickedValue = null;
         if (_slotCta != null) _slotCta.IsVisible = false;

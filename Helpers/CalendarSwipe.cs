@@ -52,6 +52,8 @@ public static class CalendarSwipe
         view.AbortAnimation("TranslateTo");
         view.TranslationX = dir > 0 ? -12 : 12;
         view.Opacity = 0;
+        // פריים אחד להחלפת התוכן, ורק אחריו האנימציה: אחרת שניהם נופלים על אותו פריים והמעבר נתקע בהתחלה
+        await Task.Delay(16);
 #if ANDROID
         // בזמן האנימציה התוכן הוא תמונה אחת (שכבת חומרה): בלי זה כל פריים מצייר מחדש את כל המשבצות
         var native = view.Handler?.PlatformView as Android.Views.View;
