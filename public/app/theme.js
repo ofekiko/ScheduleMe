@@ -6,7 +6,8 @@
     var KEY = "appearance";
     var mq = window.matchMedia("(prefers-color-scheme: dark)");
     var COLORS = { blue2: "#FAFAF8", blue3: "#17191D" };
-    function normalize(v) { return v === "blue2" || v === "light" || v === "blue1" ? "blue2" : v === "blue3" || v === "dark" ? "blue3" : "auto"; }
+    // test = בהיר שטוח לבדיקה: על <html> יש blue2 + test, והשינויים רק ב-html.test (סוף app.css)
+    function normalize(v) { return v === "blue2" || v === "light" || v === "blue1" ? "blue2" : v === "blue3" || v === "dark" ? "blue3" : v === "test" ? "test" : "auto"; }
     function pref() { try { return normalize(localStorage.getItem(KEY)); } catch (e) { return "auto"; } }
     /** הערכה שמוצגת בפועל: באוטומטי - לפי המכשיר, ברגע זה. */
     function effective() { var p = pref(); return p === "auto" ? (mq.matches ? "blue3" : "blue2") : p; }
@@ -16,6 +17,7 @@
         root.classList.toggle("dark", dark);
         root.classList.toggle("graphite", dark);
         root.classList.toggle("blue2", !dark);
+        root.classList.toggle("test", effective() === "test");
         root.classList.remove("blue1", "blue3");
         root.style.colorScheme = dark ? "dark" : "light";
         var meta = document.querySelector('meta[name="theme-color"]');

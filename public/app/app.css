@@ -588,7 +588,7 @@ html.dark .spinner, html.dark .spinner.small { background: conic-gradient(from 0
 /* בחירת המראה בתפריט הצד */
 .appearance { padding: 6px 18px 10px; }
 .appearance-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
 .seg button { padding: 8px 0; border-radius: 9px; font-size: 13px; color: var(--primary-dark); }
 .seg button.on { background: var(--hero); color: #fff; box-shadow: var(--btn-shadow); }
 
@@ -760,3 +760,81 @@ html.graphite .lc-btn.main { background: #22252B; }
 html.graphite .lesson-card { background: #1D2025; border-color: #2A2E35; border-inline-start-color: #9FB2E6; }
 html.graphite .lesson-card.past { border-inline-start-color: var(--faint); }
 html.graphite .seg button.on { background: #9FB2E6; color: #101114; box-shadow: none; }
+
+/* ================= test: בהיר שטוח לבדיקה. על <html> יש blue2 + test - כל מה שלא נכתב כאן נשאר כמו בבהיר =================
+   בלי צללים, בלי טשטוש זכוכית, בלי הדרגות ובלי טבעות זוהר. משטחים לבנים אטומים עם מסגרת דקה.
+   פינות בשני גדלים בלבד: 12 לכרטיסים / חלונות, 8 לכפתורים / שדות / שעות. צבע הדגשה אחד: כחול לילה #1F2D5C. */
+html.test {
+    --radius: 12px;
+    --glass: #FFFFFF; --glass-bar: #FFFFFF; --glass-strong: #FFFFFF; --glass-stroke: #E7E5E0; --soft-stroke: #E7E5E0;
+    --card-shadow: none; --hero-shadow: none; --btn-shadow: none; --pop-shadow: none;
+    --hero: #1F2D5C; --hero-card: #1F2D5C; --hero-main-bg: #F8F8F6; --hero-sec-bg: transparent; --hero-sec-border: rgba(255, 255, 255, .35);
+    --violet: #1F2D5C;
+}
+html.test body { background: var(--page); }
+html.test *, html.test *::before, html.test *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* סרגלים */
+html.test .tabs-inner { background: #fff; border-color: var(--line); box-shadow: none; border-radius: 12px; }
+html.test .topbar, html.test .top-stack { background: #FAFAF8; }
+html.test .menu-btn, html.test .topbar .back, html.test .top-avatar { background: transparent; }
+html.test .menu-btn:hover, html.test .topbar .back:hover { background: var(--tab-selected); }
+
+/* כרטיסים */
+html.test .card, html.test .lesson-card, html.test .vac-card, html.test .push-banner, html.test .detail-list,
+html.test .box.hw, html.test .box.mine, html.test .file-row, html.test .kid, html.test .slot-col { background: #fff; box-shadow: none; border-radius: 12px; }
+html.test .hero-card { border-radius: 12px; box-shadow: none; }
+html.test .hero-btn { border-radius: 8px; }
+html.test .hero-btn.main { box-shadow: none; }
+html.test .lc-btn, html.test .lc-btn.main { border-radius: 8px; box-shadow: none; }
+html.test .lc-btn.main { background: var(--tab-selected); }
+
+/* כפתורים ושדות */
+html.test .btn, html.test .btn.small, html.test .push-on { border-radius: 8px; box-shadow: none; }
+html.test .btn.primary, html.test .push-on { background: #1F2D5C; }
+html.test .btn.secondary { background: transparent; border: 1px solid #1F2D5C; }
+html.test .btn.quiet { background: transparent; border: 1px solid var(--line); }
+html.test .btn.danger { background: var(--danger); }
+html.test .field-input { background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+html.test .field-input:focus { border-color: #1F2D5C; box-shadow: none; }
+html.test .choice, html.test .chip, html.test .slot, html.test .slot-wrap .slot { border-radius: 8px; background: #fff; }
+html.test .booking-form .choice.on, html.test .slot.here, html.test .slot-col .slot.here { background: #1F2D5C; box-shadow: none; }
+html.test .slot-wrap .slot.sel { box-shadow: none; }
+html.test .slot-cta { background: #1F2D5C; border-radius: 8px; box-shadow: none; }
+html.test .seg button.on { background: #1F2D5C; box-shadow: none; }
+
+/* יומן: ימים בלי מסגרות וצללים, חלקי היום בלי מסגרת משלהם (רק כותרת), אייקונים בצבע אחד */
+html.test .day { border: 0; box-shadow: none; border-radius: 8px; }
+html.test .day.sel, html.test .day.sel.past, html.test .mp-day.sel { background: #1F2D5C; box-shadow: none; }
+html.test .slot-frame { background: transparent; border: 0; box-shadow: none; padding: 0; }
+html.test .slot-secs > .slot-frame .icon, html.test .slot-col .slot-col-title > :first-child { color: var(--muted) !important; }
+
+/* חלונות, גיליונות, תפריט צד */
+html.test .overlay, html.test .busy, html.test .drawer-shade.open { background: rgba(28, 37, 65, .4); }
+html.test .dialog, html.test .busy-card { background: #fff; border: 0; border-radius: 12px; box-shadow: none; }
+html.test .sheet { background: #fff; border: 0; border-radius: 12px 12px 0 0; box-shadow: none; }
+html.test .handle { background: var(--line); }
+html.test .sheet-row .sheet-btn { background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
+html.test .sheet-row.danger .sheet-btn { background: #fff; border-color: #FECACA; }
+html.test .sheet-row .sheet-icon:not(:empty), html.test .sheet-row.danger .sheet-icon:not(:empty) { background: transparent; }
+html.test .sheet-cancel { border-radius: 8px; }
+html.test .toast { background: #1C2541; border-radius: 8px; box-shadow: none; }
+html.test .drawer { background: #fff; box-shadow: none; border-inline-end: 1px solid var(--line); }
+html.test .drawer-head { background: transparent; color: var(--text); box-shadow: none; border-radius: 0; margin: env(safe-area-inset-top) 0 0; padding: 24px 18px 12px; }
+html.test .drawer-avatar { background: var(--tab-selected); color: #1F2D5C; border: 0; }
+html.test .drawer-name { color: var(--text); }
+html.test .drawer-mail { color: var(--muted); }
+html.test .drawer-line, html.test .divider { background: var(--line); }
+html.test .menu-item { border-radius: 8px; }
+html.test .menu-item .icon, html.test .menu-item.danger .icon { background: transparent; color: var(--muted); }
+html.test .menu-item.danger .icon { color: var(--danger); }
+html.test .menu-item:hover { background: var(--tab-selected); }
+
+/* הודעות, באנרים, סמלים */
+html.test .msg.teacher { background: var(--primary-soft); border-color: var(--line); }
+html.test .banner, html.test .box { border-radius: 8px; }
+html.test .push-icon { background: var(--tab-selected); color: #1F2D5C; }
+html.test .vac-emoji .icon, html.test .empty .icon { color: var(--faint); }
+html.test .logo { background: #1F2D5C; box-shadow: none; border-radius: 12px; }
+html.test .avatar { background: var(--tab-selected); color: #1F2D5C; box-shadow: none; }
+html.test .spinner, html.test .spinner.small { background: none; -webkit-mask: none; mask: none; border: 3px solid var(--line); border-top-color: #1F2D5C; }
