@@ -105,6 +105,14 @@ export const deleteMessage = m => m.FromTeacher
 export const markMessagesSeen =() => set(ref(db, `Students/${auth.currentUser.uid}/MessagesSeenAt`), Date.now());
 export const saveLastBooking = b => set(ref(db, `Students/${auth.currentUser.uid}/LastBooking`), b);
 
+/** ספריית דפי העבודה: { title, items } (כל משתמש מחובר יכול לקרוא; רק המורה מוסיף, מהאפליקציה). */
+export async function loadWorksheets() {
+    const snap = await get(ref(db, "Worksheets"));
+    const v = snap.exists() ? snap.val() : {};
+    const items = Object.entries(v.Items || {}).map(([id, w]) => ({ ...w, Id: id }));
+    return { title: v.Title || null, items };
+}
+
 /** טוקן התראות של דפדפן (push.js). */
 export const savePushToken = (uid, id, data) => set(ref(db, `Students/${uid}/WebPush/${id}`), data);
 export const removePushToken = (uid, id) => remove(ref(db, `Students/${uid}/WebPush/${id}`));

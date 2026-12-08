@@ -726,18 +726,18 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         studentRows.Add(InfoRow("functions", "יחידות", Or(lesson.Units)));
         details.Children.Add(InfoCard("התלמיד", studentRows));
 
-        const string waze = "🧭 Waze";
-        const string call = "📞 התקשר";
-        const string whatsapp = "💬 WhatsApp";
+        const string waze = "Waze";
+        const string call = "התקשר";
+        const string whatsapp = "WhatsApp";
 
         var buttons = new List<PopupAction>();
-        const string openLink = "💻 קישור";
-        if (lesson.IsOnline && !string.IsNullOrWhiteSpace(lesson.OnlineLink)) buttons.Add(new PopupAction(openLink, Theme.Primary, Tile: true));
-        else if (!string.IsNullOrWhiteSpace(lesson.StudentAddress)) buttons.Add(new PopupAction(waze, Color.FromArgb("#0284C7"), Tile: true));
+        const string openLink = "קישור";
+        if (lesson.IsOnline && !string.IsNullOrWhiteSpace(lesson.OnlineLink)) buttons.Add(new PopupAction(openLink, Theme.Primary, Icon: "videocam", Tile: true));
+        else if (!string.IsNullOrWhiteSpace(lesson.StudentAddress)) buttons.Add(new PopupAction(waze, Color.FromArgb("#0284C7"), Icon: "navigation", Tile: true));
         if (!string.IsNullOrWhiteSpace(lesson.StudentPhone))
         {
-            buttons.Add(new PopupAction(call, Theme.Primary, Tile: true));
-            buttons.Add(new PopupAction(whatsapp, Color.FromArgb("#15803D"), Tile: true));
+            buttons.Add(new PopupAction(call, Theme.Primary, Icon: "call", Tile: true));
+            buttons.Add(new PopupAction(whatsapp, Color.FromArgb("#15803D"), Icon: "chat", Tile: true));
         }
 
         string? choice = await Popups.ShowDetailsSheet("", details, "סגירה", buttons.ToArray());

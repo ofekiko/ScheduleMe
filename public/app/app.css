@@ -914,3 +914,27 @@ html.flat.graphite .handle { background: #4A4E57; }
 html.flat.graphite { --sd-cta: #9FB2E6; --sd-glow: 0 6px 16px rgba(159, 178, 230, .22); }
 html.flat.graphite :is(.btn.primary, .push-on, .booking-form .choice.on, .slot-wrap .slot.sel, .slot-cta, .seg button.on, .day.sel, .mp-day.sel, .logo),
 html.flat.graphite :is(.btn.primary, .push-on, .booking-form .choice.on, .slot-wrap .slot.sel, .slot-cta, .seg button.on, .day.sel, .mp-day.sel, .logo) * { color: #101114; }
+
+/* worksheets: grades row, subject folders, sheet rows */
+.ws-grades { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.ws-grades::-webkit-scrollbar { display: none; }
+.ws-grades .chip { white-space: nowrap; flex: none; }
+.ws-grades .chip.on { background: var(--sd-cta, var(--primary)); color: #fff; border-color: transparent; }
+html.graphite .ws-grades .chip.on { color: #101114; }
+.ws-folders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ws-folder { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; text-align: start; margin: 0; }
+.ws-folder .icon { font-size: 26px; color: var(--primary-text, var(--primary)); }
+html.graphite .ws-folder .icon { color: #9FB2E6; }
+.ws-name { font-size: 15px; }
+.ws-count { font-size: 12px; color: var(--muted); }
+.ws-crumb { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--primary); padding: 4px 0 2px; }
+html.graphite .ws-crumb { color: #9FB2E6; }
+.ws-crumb .here { color: var(--text); }
+.ws-crumb .icon { font-size: 18px; }
+.ws-sheet .ws-ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-soft); flex: none; }
+.ws-sheet .ws-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ws-sheet .ws-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-level { font-size: 11px; border-radius: 6px; padding: 1px 6px; background: var(--line); color: var(--muted); margin-inline-start: 6px; vertical-align: 2px; }
+.ws-empty { text-align: center; margin-top: 60px; }
+.tab { min-width: 0; }
+.tab span:last-child, .tab { overflow-wrap: anywhere; }

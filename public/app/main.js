@@ -10,6 +10,7 @@ import { renderCalendar } from "./calendar.js";
 import { renderLessons, renderNotes } from "./lessons.js";
 import { renderDetails, kidsEditor } from "./profile.js";
 import { renderHome } from "./home.js";
+import { renderWorksheets, worksheetsTitle } from "./worksheets.js";
 import { renderMessages, menuButton } from "./menu.js";
 import { refreshPush } from "./push.js";
 
@@ -18,8 +19,9 @@ const root = document.getElementById("app");
 const TABS = [
     { route: "home", title: "בית", icon: "home" },
     { route: "calendar", title: "קביעת שיעור", icon: "calendar_month" },
-    { route: "lessons", title: "השיעורים שלי", icon: "list_alt" },
-    { route: "notes", title: "סיכומים", icon: "menu_book" }
+    { route: "lessons", title: "לוח שיעורים", icon: "list_alt" },
+    { route: "notes", title: "סיכומים", icon: "menu_book" },
+    { route: "worksheets", get title() { return worksheetsTitle(); }, icon: "folder_open" }
 ];
 
 export const go = route => { location.hash = `#/${route}`; };
@@ -60,6 +62,7 @@ async function route() {
     switch (r) {
         case "lessons": return renderLessons();
         case "notes": return renderNotes();
+        case "worksheets": return renderWorksheets();
         case "calendar": return renderCalendar();
         case "messages": return renderMessages();
         case "profile":

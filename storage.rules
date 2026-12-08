@@ -19,6 +19,13 @@ service firebase.storage {
                     && request.resource.size < 15 * 1024 * 1024
                     && !request.resource.contentType.matches('(?i)(text/html|application/xhtml|text/xml|application/xml|image/svg|text/javascript|application/javascript|application/x-javascript|application/ecmascript|application/x-msdownload|application/x-msdos-program|application/x-sh|application/x-bat|application/x-msi|application/vnd.microsoft.portable-executable|application/vnd.android.package-archive|application/java-archive).*');
     }
+    // דפי עבודה: רק המורה מעלה ומוחק. תלמידים פותחים דרך הקישור (עם טוקן) שנשמר ב-/Worksheets
+    match /Worksheets/{fileName} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.token.email == 'ofekiko89@gmail.com';
+      allow create, update: if request.auth != null && request.auth.token.email == 'ofekiko89@gmail.com'
+                            && request.resource.size < 15 * 1024 * 1024;
+    }
     // Backups/ (גיבוי יומי של המסד) - רק השרת, ולכן לא מופיע כאן: נחסם ע"י הכלל הבא
     match /{allPaths=**} {
       allow read, write: if false;

@@ -172,7 +172,24 @@ public static class CloudFunctions
         return result.Files;
     }
 
-    private static async Task<LessonFile> UploadFile(string folder, string fileName, Stream content, string? contentType)
+    /// <summary>המורה: מעלה דף עבודה לספרייה (Worksheets/). מחזיר גם קישור הורדה שתלמידים מחוברים יכולים לפתוח.</summary>
+    public static Task<LessonFile> UploadWorksheet(string fileName, Stream content, string? contentType) =>
+        UploadFile("Worksheets", fileName, content, contentType, withUrl: true);
+
+    /// <summary>המורה: מוחק קובץ מ-Storage (למשל דף עבודה שנמחק מהספרייה). קובץ שכבר לא קיים - לא שגיאה.</summary>
+    public static async Task DeleteStorageFile(string path)
+    {
+        var user = FirebaseService.Auth.User ?? throw new CloudFunctionException("unauthenticated", "צריך להתחבר מחדש.");
+        string token = await user.GetIdTokenAsync();
+        using var request = new HttpRequestMessage(HttpMethod.Delete,
+            $"https://firebasestorage.googleapis.com/v0/b/{StorageBucket}/o/{Uri.EscapeDataString(path)}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Firebase", token);
+        var response = await Http.SendAsync(request);
+        if (!response.IsSuccessStatusCode && response.StatusCode != System.Net.HttpStatusCode.NotFound)
+            AppLog.Info($"DeleteStorageFile failed: {(int)response.StatusCode}");
+    }
+
+    private static async Task<LessonFile> UploadFile(string folder, string fileName, Stream content, string? contentType, bool withUrl = false)
     {
         var user = FirebaseService.Auth.User ?? throw new CloudFunctionException("unauthenticated", "צריך להתחבר מחדש.");
         string token = await user.GetIdTokenAsync();
@@ -207,7 +224,11 @@ public static class CloudFunctions
 
         var json = JsonNode.Parse(await response.Content.ReadAsStringAsync());
         long.TryParse(json?["size"]?.GetValue<string>(), out long size);
-        return new LessonFile { Name = fileName, Path = path, Size = size, ContentType = type };
+        string? url = null;
+        string? downloadToken = json?["downloadTokens"]?.GetValue<string>()?.Split(',')[0];
+        if (withUrl && !string.IsNullOrEmpty(downloadToken))
+            url = $"https://firebasestorage.googleapis.com/v0/b/{StorageBucket}/o/{Uri.EscapeDataString(path)}?alt=media&token={downloadToken}";
+        return new LessonFile { Name = fileName, Path = path, Size = size, ContentType = type, Url = url };
     }
 
     /// <summary>התלמיד/ההורה: הסיכומים ושיעורי הבית שלו, מהחדש לישן.</summary>

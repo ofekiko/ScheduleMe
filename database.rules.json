@@ -5,6 +5,30 @@
     // תלמידים קוראים את היומן, מזמינים ומבטלים שיעורים רק דרך פונקציות הענן getSchedule, bookLesson ו-cancelLesson
     // (שעוקפות את החוקים האלה ואוכפות את חוקי ההזמנה בעצמן).
 
+    "Worksheets": {
+      // ספריית דפי העבודה: כל משתמש מחובר קורא, רק המורה מוסיף / משנה / מוחק. Title = השם של הטאב.
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      "Title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30" },
+      "Items": {
+        "$id": {
+          ".validate": "newData.hasChildren(['Title', 'Grade', 'Subject', 'Name', 'Path', 'Url', 'At'])",
+          "Title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+          "Grade": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
+          "Subject": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+          "Level": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "Name": { ".validate": "newData.isString() && newData.val().length <= 200" },
+          "Path": { ".validate": "newData.isString() && newData.val().beginsWith('Worksheets/') && newData.val().length <= 200" },
+          "Url": { ".validate": "newData.isString() && newData.val().beginsWith('https://firebasestorage.googleapis.com/') && newData.val().length <= 600" },
+          "Size": { ".validate": "newData.isNumber()" },
+          "ContentType": { ".validate": "newData.isString() && newData.val().length <= 120" },
+          "At": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      },
+      "$other": { ".validate": false }
+    },
+
     "Students": {
       // רק המורה רואה את רשימת כל התלמידים
       ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",

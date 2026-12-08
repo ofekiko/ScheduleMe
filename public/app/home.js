@@ -93,7 +93,7 @@ function paintHome(cards, sched, notes) {
         const countCard = h("button", { class: "card mini-card", onclick: () => go("lessons") },
             h("div", { class: "meta" }, icon("calendar_month"), "בשבועיים הקרובים"),
             h("div", { class: "mini-big" }, count === 1 ? "שיעור אחד" : `${count} שיעורים`),
-            h("div", { class: "more" }, "לשיעורים שלי"));
+            h("div", { class: "more" }, "ללוח השיעורים"));
         parts.push(h("div", { class: `mini-grid${hwCard ? "" : " single"}` }, hwCard, countCard));
     } else {
         parts.push(h("div", { class: "card" }, h("p", { class: "muted" }, "לא הצלחנו לטעון את השיעורים. בדקו את החיבור."),

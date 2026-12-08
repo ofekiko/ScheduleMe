@@ -281,7 +281,7 @@ public class StudentHomePage : ContentPage
             {
                 Theme.Meta("calendar_month", "בשבועיים הקרובים", Theme.Slate),
                 new Label { Text = count == 1 ? "שיעור אחד" : $"{count} שיעורים", FontSize = 20, TextColor = Theme.Text },
-                new Label { Text = "לשיעורים שלי", FontSize = Theme.FontSmall, TextColor = Theme.ButtonText }
+                new Label { Text = "ללוח השיעורים", FontSize = Theme.FontSmall, TextColor = Theme.ButtonText }
             }
         }, new Thickness(14, 12));
         card.OnTap(() => Tabs?.ShowMyLessons());

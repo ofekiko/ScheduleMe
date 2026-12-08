@@ -3,7 +3,7 @@ using OfekTutor.Controls;
 namespace OfekTutor;
 
 /// <summary>
-/// טאב "השיעורים שלי": השיעורים הקרובים, ומתחתם השיעורים שהתקיימו ב-3 החודשים האחרונים.
+/// טאב "לוח שיעורים": השיעורים הקרובים, ומתחתם השיעורים שהתקיימו ב-3 החודשים האחרונים.
 /// לכל שיעור קרוב שני כפתורים: "פרטי שיעור" (כמו במסך הבית - ביטול/העברה, הוספה ליומן, הצטרפות) ו"הערות וקבצים".
 /// לחיצה על שיעור שהיה - הפרטים, הסיכום והקבצים.
 /// </summary>
@@ -15,14 +15,14 @@ public class MyLessonsPage : ContentPage
 
     public MyLessonsPage()
     {
-        Title = "השיעורים שלי";
+        Title = "לוח שיעורים";
         FlowDirection = FlowDirection.RightToLeft;
         BackgroundColor = Theme.Page;
         _refresh = new RefreshView { Content = new ScrollView { Content = _list }, RefreshColor = Theme.Primary };
         _refresh.Refreshing += async (s, e) => { await Load(); _refresh.IsRefreshing = false; };
         NavigationPage.SetHasNavigationBar(this, false);
         var layout = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) } };
-        layout.Add(StudentMenu.TopBar(this, "השיעורים שלי", _popups), 0, 0);
+        layout.Add(StudentMenu.TopBar(this, "לוח שיעורים", _popups), 0, 0);
         layout.Add(_refresh, 0, 1);
         Content = new Grid { Children = { layout, _popups } };
     }

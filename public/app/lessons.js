@@ -13,7 +13,7 @@ import { detailRows, detailTitle } from "./details.js";
 
 export async function renderLessons() {
     const list = h("div", {}, spinner());
-    screen("השיעורים שלי", list, { tab: "lessons" });
+    screen("לוח שיעורים", list, { tab: "lessons" });
 
     const now = israelNow();
     let upcoming, history;

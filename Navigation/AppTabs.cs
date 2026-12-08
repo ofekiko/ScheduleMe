@@ -210,7 +210,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 }
 
 /// <summary>
-/// הטאבים של התלמיד/ההורה: בית · יומן · השיעורים שלי · סיכומים.
+/// הטאבים של התלמיד/ההורה: בית · יומן · לוח שיעורים · סיכומים · דפי עבודה.
 /// הפרופיל, ההודעות, צור קשר וההתנתקות - בתפריט הצד (☰ בראש כל מסך, Controls/StudentMenu).
 /// </summary>
 public class StudentTabs : AppTabs
@@ -241,13 +241,14 @@ public class StudentTabs : AppTabs
         Calendar = new StudentCalendarPage(studentName, studentEmail);
         AddTab(new StudentHomePage(studentName), "בית", "home");
         AddTab(Calendar, "קביעת שיעור", "calendar_month");
-        AddTab(new MyLessonsPage(), "השיעורים שלי", "list_alt");
+        AddTab(new MyLessonsPage(), "לוח שיעורים", "list_alt");
         AddTab(new LessonNotesPage(), "סיכומים", "menu_book");
+        AddTab(new WorksheetsPage(teacher: false), WorksheetsPage.CachedTitle, "folder_open");
         CurrentPage = Children[0]; // האפליקציה נפתחת תמיד על "בית"
     }
 }
 
-/// <summary>הטאבים של המורה: בית · יומן · תשלומים. תלמידים, הודעות והגדרות - בתפריט הצד (☰, Controls/TeacherMenu).</summary>
+/// <summary>הטאבים של המורה: בית · יומן · תשלומים · דפי עבודה. תלמידים, הודעות והגדרות - בתפריט הצד (☰, Controls/TeacherMenu).</summary>
 public class TeacherTabs : AppTabs
 {
     private const int CalendarTab = 1, PaymentsTab = 2;
@@ -269,6 +270,7 @@ public class TeacherTabs : AppTabs
         AddTab(new TeacherHomePage(), "בית", "home");
         AddTab(_calendar, "יומן", "calendar_month");
         AddTab(new PaymentsPage(), "תשלומים", "payments");
+        AddTab(new WorksheetsPage(teacher: true), WorksheetsPage.CachedTitle, "folder_open");
     }
 }
 
