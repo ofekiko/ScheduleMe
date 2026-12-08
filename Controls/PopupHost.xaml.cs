@@ -67,10 +67,16 @@ public partial class PopupHost : ContentView
         ActionSheetScroll.SafeAreaEdges = SafeAreaEdges.None;
         ActionSheetButtonsContainer.SafeAreaEdges = SafeAreaEdges.None;
 
-        // גרירה של החלק העליון של הגיליון למטה - סוגרת אותו
+        // גרירה של הגיליון למטה סוגרת אותו. באנדרואיד - מכל מקום על הגיליון (SheetBorder),
+        // בשאר הפלטפורמות - מהחלק העליון בלבד
+#if ANDROID
+        ActionSheetPopup.Dragging += dy => ActionSheetPopup.TranslationY = dy;
+        ActionSheetPopup.Released += dy => _ = ReleaseSheet(dy);
+#else
         var pan = new PanGestureRecognizer();
         pan.PanUpdated += OnSheetPanned;
         ActionSheetGrab.GestureRecognizers.Add(pan);
+#endif
         lock (AllHosts) AllHosts.Add(new WeakReference<PopupHost>(this));
     }
 
@@ -507,18 +513,24 @@ public partial class PopupHost : ContentView
                 break;
             case GestureStatus.Completed:
             case GestureStatus.Canceled:
-                if (_dragY > Math.Max(90, ActionSheetPopup.Height * 0.25))
-                {
-                    await ActionSheetPopup.TranslateTo(0, ActionSheetPopup.Height + 40, 150, Easing.CubicIn);
-                    Close(null);
-                    ActionSheetPopup.TranslationY = 0;
-                }
-                else
-                {
-                    await ActionSheetPopup.TranslateTo(0, 0, 150, Easing.CubicOut);
-                }
+                await ReleaseSheet(_dragY);
                 _dragY = 0;
                 break;
+        }
+    }
+
+    /// <summary>סוף גרירה: מספיק רחוק - הגיליון נסגר, אחרת חוזר למקום.</summary>
+    private async Task ReleaseSheet(double dy)
+    {
+        if (dy > Math.Max(90, ActionSheetPopup.Height * 0.25))
+        {
+            await ActionSheetPopup.TranslateTo(0, ActionSheetPopup.Height + 40, 150, Easing.CubicIn);
+            Close(null);
+            ActionSheetPopup.TranslationY = 0;
+        }
+        else
+        {
+            await ActionSheetPopup.TranslateTo(0, 0, 150, Easing.CubicOut);
         }
     }
 

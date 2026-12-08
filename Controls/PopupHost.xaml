@@ -114,7 +114,7 @@
         </Border>
 
         <!-- Action Sheet: גיליון אפשרויות שעולה מלמטה -->
-        <Border x:Name="ActionSheetPopup" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1D2025}" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
+        <controls:SheetBorder x:Name="ActionSheetPopup" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1D2025}" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
                 Padding="16,8,16,16" VerticalOptions="End" HorizontalOptions="Fill" MaximumWidthRequest="600" IsVisible="False">
             <VerticalStackLayout x:Name="ActionSheetStack" Spacing="4">
                 <!-- אזור הגרירה: גרירה למטה סוגרת את הגיליון -->
@@ -128,7 +128,7 @@
                 </ScrollView>
                 <Button x:Name="ActionSheetCancelButton" Style="{StaticResource QuietButton}" Margin="40,12,40,0" Clicked="ActionSheetCancel_Clicked" />
             </VerticalStackLayout>
-        </Border>
+        </controls:SheetBorder>
 
         <!-- מסך טעינה: חוסם את המסך בזמן שפעולה מתבצעת בשרת (קביעה, ביטול, העברה...) -->
         <Grid x:Name="BusyLayer" IsVisible="False">

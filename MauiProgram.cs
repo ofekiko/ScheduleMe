@@ -34,6 +34,13 @@ public static class MauiProgram
                 fonts.AddFont("Rubik-Medium.ttf", "RubikMedium");
                 // אייקונים (Google Material Icons, Apache 2.0) - משתמשים בשם האייקון כטקסט, למשל "calendar_today"
                 fonts.AddFont("MaterialIconsOutlined-Regular.otf", "MaterialIcons");
+            })
+            .ConfigureMauiHandlers(handlers =>
+            {
+#if ANDROID
+                // הגיליון שעולה מלמטה: גרירה למטה מכל מקום עליו
+                handlers.AddHandler<OfekTutor.Controls.SheetBorder, OfekTutor.Controls.SheetBorderHandler>();
+#endif
             });
 
 #if DEBUG
