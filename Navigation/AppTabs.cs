@@ -142,9 +142,8 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         bg.SetColor(Android.Graphics.Color.ParseColor(dark ? "#1D2025" : "#FFFFFF"));
         bg.SetCornerRadius(Px(16));
         // בבהיר: בלי מסגרת, צל רך כחלחל מרים את הסרגל. בכהה: מסגרת דקה וצל שחור.
-        if (dark) bg.SetStroke(Px(1), Android.Graphics.Color.ParseColor("#2A2E35"));
         bar.Background = bg;
-        bar.Elevation = Px(8);
+        bar.Elevation = 0; // בלי צל ומסגרת: בכהה הם נראו כמו ריבוע שחור סביב הסרגל
         if (OperatingSystem.IsAndroidVersionAtLeast(28))
         {
             var shadow = Android.Graphics.Color.ParseColor(dark ? "#000000" : "#1F2D5C");
@@ -166,7 +165,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         // הסימון גבוה מהאייקון (32 מול 24), ובסרגל של 56 הוא נכנס לתוך הטקסט שמתחתיו:
         // סרגל קצת יותר גבוה ומרווח קבוע בין הסימון לטקסט
         // כמו באתר: מרווח שווה מעל הסימון ומתחת לטקסט, והטקסט צמוד לסימון
-        bar.SetMinimumHeight(Px(74));
+        bar.SetMinimumHeight(Px(68)); // גובה מעבר לתוכן נכנס בין האייקון לטקסט ומוריד את הטקסט
         bar.ItemPaddingTop = Px(11);
         bar.ItemPaddingBottom = Px(12);
         bar.ActiveIndicatorLabelPadding = Px(2);
