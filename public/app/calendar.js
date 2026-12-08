@@ -313,11 +313,12 @@ function draw() {
     let picked = null;
     const pick = (btn, time, shown) => {
         // לחיצה נוספת על אותה שעה מבטלת את הבחירה
-        if (picked === time) { btn.classList.remove("sel"); picked = null; cta.hidden = true; return; }
+        if (picked === time) { btn.classList.remove("sel"); picked = null; cta.hidden = true; cta.parentElement?.classList.remove("has-cta"); return; }
         secs.querySelectorAll(".slot.sel").forEach(b => b.classList.remove("sel"));
         btn.classList.add("sel");
         picked = time;
         cta.hidden = false;
+        cta.parentElement?.classList.add("has-cta"); // מקום מתחת לשעות, שהכפתור הצף לא יסתיר אותן
         cta.replaceChildren(icon(cal.moving ? "swap_horiz" : "event_available"), cal.moving ? `העברה ל-${shown}` : `קביעת שיעור ב-${shown}`);
     };
     cta.onclick = () => { if (picked) cal.moving ? onMoveTarget(picked) : onFreeSlot(picked); };
@@ -562,7 +563,7 @@ async function openWaitlist() {
     const content = h("div", { class: "wait-form" },
         h("div", { class: "wait-label" }, "מאיזו שעה?"), timesEl,
         h("div", { class: "wait-label" }, "לכמה זמן?"), lenEl,
-        h("p", { class: "wait-note" }, "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבלו מייל (והתראה, אם יש לך את האפליקציה)."));
+        h("p", { class: "wait-note" }, "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבלו מייל (והתראה, אם יש לכם את האפליקציה)."));
 
     const title = `רשימת המתנה · יום ${HEB_DAY_LETTERS[dayOfWeek(d)]} ${Number(d.slice(8))}.${Number(d.slice(5, 7))}`;
     while (true) {

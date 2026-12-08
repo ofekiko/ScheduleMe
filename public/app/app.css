@@ -677,10 +677,11 @@ html.dark .slot-wrap .slot { background: rgba(255, 255, 255, .07); border-color:
 .slot-wrap .slot.sel, html.dark .slot-wrap .slot.sel { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px var(--tab-selected); }
 html.blue2 .slot-wrap .slot.sel { background: #1F2D5C; border-color: #1F2D5C; box-shadow: 0 0 0 3px rgba(31, 45, 92, .15); }
 .slot-wrap .slot.here { opacity: .5; background: var(--primary); color: #fff; }
-.slot-cta { position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); width: 100%; margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 6px;
+.slot-cta { position: fixed; bottom: calc(96px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(528px, calc(100% - 32px)); display: flex; align-items: center; justify-content: center; gap: 6px;
     padding: 14px; border-radius: 14px; font-size: 16px; color: #fff; background: var(--hero); box-shadow: 0 8px 20px rgba(31, 45, 92, .3); z-index: 3; }
 html.blue2 .slot-cta { background: #1F2D5C; }
 .slot-cta[hidden] { display: none; }
+.has-cta { padding-bottom: 84px; }
 /* כפתורי בחירה עם אייקון (מקצוע, פרונטלי/אונליין) */
 .choice:has(.icon) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .choice .icon { font-size: 18px; color: var(--muted); }

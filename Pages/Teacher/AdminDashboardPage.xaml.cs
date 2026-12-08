@@ -636,7 +636,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         }
         else if (action == stop)
         {
-            if (await Popups.ShowConfirm("הפסקת שיעור קבוע", "השיעור יבוטל מהשבוע הזה והלאה. שיעורים שכבר היו נשמרים.\nהתלמיד יקבל התראה ומייל.", "כן, הפסק", "חזור"))
+            if (await Popups.ShowConfirm("הפסקת שיעור קבוע", "השיעור יבוטל מהשבוע הזה והלאה. שיעורים שכבר התקיימו נשמרים.\nהתלמיד יקבל התראה ומייל.", "כן, הפסק", "חזור"))
             {
                 using (Popups.Busy("מפסיק את השיעור הקבוע..."))
                 {

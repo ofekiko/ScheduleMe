@@ -129,7 +129,7 @@ public partial class LoginPage : ContentPage
             AppLog.Error("ContinueAfterLogin", ex);
             LoginFormLayout.IsVisible = true;
             LoadingLayout.IsVisible = false;
-            await Popups.ShowAlert("הנתונים לא נטענו", "נכנסת לחשבון, אבל הנתונים לא נטענו. נסו שוב.", "סגירה");
+            await Popups.ShowAlert("הכניסה לא הושלמה", "האימייל והסיסמה נכונים, אבל הפרטים שלך לא נטענו. נסו שוב.", "סגירה");
         }
         finally
         {

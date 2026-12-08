@@ -600,7 +600,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         _pickedChip = chip;
         _pickedValue = value;
 
-        if (_slotCta == null && SlotsScroll.Parent is Grid grid)
+        // הכפתור יושב בשכבה החיצונית של המסך (שתמיד ממלאת אותו), צמוד למטה מעל סרגל הטאבים,
+        // ולא בשורה של רשימת השעות: שם הוא עלה למעלה כשהיו מעט שעות.
+        if (_slotCta == null && Content is Grid root)
         {
             _slotCtaIcon = Theme.Icon("event_available", Colors.White, 20);
             _slotCtaText = new Label { FontSize = 16, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
@@ -618,7 +620,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 if (_pickedValue is not { } v) return;
                 if (_moving != null) OnMoveTargetTapped(v); else OnFreeSlotTapped(v);
             });
-            grid.Add(_slotCta, 0, Grid.GetRow(SlotsScroll));
+            // לפני החלונות הקופצים, כדי שהם ימשיכו להופיע מעליו
+            root.Children.Insert(Math.Max(0, root.Children.IndexOf(Popups)), _slotCta);
         }
         if (_slotCta == null) return;
         _slotCtaIcon!.Text = _moving != null ? "swap_horiz" : "event_available";
