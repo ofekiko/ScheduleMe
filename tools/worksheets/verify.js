@@ -247,7 +247,10 @@ function check(s, q) {
   if (has(qt, 'אחרי הנחה של')) return eqA(N[1] / (1 - N[0] / 100));
   if (has(qt, 'ואחר כך הוזל')) { const net = (1 + N[0] / 100) * (1 - N[1] / 100) - 1; const exp = Math.round(net * 10000) / 100; if (exp === 0) return has(at, 'אין שינוי') || 'net'; return (close(A[0], Math.abs(exp)) && has(at, exp > 0 ? 'עלייה' : 'ירידה')) || `net ${exp} vs ${at}`; }
   if (has(qt, 'מצאו את x:')) { const [a, b, c] = nums(qm[1].replace(/[()\/]/g, ' ')); return eqA(a * c / b); }
-  if (has(qt, 'סוכריות')) { const [tot, a, b] = N; return eqA(tot * a / (a + b), tot * b / (a + b)); }
+  if (has(qt, 'כמה לא')) return eqA(N[0] * (1 - N[1] / 100));
+  if (has(qt, 'בכמה אחוזים')) return eqA(100 * (N[1] - N[0]) / N[0]);
+  if (has(qt, 'באותו קצב')) return eqA(N[0] * N[1] / N[2]);
+  if (has(qt, 'מחלקים') && has(qt, 'ביחס')) { const [tot, a, b] = N; return eqA(tot * a / (a + b), tot * b / (a + b)); }
   if (has(qt, 'קנה מידה')) return eqA(N[N.length - 1]);
   if (has(qt, 'מתכון')) return eqA(N[1] / N[0] * N[2]);
   if (has(qt, 'זוויות צמודות')) return eqA(180 - N[0]);
@@ -262,8 +265,10 @@ function check(s, q) {
   if (has(qt, 'מעגל שרדיוסו')) { const r = N[0]; return (close(A[0], r * r) && close(A[1], Math.PI * r * r, 1e-3) && close(A[2], 2 * r) && close(A[3], 2 * Math.PI * r, 1e-3)) || 'circle'; }
   if (has(qt, 'וההפרש ביניהם')) return eqA((N[0] + N[1]) / 2, (N[0] - N[1]) / 2);
   if (has(qt, 'גדול פי') && has(qt, 'וסכומם')) { const [k, S] = N; return eqA(S * k / (k + 1), S / (k + 1)); }
-  if (has(qt, 'אבא מבוגר פי')) { const [k, n, j] = N; const s0 = n * (j - 1) / (k - j); return eqA(s0, k * s0); }
-  if (has(qt, 'מחברת עולה')) { const [d, , , A0] = N; const pen = (A0 - 3 * d) / 5; return eqA(pen + d, pen); }
+  if (has(qt, 'בני כמה הם היום')) { const [k, n, j] = N; const s0 = n * (j - 1) / (k - j); return eqA(s0, k * s0); }
+  if (has(qt, 'גלגלים')) { const [n, W] = N; const c = (W - 2 * n) / 2; return eqA(c, n - c); }
+  if (has(qt, 'כרטיס לילד')) { const [n, pa, pb, I] = N; const a = (pb * n - I) / (pb - pa); return eqA(a, n - a); }
+  if (has(qt, 'עולים יחד')) { const [d, , , A0] = N; const pen = (A0 - 3 * d) / 5; return eqA(pen + d, pen); }
   if (has(qt, 'אורך מלבן גדול')) { const [d, P] = N; const w = (P / 2 - d) / 2; return eqA(w, w + d); }
   if (has(qt, 'עוקבים')) { const S = N[0]; return eqA(S / 3 - 1, S / 3, S / 3 + 1); }
   if (has(qt, 'מצאו את השיפוע')) { const [x1, y1, x2, y2] = N; return eqA((y2 - y1) / (x2 - x1)); }
@@ -376,16 +381,17 @@ function check(s, q) {
     const f = rhs(qm[0]); const fx = x => evr(f, { x }); const mn = nums(am[3]), mx = nums(am[4]);
     return (close(deriv(fx, mn[0]), 0, 1e-4) && close(fx(mn[0]), mn[1]) && close(fx(mx[0]), mx[1]) && fx(mn[0] + 0.1) > fx(mn[0]) && fx(mx[0] + 0.1) < fx(mx[0])) || 'x+k/x';
   }
-  if (has(qt, 'היקף מלבן הוא')) { const P = N[0]; return eqA(P / 4, P * P / 16); }
+  if (has(qt, 'חותכים ריבוע')) { const k = N[0] / 6; return eqA(k, 16 * k ** 3); }
+  if (has(qt, 'ששטחו מקסימלי')) { const P = N[0]; return eqA(P / 4, P * P / 16); }
   if (has(qt, 'שמכפלתם מקסימלית')) { const S = N[0]; return eqA(S / 2, S / 2, S * S / 4); }
-  if (has(qt, 'לאורך נהר')) { const L = N[0]; return eqA(L / 4, L / 2, L * L / 8); }
+  if (has(qt, 'לא מגודר')) { const L = N[0]; return eqA(L / 4, L / 2, L * L / 8); }
   if (has(qt, 'סכום ריבועיהם')) { const S = N[0]; return eqA(S / 2, S / 2); }
   if (has(qt, 'שסכומם מינימלי')) { const P = N[0]; return eqA(Math.sqrt(P), Math.sqrt(P), 2 * Math.sqrt(P)); }
   // גדילה ודעיכה
-  if (has(qt, 'בחשבון חיסכון')) { const [M0, p, n] = N; return approxA(M0 * (1 + p / 100) ** n, 0, 1e-6); }
-  if (has(qt, 'ערך מכונית')) { const [M0, p, n] = N; return approxA(M0 * (1 - p / 100) ** n, 0, 1e-6); }
+  if (has(qt, 'הופקדו')) { const [M0, p, n] = N; return approxA(M0 * (1 + p / 100) ** n, 0, 1e-6); }
+  if (has(qt, 'יורד ב-')) { const [M0, p, n] = N; return approxA(M0 * (1 - p / 100) ** n, 0, 1e-6); }
   if (has(qt, 'מחצית החיים')) { const [h, g, t] = N; return close(evr(am[0]), g / 2 ** (t / h)) || 'half-life'; }
-  if (has(qt, 'אוכלוסייה גדלה')) { const [M0, M1, n] = N; return Math.abs(((M1 / M0) ** (1 / n) - 1) * 100 - A[0]) < 0.05 || 'growth rate'; }
+  if (has(qt, 'באחוז קבוע')) { const [M0, M1, n] = N; return Math.abs(((M1 / M0) ** (1 / n) - 1) * 100 - A[0]) < 0.05 || 'growth rate'; }
   if (has(qt, 'יוכפל')) { const p = N[0]; return approxA(Math.log(2) / Math.log(1 + p / 100), A.length - 1); }
   // וקטורים
   if (has(qt, 'חשבו את u +') || has(qt, 'חשבו את u -') || /חשבו את u/.test(qt)) {
@@ -401,6 +407,9 @@ function check(s, q) {
   if (has(qt, 'איזה מרחק עברה')) return eqA(N[0] * N[1]);
   if (has(qt, 'ייפגשו')) { const [D, v1, v2] = N; return eqA(D / (v1 + v2)); }
   if (has(qt, 'מה מהירותו')) return eqA(N[0] / N[1]);
+  if (has(qt, 'תשיג')) { const [v1, h1, v2] = N; return eqA(v1 * h1 / (v2 - v1)); }
+  if (has(qt, 'יעבדו יחד')) { const [a, b] = N; return eqA(a * b / (a + b)); }
+  if (has(qt, 'נגד הזרם')) { const [vb, vc, D] = N; return eqA(D / (vb - vc)); }
   if (has(qt, 'בדרך חזרה')) { const [D, h, dv] = N; return approxA(D / (D / h + dv)); }
   return 'NO CHECKER';
 }
