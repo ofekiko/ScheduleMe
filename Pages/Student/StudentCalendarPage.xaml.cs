@@ -88,11 +88,17 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     /// <summary>הפרופיל והיומן נטענים במקביל (לא אחד אחרי השני).</summary>
     private async Task LoadLessonsFromCloud()
     {
-        await Task.WhenAll(LoadProfile(), ReloadSchedule());
-        GenerateTimeSlots(); // הפרופיל משפיע על התצוגה (בחשבון משפחתי)
+        // חזרה לטאב: בונים את השעות מחדש רק אם משהו השתנה. קודם כל חזרה בנתה את כל המשבצות פעמיים (תקיעה) ומחקה את השעה שנבחרה.
+        var profile = LoadProfile();
+        var schedule = ReloadSchedule(force: false);
+        await Task.WhenAll(profile, schedule);
+        if ((profile.Result && !schedule.Result) || TimeSlotsLayout.Children.Count == 0) GenerateTimeSlots();
     }
 
-    private async Task LoadProfile()
+    private string? _profileSig, _scheduleSig;
+
+    /// <returns>true אם הפרופיל השתנה מהפעם הקודמת.</returns>
+    private async Task<bool> LoadProfile()
     {
         try
         {
@@ -100,6 +106,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             var updatedStudent = uid == null ? null : await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
             if (updatedStudent != null)
             {
+                string sig = Newtonsoft.Json.JsonConvert.SerializeObject(updatedStudent);
+                if (sig == _profileSig) return false;
+                _profileSig = sig;
                 _profile = updatedStudent;
                 _studentName = updatedStudent.FullName;
             }
@@ -108,6 +117,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         {
             AppLog.Error("StudentCalendar.LoadProfile", ex);
         }
+        return false;
     }
 
     /// <summary>
@@ -149,7 +159,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     /// טוען מחדש אחרי שינוי (קביעה/ביטול/הערה) או בחזרה לעמוד.
     /// היומן הישן נשאר על המסך עד שהחדש מגיע, ורק אז מוחלף.
     /// </summary>
-    private async Task ReloadSchedule()
+    /// <param name="force">false (חזרה לטאב): אם היומן לא השתנה - לא בונים את השעות מחדש.</param>
+    /// <returns>true אם השעות נבנו מחדש.</returns>
+    private async Task<bool> ReloadSchedule(bool force = true)
     {
         var (from, to) = RangeFor(_currentSelectedDate);
         if (!_loadedWeeks.Contains(WeekStart(_currentSelectedDate)))
@@ -160,6 +172,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         try
         {
             var result = await CloudFunctions.GetSchedule(from, to);
+            string sig = $"{from:yyyyMMdd}-{to:yyyyMMdd}|{Newtonsoft.Json.JsonConvert.SerializeObject(result)}";
+            if (!force && sig == _scheduleSig && _loadedWeeks.Contains(WeekStart(_currentSelectedDate))) return false;
+            _scheduleSig = sig;
             _days.Clear();
             _loadedWeeks.Clear();
             _vacations.Clear(); // חופשה שנמחקה בינתיים נעלמת
@@ -172,6 +187,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }
 
         GenerateTimeSlots();
+        return true;
     }
 
     private async Task EnsureWeekLoaded(DateTime date)

@@ -222,10 +222,24 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 
     private readonly Dictionary<Page, string> _icons = new();
 
+    private readonly Dictionary<(string, bool), ImageSource> _iconCache = new();
+    private readonly Dictionary<Page, bool> _painted = new();
+
+    /// <summary>
+    /// אייקון נבחר / לא נבחר. רק לטאבים שהמצב שלהם השתנה, ומאותו אובייקט שמור:
+    /// יצירת אייקון חדש לכל הטאבים בכל מעבר ציירה את כל הסרגל מחדש ותקעה את המעבר.
+    /// </summary>
     private void PaintIcons()
     {
         foreach (var (page, icon) in _icons)
-            page.IconImageSource = Theme.IconSource(icon, page == CurrentPage ? Theme.TabIconSelected : Theme.Slate);
+        {
+            bool on = page == CurrentPage;
+            if (_painted.TryGetValue(page, out bool was) && was == on) continue;
+            if (!_iconCache.TryGetValue((icon, on), out var src))
+                _iconCache[(icon, on)] = src = Theme.IconSource(icon, on ? Theme.TabIconSelected : Theme.Slate);
+            page.IconImageSource = src;
+            _painted[page] = on;
+        }
     }
 
     protected override void OnAppearing()
