@@ -121,11 +121,10 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             bar.SetOutlineSpotShadowColor(shadow);
         }
 
-        if (bar.LayoutParameters is Android.Views.ViewGroup.MarginLayoutParams lp && lp.LeftMargin != Px(12))
-        {
-            lp.SetMargins(Px(12), Px(4), Px(12), Px(10));
-            bar.LayoutParameters = lp;
-        }
+        // אנדרואיד מוסיף לסרגל ריפוד בגובה כפתורי הניווט של הטלפון, והרקע שלו נמתח מאחוריהם
+        // ("ריבוע ענק"). במקום זה: בלי הריפוד, והסרגל צף מעל הכפתורים במרווח קטן.
+        AndroidX.Core.View.ViewCompat.SetOnApplyWindowInsetsListener(bar, new BarInsets(Px(12), Px(4), Px(8)));
+        AndroidX.Core.View.ViewCompat.RequestApplyInsets(bar);
 
         bar.ItemActiveIndicatorEnabled = true;
         bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(dark ? "#9FB2E6" : "#1F2D5C"));
@@ -135,9 +134,9 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             .SetAllCornerSizes(Px(16)).Build();
         // הסימון גבוה מהאייקון (32 מול 24), ובסרגל של 56 הוא נכנס לתוך הטקסט שמתחתיו:
         // סרגל קצת יותר גבוה ומרווח קבוע בין הסימון לטקסט
-        bar.SetMinimumHeight(Px(70));
-        bar.ItemPaddingTop = Px(9);
-        bar.ItemPaddingBottom = Px(9);
+        bar.SetMinimumHeight(Px(64));
+        bar.ItemPaddingTop = Px(6);
+        bar.ItemPaddingBottom = Px(6);
         bar.ActiveIndicatorLabelPadding = Px(4);
 
         // מאחורי הסרגל: צבע אחד, כמו שורת הניווט של הטלפון (MainActivity)
@@ -167,6 +166,25 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             else if (v is Android.Views.ViewGroup g)
                 for (int i = 0; i < g.ChildCount; i++)
                     if (g.GetChildAt(i) is { } child) SetFont(child);
+        }
+    }
+#endif
+
+#if ANDROID
+    /// <summary>הסרגל מעל כפתורי הניווט: מרווח תחתון = גובה הכפתורים + gap, ובלי ריפוד פנימי.</summary>
+    private sealed class BarInsets(int side, int top, int gap) : Java.Lang.Object, AndroidX.Core.View.IOnApplyWindowInsetsListener
+    {
+        public AndroidX.Core.View.WindowInsetsCompat OnApplyWindowInsets(Android.Views.View v, AndroidX.Core.View.WindowInsetsCompat insets)
+        {
+            int nav = insets.GetInsets(AndroidX.Core.View.WindowInsetsCompat.Type.NavigationBars()).Bottom;
+            v.SetPadding(v.PaddingLeft, 0, v.PaddingRight, 0);
+            if (v.LayoutParameters is Android.Views.ViewGroup.MarginLayoutParams lp
+                && (lp.BottomMargin != nav + gap || lp.LeftMargin != side))
+            {
+                lp.SetMargins(side, top, side, nav + gap);
+                v.LayoutParameters = lp;
+            }
+            return insets;
         }
     }
 #endif
