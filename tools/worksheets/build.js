@@ -10,8 +10,10 @@ const { H } = require('./high');
 const B = 'בסיסי', A = 'מתקדם';
 const sheets = [];
 let seed = 1000;
+// שאלה שחוזרת פעמיים באותו דף - נשארת רק פעם אחת
+const dedupe = qs => { const seen = new Set(); return qs.filter(q => !seen.has(q.q) && seen.add(q.q)); };
 const add = (id, grade, subject, title, gen, opts = {}) =>
-  sheets.push({ id, grade, subject, title, gen, level: opts.level || null, cols: opts.cols || 1, intro: opts.intro || '', seed: seed++ });
+  sheets.push({ id, grade, subject, title, gen: r => dedupe(gen(r)), level: opts.level || null, cols: opts.cols || 1, intro: opts.intro || '', seed: seed++ });
 
 // כיתה ז'
 const G7 = "ז'";
@@ -159,6 +161,8 @@ ${s.intro ? `<p class="intro">${s.intro}</p>` : ''}
 const root = path.resolve(__dirname, '..', '..');
 const outDir = path.join(root, 'public', 'worksheets');
 const tmpDir = path.join(root, 'tools', 'worksheets', 'out');
+module.exports = { sheets };
+if (require.main === module) {
 fs.mkdirSync(outDir, { recursive: true });
 fs.mkdirSync(tmpDir, { recursive: true });
 const only = process.argv.find(a => a.startsWith('--only='))?.slice(7);
@@ -181,3 +185,5 @@ for (const s of sheets) {
 }
 fs.writeFileSync(path.join(tmpDir, 'manifest.json'), JSON.stringify(manifest, null, 1));
 console.log(`${manifest.length} sheets, ${manifest.reduce((s, x) => s + x.questions, 0)} questions`);
+
+}

@@ -26,7 +26,7 @@ H.seqArith = (r, units) => {
     const a1 = r.pick([1, 2, 3, 4, 5, -2, -3]), q = r.pick([2, 3, -2]), t = i % (units >= 5 ? 4 : 3);
     if (t === 0) { const n = r.ri(4, 7); out.push({ q: `בסדרה הנדסית ${m(`a<sub>1</sub> = ${num(a1)}`)} והמנה ${m(`q = ${num(q)}`)}. מצאו את ${m(`a<sub>${n}</sub>`)}.`, a: m(num(a1 * q ** (n - 1))) }); }
     else if (t === 1) { const n = r.ri(4, 7); out.push({ q: `בסדרה הנדסית ${m(`a<sub>1</sub> = ${num(a1)}`)} ו-${m(`q = ${num(q)}`)}. מצאו את סכום ${m(n)} האיברים הראשונים.`, a: m(num(a1 * (q ** n - 1) / (q - 1))) }); }
-    else if (t === 2) { const qq = Math.abs(q); out.push({ q: `בסדרה הנדסית חיובית ${m(`a<sub>2</sub> = ${a1 * qq}`)} ו-${m(`a<sub>4</sub> = ${a1 * qq ** 3}`)} (כאשר ${m('a<sub>1</sub> > 0')}). מצאו את ${m('a<sub>1</sub>')} ואת ${m('q')}.`, a: m(`a<sub>1</sub> = ${Math.abs(a1)}, q = ${qq}`) }); if (a1 < 0) { out.pop(); i--; } }
+    else if (t === 2) { const qq = Math.abs(q); out.push({ q: `בסדרה הנדסית חיובית ${m(`a<sub>2</sub> = ${a1 * qq}`)} ו-${m(`a<sub>4</sub> = ${a1 * qq ** 3}`)}. מצאו את ${m('a<sub>1</sub>')} ואת ${m('q')}.`, a: m(`a<sub>1</sub> = ${Math.abs(a1)}, q = ${qq}`) }); if (a1 < 0) { out.pop(); i--; } }
     else { const a = r.ri(2, 30), qq = r.pick([new F(1, 2), new F(-1, 2), new F(1, 3), new F(2, 3), new F(-1, 3), new F(3, 4)]); out.push({ q: `סדרה הנדסית אינסופית: ${m(`a<sub>1</sub> = ${a}`)}, ${m(`q = ${qq.html()}`)}. מצאו את סכום הסדרה.`, a: m(new F(a).div(new F(1).sub(qq)).html()) }); }
   }
   return out;
@@ -40,7 +40,7 @@ H.probBasic = (r) => {
     const t = i % 6;
     if (t === 0) { const k = r.ri(1, 5); out.push({ q: `מטילים קובייה הוגנת. מה ההסתברות לקבל מספר גדול מ-${m(k)}?`, a: m(new F(6 - k, 6).html()) }); }
     else if (t === 1) { const s = r.ri(3, 11); out.push({ q: `מטילים שתי קוביות הוגנות. מה ההסתברות שסכום התוצאות יהיה ${m(s)}?`, a: m(new F(ways(s), 36).html()) }); }
-    else if (t === 2) { const k = r.ri(0, 3); out.push({ q: `מטילים מטבע הוגן 3 פעמים. מה ההסתברות לקבל בדיוק ${m(k)} פעמים "עץ"?`, a: m(new F(choose(3, k), 8).html()) }); }
+    else if (t === 2) { const k = r.ri(1, 3); out.push({ q: `מטילים מטבע הוגן 3 פעמים. מה ההסתברות לקבל בדיוק ${m(k)} פעמים "עץ"?`, a: m(new F(choose(3, k), 8).html()) }); }
     else if (t === 3) { const R = r.ri(2, 9), B = r.ri(2, 9); out.push({ q: `בכד ${m(R)} כדורים אדומים ו-${m(B)} כחולים. מוציאים כדור אחד באקראי. מה ההסתברות שהוא אדום?`, a: m(new F(R, R + B).html()) }); }
     else if (t === 4) { const R = r.ri(2, 8), B = r.ri(2, 8); out.push({ q: `בכד ${m(R)} כדורים אדומים ו-${m(B)} כחולים. מוציאים כדור, מחזירים, ומוציאים שוב. מה ההסתברות ששני הכדורים אדומים?`, a: m(new F(R * R, (R + B) ** 2).html()) }); }
     else { const p = r.pick([10, 20, 30, 40, 60]); out.push({ q: `ההסתברות שיירד גשם מחר היא ${m(p + '%')}. מה ההסתברות שלא יירד גשם?`, a: m((100 - p) + '%') }); }
@@ -82,11 +82,11 @@ H.normal = (r) => {
   const areas = { '0-1': 34.13, '1-2': 13.59, '2-3': 2.14, '3+': 0.13 };
   for (let i = 0; i < 10; i++) {
     const mu = 10 * r.ri(5, 17), s = r.pick([4, 5, 8, 10, 12, 15]); const t = i % 5;
-    if (t === 0) { const k = r.pick([-2, -1, 1, 2, 3]); out.push({ q: `ציוני מבחן מתפלגים נורמלית עם ממוצע ${m(mu)} וסטיית תקן ${m(s)}. מה הציון התקן של ${m(mu + k * s)}?`, a: m(`z = ${num(k)}`) }); }
+    if (t === 0) { const k = r.pick([-2, -1, 1, 2, 3]); out.push({ q: `תוצאות מדידה מתפלגות נורמלית עם ממוצע ${m(mu)} וסטיית תקן ${m(s)}. מה הציון התקן של ${m(mu + k * s)}?`, a: m(`z = ${num(k)}`) }); }
     else if (t === 1) out.push({ q: `גובה עצים מתפלג נורמלית עם ממוצע ${m(mu)} ס"מ וסטיית תקן ${m(s)}. איזה אחוז מהעצים גובהם בין ${m(mu - s)} ל-${m(mu + s)}?`, a: m(`≈ ${dec(2 * areas['0-1'])}%`) });
     else if (t === 2) out.push({ q: `משקל מתפלג נורמלית עם ממוצע ${m(mu)} וסטיית תקן ${m(s)}. איזה אחוז מהנתונים גדולים מ-${m(mu + s)}?`, a: m(`≈ ${dec(areas['1-2'] + areas['2-3'] + areas['3+'])}%`) });
     else if (t === 3) out.push({ q: `ממוצע ${m(mu)}, סטיית תקן ${m(s)} (התפלגות נורמלית). איזה אחוז מהנתונים בין ${m(mu - 2 * s)} ל-${m(mu + s)}?`, a: m(`≈ ${dec(areas['1-2'] + 2 * areas['0-1'])}%`) });
-    else { const N = 100 * r.ri(2, 10); out.push({ q: `${m(N)} תלמידים ניגשו למבחן. הציונים מתפלגים נורמלית עם ממוצע ${m(mu)} וסטיית תקן ${m(s)}. כמה תלמידים קיבלו יותר מ-${m(mu + 2 * s)} בערך?`, a: m(`≈ ${Math.round(N * (areas['2-3'] + areas['3+']) / 100)}`) }); }
+    else { const N = 100 * r.ri(2, 10); out.push({ q: `במפעל נשקלו ${m(N)} מוצרים. המשקל (בגרם) מתפלג נורמלית עם ממוצע ${m(mu)} וסטיית תקן ${m(s)}. כמה מוצרים שוקלים יותר מ-${m(mu + 2 * s)} גרם, בערך?`, a: m(`≈ ${Math.round(N * (areas['2-3'] + areas['3+']) / 100)}`) }); }
   }
   return out;
 };
@@ -182,7 +182,7 @@ H.derivAdv = (r, units) => {
     const t = i % (units >= 5 ? 8 : 4);
     const a = r.nz(-5, 5), b = r.nz(-9, 9);
     if (t === 0) { const e = r.ri(2, 6); const inner = `(${lin(a, b)})`; out.push({ q: `גזרו: ${m(`f(x) = ${sup(inner, e)}`)}`, a: m(`f'(x) = ${num(e * a)}${e - 1 === 1 ? inner : sup(inner, e - 1)}`) }); }
-    else if (t === 1) { const aa = Math.abs(a); out.push({ q: `גזרו: ${m(`f(x) = √(${lin(aa, b)})`)}`, a: m(`f'(x) = ${frac(aa, `2√(${lin(aa, b)})`)}`) }); }
+    else if (t === 1) { const aa = Math.abs(a); out.push({ q: `גזרו: ${m(`f(x) = √(${lin(aa, b)})`)}`, a: m(`f'(x) = ${aa % 2 === 0 ? frac(aa / 2, `√(${lin(aa, b)})`) : frac(aa, `2√(${lin(aa, b)})`)}`) }); }
     else if (t === 2) { const c = r.nz(-4, 4), d = r.nz(-6, 6); if (a * d - b * c === 0) { i--; continue; } out.push({ q: `גזרו: ${m(`f(x) = ${frac(lin(a, b), lin(c, d))}`)}`, a: m(`f'(x) = ${frac(num(a * d - b * c), sup(`(${lin(c, d)})`, 2))}`) }); }
     else if (t === 3) { const k = r.nz(-9, 9); out.push({ q: `גזרו: ${m(`f(x) = ${lin(a, 0)} ${k < 0 ? MINUS : '+'} ${frac(Math.abs(k), 'x')}`)}`, a: m(`f'(x) = ${num(a)} ${k > 0 ? MINUS : '+'} ${frac(Math.abs(k), sup('x', 2))}`) }); }
     else if (t === 4) { const k = r.ri(2, 5); out.push({ q: `גזרו: ${m(`f(x) = sin(${k}x)`)}`, a: m(`f'(x) = ${k}cos(${k}x)`) }); }
