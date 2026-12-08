@@ -200,7 +200,13 @@ public partial class LoginPage : ContentPage
         if (!admin && (name.Length == 0 || Preferences.Default.Get(TermsKey(uid), "") != TermsPage.LastUpdated)) return false;
 
         AppLog.Info("LoginPage: fast start");
-        App.SetRoot(admin ? new TeacherTabs() : new StudentTabs(name, email));
+        // לא מחליפים את המסך באמצע OnAppearing: ה-Shell עוד נבנה (fragments של אנדרואיד), והחלפה כאן
+        // מפילה את האפליקציה (NullReferenceException ב-ShellToolbarTracker). Dispatch רץ אחרי שהבנייה מסתיימת.
+        Dispatcher.Dispatch(() =>
+        {
+            try { App.SetRoot(admin ? new TeacherTabs() : new StudentTabs(name, email)); }
+            catch (Exception ex) { AppLog.Error("Fast start/SetRoot", ex); }
+        });
         _ = VerifyInBackground(uid, admin);
         return true;
     }
