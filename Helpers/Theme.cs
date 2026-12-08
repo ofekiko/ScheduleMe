@@ -486,6 +486,49 @@ public static class Theme
         return row;
     }
 
+    /// <summary>
+    /// קבצים כתוויות קטנות (אייקון ושם מקוצר), שתיים בשורה וממורכזות. לחיצה על תווית פותחת את הקובץ.
+    /// (לא FlexLayout - בתוך גיליון הוא תופס גובה מיותר)
+    /// </summary>
+    public static View FileChips(IEnumerable<LessonFile> files, Action<LessonFile> onOpen)
+    {
+        var list = files.ToList();
+        var stack = new VerticalStackLayout { Spacing = 6 };
+        for (int i = 0; i < list.Count; i += 2)
+        {
+            var row = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Center };
+            foreach (var f in list.Skip(i).Take(2))
+            {
+                var chip = new Border
+                {
+                    BackgroundColor = PrimarySoft,
+                    StrokeThickness = 0,
+                    StrokeShape = new RoundRectangle { CornerRadius = 10 },
+                    Padding = new Thickness(8, 6, 10, 6),
+                    Content = new HorizontalStackLayout
+                    {
+                        Spacing = 6,
+                        Children =
+                        {
+                            Icon(FileIcon(f), Primary, 18),
+                            new Label
+                            {
+                                Text = f.Name, FontSize = FontCaption, TextColor = PrimaryText,
+                                MaximumWidthRequest = list.Count == 1 ? 240 : 120,
+                                LineBreakMode = LineBreakMode.MiddleTruncation, MaxLines = 1,
+                                VerticalOptions = LayoutOptions.Center
+                            }
+                        }
+                    }
+                };
+                chip.OnTap(() => onOpen(f));
+                row.Children.Add(chip);
+            }
+            stack.Children.Add(row);
+        }
+        return stack;
+    }
+
     /// <summary>מוסיף לחיצה לכל View.</summary>
     public static T OnTap<T>(this T view, Action action) where T : View
     {

@@ -713,8 +713,26 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         {
             InfoRow("sticky_note_2", "הערה", Or(lesson.StudentNotes, "אין הערות"))
         };
-        if (lesson.FileCount > 0) lessonRows.Add(InfoRow("attach_file", "קבצים", string.Join(", ", lesson.Files!.Select(f => f.Name))));
-        if (lesson.IsOnline) lessonRows.Add(InfoRow("link", "קישור", Or(lesson.OnlineLink)));
+        if (lesson.FileCount > 0)
+        {
+            var filesRow = (VerticalStackLayout)InfoRow("attach_file", lesson.FileCount == 1 ? "קובץ" : $"{lesson.FileCount} קבצים", "");
+            filesRow.Children.RemoveAt(1); // בלי שורת טקסט - התוויות במקומה
+            filesRow.Spacing = 6;
+            filesRow.Children.Add(Theme.FileChips(lesson.Files!, f => _ = OpenFile(f)));
+            lessonRows.Add(filesRow);
+        }
+        if (lesson.IsOnline)
+        {
+            if (string.IsNullOrWhiteSpace(lesson.OnlineLink)) lessonRows.Add(InfoRow("link", "קישור", Or(lesson.OnlineLink)));
+            else
+            {
+                var linkRow = (VerticalStackLayout)InfoRow("link", "קישור לשיעור", "");
+                linkRow.Children.RemoveAt(1);
+                linkRow.Spacing = 6;
+                linkRow.Children.Add(LinkCard(lesson.OnlineLink!));
+                lessonRows.Add(linkRow);
+            }
+        }
         details.Children.Add(InfoCard("השיעור", lessonRows));
 
         // ---- התלמיד ----
@@ -890,6 +908,53 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                 return true;
             default:
                 return false;
+        }
+    }
+
+    /// <summary>הקישור לשיעור ככרטיס קטן: "Google Meet" (או שם האתר) במקום הכתובת המלאה. לחיצה פותחת.</summary>
+    private View LinkCard(string link)
+    {
+        string host = Uri.TryCreate(link, UriKind.Absolute, out var uri) ? uri.Host.Replace("www.", "") : link;
+        string name = host switch
+        {
+            var h when h.Contains("meet.google") => "Google Meet",
+            var h when h.Contains("zoom.") => "Zoom",
+            var h when h.Contains("teams.") => "Microsoft Teams",
+            _ => host
+        };
+        var card = new Border
+        {
+            BackgroundColor = Theme.PrimarySoft,
+            StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+            Padding = new Thickness(10, 7, 12, 7),
+            HorizontalOptions = LayoutOptions.Center,
+            Content = new HorizontalStackLayout
+            {
+                Spacing = 6,
+                Children =
+                {
+                    Theme.Icon("videocam", Theme.Primary, 18),
+                    new Label { Text = name, FontSize = Theme.FontCaption, TextColor = Theme.PrimaryText, MaximumWidthRequest = 220, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1, VerticalOptions = LayoutOptions.Center },
+                    Theme.Icon("open_in_new", Theme.Primary, 15)
+                }
+            }
+        };
+        card.OnTap(() => _ = OpenLink(link));
+        return card;
+    }
+
+    private async Task OpenFile(LessonFile file)
+    {
+        if (string.IsNullOrEmpty(file.Url)) return;
+        try
+        {
+            await Launcher.OpenAsync(new Uri(file.Url));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("AdminDashboard.OpenFile", ex);
+            await Popups.ShowAlert("הקובץ לא נפתח", "נסה שוב.", "סגירה");
         }
     }
 
