@@ -63,9 +63,61 @@ public class TeacherHomePage : ContentPage
 
     private sealed record Signup(string Uid, DateTime When, StudentModel Student);
 
-    private async Task Load()
+    // שורה ב"נרשמו לאחרונה" כמו שמוצגת: נשמרת במכשיר יחד עם שאר המסך
+    private sealed class SignupRow
     {
-        if (_cards.Children.Count == 0)
+        public string Name { get; set; } = "";
+        public string Kind { get; set; } = "";
+        public DateTime When { get; set; }
+        public string? Phone { get; set; }
+    }
+
+    // תמונת מצב של המסך האחרון, שמורה במכשיר: בפתיחה מציירים אותה מיד ומרעננים מהשרת ברקע (כמו אצל התלמיד)
+    private sealed class Snapshot
+    {
+        public List<ScheduleEntry> Week { get; set; } = new();
+        public decimal? DebtSum { get; set; }
+        public int DebtLessons { get; set; }
+        public List<SignupRow> Signups { get; set; } = new();
+    }
+
+    public static string SnapshotKey(string uid) => $"teacher_home_{uid}";
+    private string? _shownJson;   // מה שמצויר עכשיו, כדי לא לצייר שוב את אותו הדבר
+    private Snapshot? _shown;
+    private Task? _loading;
+
+    private Snapshot? ReadSnapshot()
+    {
+        try
+        {
+            if (FirebaseService.CurrentUid is not { } uid) return null;
+            string json = Preferences.Default.Get(SnapshotKey(uid), "");
+            return json.Length == 0 ? null : System.Text.Json.JsonSerializer.Deserialize<Snapshot>(json);
+        }
+        catch (Exception ex) { AppLog.Error("TeacherHome.Snapshot", ex); return null; }
+    }
+
+    private void SaveSnapshot(Snapshot snap)
+    {
+        try
+        {
+            if (FirebaseService.CurrentUid is { } uid)
+                Preferences.Default.Set(SnapshotKey(uid), System.Text.Json.JsonSerializer.Serialize(snap));
+        }
+        catch (Exception ex) { AppLog.Error("TeacherHome.SaveSnapshot", ex); }
+    }
+
+    // פתיחה של הטאב ומשיכה לרענון יכולות לקרות יחד: טעינה אחת בכל פעם
+    private Task Load()
+    {
+        if (_loading is { IsCompleted: false }) return _loading;
+        return _loading = LoadCore();
+    }
+
+    private async Task LoadCore()
+    {
+        if (_shown == null && ReadSnapshot() is { } saved) Paint(saved, debtLoading: true);
+        if (_shown == null && _cards.Children.Count == 0)
             _cards.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 60, 0, 0) });
 
         DateTime today = IsraelTime.Today;
@@ -82,28 +134,63 @@ public class TeacherHomePage : ContentPage
                 .OrderBy(l => l.DateString + l.StartTimeString).ToList();
         }
         catch (Exception ex) { AppLog.Error("TeacherHome.Schedule", ex); }
-        var debt = await debtTask;
-        var signups = await signupsTask;
 
-        PaintGreeting(week?.Count(l => l.DateString == today.ToString("yyyy-MM-dd")));
-        _cards.Children.Clear();
         if (week == null)
         {
+            // אין רשת אבל המסך השמור כבר מוצג: משאירים אותו במקום להחליף בהודעת שגיאה
+            if (_shown != null) return;
+            PaintGreeting(null);
+            _cards.Children.Clear();
             _cards.Children.Add(ErrorCard());
             return;
         }
 
-        var todays = week.Where(l => l.DateString == today.ToString("yyyy-MM-dd")).ToList();
+        // היומן מגיע ראשון ומוצג מיד; החוב והנרשמים (איטיים יותר) מתעדכנים כשהם מגיעים
+        var snap = new Snapshot { Week = week, DebtSum = _shown?.DebtSum, DebtLessons = _shown?.DebtLessons ?? 0, Signups = _shown?.Signups ?? new() };
+        Paint(snap, debtLoading: true);
+
+        var debt = await debtTask;
+        var signups = await signupsTask;
+        if (debt is { } d) { snap.DebtSum = d.Sum; snap.DebtLessons = d.Lessons; }
+        if (signups != null) snap.Signups = signups.Select(ToRow).ToList();
+        Paint(snap, debtLoading: false);
+        if (debt != null && signups != null) SaveSnapshot(snap);
+    }
+
+    private void Paint(Snapshot snap, bool debtLoading)
+    {
+        string json = System.Text.Json.JsonSerializer.Serialize(snap) + debtLoading;
+        _shown = snap;
+        if (json == _shownJson) return;
+        _shownJson = json;
+
+        DateTime today = IsraelTime.Today;
+        string todayKey = today.ToString("yyyy-MM-dd");
+        var week = snap.Week;
+        PaintGreeting(week.Count(l => l.DateString == todayKey));
+        _cards.Children.Clear();
+
+        var todays = week.Where(l => l.DateString == todayKey).ToList();
         var next = week.FirstOrDefault(l => End(l) > IsraelTime.Now);
         _cards.Children.Add(next != null ? NextLessonCard(next) : MessageCard("השיעור הבא", "אין עוד שיעורים השבוע."));
         _cards.Children.Add(TodayCard(todays));
 
         var stats = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Star) }, ColumnSpacing = 12 };
-        stats.Add(DebtCard(debt), 0, 0);
+        stats.Add(DebtCard(snap.DebtSum is { } sum ? (sum, snap.DebtLessons) : null, debtLoading), 0, 0);
         stats.Add(WeekCard(week), 1, 0);
         _cards.Children.Add(stats);
 
-        if (signups.Count > 0) _cards.Children.Add(SignupsCard(signups));
+        if (snap.Signups.Count > 0) _cards.Children.Add(SignupsCard(snap.Signups));
+    }
+
+    private static SignupRow ToRow(Signup s)
+    {
+        var st = s.Student;
+        var kids = st.KidList.Select(k => k.Value.FullName).ToList();
+        string kind = st.IsParent || kids.Count > 0
+            ? "הורה" + (kids.Count > 0 ? " · " + string.Join(", ", kids) : "")
+            : "תלמיד/ה" + (string.IsNullOrWhiteSpace(st.Grade) ? "" : $" · כיתה {st.Grade}");
+        return new SignupRow { Name = string.IsNullOrWhiteSpace(st.FullName) ? "(בלי שם)" : st.FullName, Kind = kind, When = s.When, Phone = st.Phone };
     }
 
     /// <summary>כמה עוד לא שולם (מתחילת המעקב, כמו במסך החובות), או null אם נכשל.</summary>
@@ -121,7 +208,7 @@ public class TeacherHomePage : ContentPage
     }
 
     /// <summary>מי נרשם בשבועיים האחרונים (/Signups/{uid} = זמן ההרשמה, נכתב בשרת ב-onStudentCreated).</summary>
-    private static async Task<List<Signup>> LoadSignups()
+    private static async Task<List<Signup>?> LoadSignups()
     {
         try
         {
@@ -137,7 +224,7 @@ public class TeacherHomePage : ContentPage
             }));
             return students.Where(s => s != null).Select(s => s!).ToList();
         }
-        catch (Exception ex) { AppLog.Error("TeacherHome.Signups", ex); return new(); }
+        catch (Exception ex) { AppLog.Error("TeacherHome.Signups", ex); return null; }
     }
 
     private void PaintGreeting(int? todayCount)
@@ -257,10 +344,10 @@ public class TeacherHomePage : ContentPage
         return Theme.Card(stack, new Thickness(16, 12, 16, 4));
     }
 
-    private View DebtCard((decimal Sum, int Lessons)? debt)
+    private View DebtCard((decimal Sum, int Lessons)? debt, bool loading)
     {
         string value = debt is { } d ? $"₪{d.Sum:#,0.##}" : "–";
-        string sub = debt is { } x ? (x.Lessons == 0 ? "הכול שולם" : x.Lessons == 1 ? "שיעור אחד" : $"{x.Lessons} שיעורים") : "לא נטען";
+        string sub = debt is { } x ? (x.Lessons == 0 ? "הכול שולם" : x.Lessons == 1 ? "שיעור אחד" : $"{x.Lessons} שיעורים") : loading ? "טוען…" : "לא נטען";
         return StatCard("payments", "לגבייה", value, sub, () => Tabs?.ShowPayments());
     }
 
@@ -283,17 +370,11 @@ public class TeacherHomePage : ContentPage
             }
         }, new Thickness(16, 12)).OnTap(onTap);
 
-    private View SignupsCard(List<Signup> signups)
+    private View SignupsCard(List<SignupRow> signups)
     {
         var stack = new VerticalStackLayout { Spacing = 0, Children = { CardHead("person_add", "נרשמו לאחרונה") } };
         foreach (var s in signups)
         {
-            var st = s.Student;
-            var kids = st.KidList.Select(k => k.Value.FullName).ToList();
-            string kind = st.IsParent || kids.Count > 0
-                ? "הורה" + (kids.Count > 0 ? " · " + string.Join(", ", kids) : "")
-                : "תלמיד/ה" + (string.IsNullOrWhiteSpace(st.Grade) ? "" : $" · כיתה {st.Grade}");
-
             var row = new Grid
             {
                 ColumnDefinitions = { new(GridLength.Star), new(new GridLength(40)), new(new GridLength(40)) },
@@ -304,13 +385,13 @@ public class TeacherHomePage : ContentPage
                 Spacing = 1,
                 Children =
                 {
-                    new Label { Text = string.IsNullOrWhiteSpace(st.FullName) ? "(בלי שם)" : st.FullName, FontSize = Theme.FontBody, TextColor = Theme.Text },
-                    Small($"{kind} · {Ago(s.When)}")
+                    new Label { Text = s.Name, FontSize = Theme.FontBody, TextColor = Theme.Text },
+                    Small($"{s.Kind} · {Ago(s.When)}")
                 }
             }, 0, 0);
-            if (!string.IsNullOrWhiteSpace(st.Phone))
+            if (!string.IsNullOrWhiteSpace(s.Phone))
             {
-                string phone = st.Phone;
+                string phone = s.Phone;
                 row.Add(IconButton("call", "חיוג", () => PhoneDialer.Open(phone)), 1, 0);
                 if (PaymentsPage.WhatsAppNumber(phone) is { } number)
                     row.Add(IconButton("chat", "וואטסאפ", () => _ = Launcher.OpenAsync($"https://wa.me/{number}")), 2, 0);
