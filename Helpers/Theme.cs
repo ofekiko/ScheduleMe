@@ -149,7 +149,8 @@ public static class Theme
     private static Shadow MakeShadow(Color color, float opacity, float radius, float y) =>
         new() { Brush = new SolidColorBrush(color), Opacity = opacity, Radius = radius, Offset = new Point(0, y) };
     /// <summary>כרטיסים, שעות פנויות, ימים בסרגל.</summary>
-    public static Shadow CardShadow => Dark ? MakeShadow(Colors.Black, 0.35f, 10, 3) : MakeShadow(C("#141E3C"), 0.08f, 10, 3);
+    // בכהה בלי צל: שחור על גרפיט כמעט לא נראה, ובאנדרואיד כל צל הוא שכבה נוספת שמציירים - עשרות משבצות עם צל תקעו את ההחלקה בין ימים
+    public static Shadow? CardShadow => Dark ? null : MakeShadow(C("#141E3C"), 0.08f, 10, 3);
     /// <summary>הכרטיס הבולט.</summary>
     public static Shadow HeroShadow => Dark ? MakeShadow(C("#3D5291"), 0.45f, 20, 8) : MakeShadow(Navy, 0.30f, 20, 8);
     /// <summary>הכפתור הראשי, השעה והיום הנבחרים.</summary>

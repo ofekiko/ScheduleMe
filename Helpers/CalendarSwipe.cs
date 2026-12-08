@@ -52,9 +52,23 @@ public static class CalendarSwipe
         view.AbortAnimation("TranslateTo");
         view.TranslationX = dir > 0 ? -12 : 12;
         view.Opacity = 0;
-        await Task.WhenAll(view.TranslateTo(0, 0, 200, Easing.CubicOut), view.FadeTo(1, 200, Easing.CubicOut));
-        view.TranslationX = 0;
-        view.Opacity = 1;
+#if ANDROID
+        // בזמן האנימציה התוכן הוא תמונה אחת (שכבת חומרה): בלי זה כל פריים מצייר מחדש את כל המשבצות
+        var native = view.Handler?.PlatformView as Android.Views.View;
+        native?.SetLayerType(Android.Views.LayerType.Hardware, null);
+#endif
+        try
+        {
+            await Task.WhenAll(view.TranslateTo(0, 0, 200, Easing.CubicOut), view.FadeTo(1, 200, Easing.CubicOut));
+        }
+        finally
+        {
+            view.TranslationX = 0;
+            view.Opacity = 1;
+#if ANDROID
+            native?.SetLayerType(Android.Views.LayerType.None, null);
+#endif
+        }
     }
 
     /// <summary>האם נקודה על המסך (בפיקסלים) נמצאת בתוך התחום של הרכיב.</summary>

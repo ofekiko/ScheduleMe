@@ -29,10 +29,13 @@ public class LessonNotesPage : ContentPage
         await Load();
     }
 
+    private string? _shownSig; // מה מוצג עכשיו: אם השרת החזיר אותו דבר, לא בונים מחדש (חזרה לטאב בלי תקיעה)
+
     private async Task Load()
     {
-        _list.Children.Clear();
-        _list.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 80, 0, 0) });
+        // התוכן הקודם נשאר על המסך עד שהחדש מגיע; ספינר רק בפעם הראשונה
+        if (_list.Children.Count == 0)
+            _list.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 80, 0, 0) });
 
         List<LessonNote> notes;
         try
@@ -42,11 +45,15 @@ public class LessonNotesPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("LessonNotesPage.Load", ex);
+            if (_shownSig != null) return; // נשארים עם מה שכבר מוצג
             _list.Children.Clear();
             await _popups.ShowAlert("הסיכומים לא נטענו", ex is CloudFunctionException ? ex.Message : "נסו שוב בעוד רגע.", "סגירה");
             return;
         }
 
+        string sig = Newtonsoft.Json.JsonConvert.SerializeObject(notes);
+        if (sig == _shownSig) return;
+        _shownSig = sig;
         _list.Children.Clear();
         if (notes.Count == 0)
         {

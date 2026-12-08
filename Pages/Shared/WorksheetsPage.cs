@@ -98,6 +98,8 @@ public class WorksheetsPage : ContentPage
 
     // ---------------- טעינה ----------------
 
+    private string? _itemsSig;
+
     private async Task Load()
     {
         if (!_loaded && _body.Children.Count == 0)
@@ -108,7 +110,13 @@ public class WorksheetsPage : ContentPage
             var itemsTask = FirebaseService.Db.Child("Worksheets").Child("Items").OnceAsync<Worksheet>();
             string? title = await titleTask;
             var items = await itemsTask;
-            _items = items.Where(i => i.Object != null).Select(i => { i.Object.Id = i.Key; return i.Object; }).ToList();
+            var fresh = items.Where(i => i.Object != null).Select(i => { i.Object.Id = i.Key; return i.Object; }).ToList();
+            // אותם דפים כמו שמוצגים - לא בונים מחדש (חזרה לטאב בלי תקיעה)
+            string sig = Newtonsoft.Json.JsonConvert.SerializeObject(fresh.Select(w => new { w.Id, w }));
+            bool same = _loaded && sig == _itemsSig && (title ?? DefaultTitle) == _title;
+            _itemsSig = sig;
+            _items = fresh;
+            if (same) return;
             if ((title ?? DefaultTitle) != _title) SetTitle(title ?? DefaultTitle);
             if (!_loaded) _grade = await DefaultGrade();
             _loaded = true;

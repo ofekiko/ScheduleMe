@@ -33,6 +33,8 @@ public class MyLessonsPage : ContentPage
         await Load();
     }
 
+    private string? _shownSig;
+
     private async Task Load()
     {
         if (_list.Children.Count == 0)
@@ -52,11 +54,16 @@ public class MyLessonsPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("MyLessonsPage.Load", ex);
+            if (_shownSig != null) return; // נשארים עם מה שכבר מוצג
             _list.Children.Clear();
             await _popups.ShowAlert("השיעורים לא נטענו", ex is CloudFunctionException ? ex.Message : "נסו שוב בעוד רגע.", "סגירה");
             return;
         }
 
+        // אם השרת החזיר בדיוק מה שמוצג - לא בונים מחדש (חזרה לטאב בלי תקיעה)
+        string sig = Newtonsoft.Json.JsonConvert.SerializeObject(new { upcoming, history });
+        if (sig == _shownSig) return;
+        _shownSig = sig;
         _list.Children.Clear();
         _list.Children.Add(Theme.SectionLabel("השיעורים הקרובים"));
         if (upcoming.Count == 0)
