@@ -164,7 +164,7 @@ public class TeacherHomePage : ContentPage
         var head = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) } };
         head.Add(Theme.Meta(icon, title, Theme.Slate), 0, 0);
         if (link != null && onLink != null)
-            head.Add(new Label { Text = link, FontSize = Theme.FontSmall, TextColor = Theme.Primary, VerticalOptions = LayoutOptions.Center }.OnTap(onLink), 1, 0);
+            head.Add(new Label { Text = link, FontSize = Theme.FontSmall, TextColor = Theme.ButtonText, VerticalOptions = LayoutOptions.Center }.OnTap(onLink), 1, 0);
         return head;
     }
 

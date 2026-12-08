@@ -905,3 +905,8 @@ html.flat.blue2 .wait-cta-btn { box-shadow: 0 2px 8px rgba(180, 120, 20, .15); }
 
 /* the sheet keeps its own scroll: it does not pass to the page behind or trigger the browser refresh */
 .overlay.sheet-mode, .sheet-body { overscroll-behavior: contain; }
+
+/* review fixes: the dark blue was hard to read on the dark background, and the sheet's grip bar was nearly invisible */
+html.graphite .more, html.graphite .week-arrow, html.graphite .week-arrow .icon, html.graphite .btn.link { color: #9FB2E6; }
+html.flat.blue2 .handle { background: #C4C2BC; }
+html.flat.graphite .handle { background: #4A4E57; }

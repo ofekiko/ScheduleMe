@@ -136,7 +136,7 @@ public static class StudentMenu
             WidthRequest = 46, HeightRequest = 46, StrokeThickness = 0, BackgroundColor = Theme.PrimarySoft,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(),
             Content = name.Length > 0
-                ? new Label { Text = name[..1], FontSize = 20, FontAttributes = FontAttributes.None, TextColor = Theme.Primary, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
+                ? new Label { Text = name[..1], FontSize = 20, FontAttributes = FontAttributes.None, TextColor = Theme.ButtonText, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
                 : Theme.Icon("person", Theme.Primary, 26)
         };
         var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12, Padding = new Thickness(18, 46, 18, 18) };

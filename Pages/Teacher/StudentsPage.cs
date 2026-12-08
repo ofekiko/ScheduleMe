@@ -107,7 +107,7 @@ public class StudentsPage : ContentPage
         {
             WidthRequest = 40, HeightRequest = 40, StrokeThickness = 0, BackgroundColor = Theme.PrimarySoft,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(), VerticalOptions = LayoutOptions.Center,
-            Content = new Label { Text = name[..1], FontSize = 17, TextColor = Theme.Primary, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
+            Content = new Label { Text = name[..1], FontSize = 17, TextColor = Theme.ButtonText, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }
         };
 
         var info = new VerticalStackLayout { Spacing = 1, VerticalOptions = LayoutOptions.Center };

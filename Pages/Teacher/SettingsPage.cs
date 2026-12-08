@@ -169,7 +169,7 @@ public partial class SettingsPage : ContentPage
     private Button DocButton(string text, Func<Page> page) => new()
     {
         Text = text, FontSize = Theme.FontBody, FontAttributes = FontAttributes.None, CornerRadius = 12, HeightRequest = 46,
-        BackgroundColor = Theme.PrimarySoft, TextColor = Theme.Primary,
+        BackgroundColor = Theme.PrimarySoft, TextColor = Theme.ButtonText,
         Command = new Command(async () => await Navigation.PushAsync(page()))
     };
 
