@@ -135,7 +135,6 @@ public partial class PopupHost : ContentView
         // פעולה שאי אפשר לבטל (מחיקה / ביטול שיעור) - כפתור אדום
         bool destructive = accept.Contains("מחק") || accept.Contains("בטל") || accept.Contains("הסר") || accept.Contains("הפסק");
         ConfirmOkButton.BackgroundColor = destructive ? DestructiveText : Theme.Primary;
-        ConfirmOkButton.TextColor = destructive ? Colors.White : Theme.OnPrimary;
         Open(ConfirmPopup, () => tcs.TrySetResult(false));
         _confirmTcs = tcs;
         return tcs.Task;

@@ -73,7 +73,7 @@ public static class Appearance
             {
                 bool on = value == Current;
                 box.Background = on ? Theme.HeroBrush : new SolidColorBrush(Colors.Transparent);
-                label.TextColor = on ? Theme.OnPrimary : Theme.ButtonText;
+                label.TextColor = on ? Colors.White : Theme.ButtonText;
             }
         }
 

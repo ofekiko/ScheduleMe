@@ -722,7 +722,7 @@ html.graphite {
     --hero-shadow: 0 0 0 1px rgba(159, 178, 230, .25), 0 10px 24px rgba(0, 0, 0, .5);
     --hero-text: #fff; --hero-faded: rgba(255, 255, 255, .75); --hero-time: rgba(255, 255, 255, .92);
     --hero-tag-bg: rgba(255, 255, 255, .16); --hero-tag-text: #F8F8F6;
-    --hero-main-bg: #9FB2E6; --hero-main-text: #101114; --hero-sec-bg: rgba(255, 255, 255, .12); --hero-sec-text: #fff; --hero-sec-border: rgba(255, 255, 255, .25);
+    --hero-main-bg: #F8F8F6; --hero-main-text: #1F2D5C; --hero-sec-bg: rgba(255, 255, 255, .12); --hero-sec-text: #fff; --hero-sec-border: rgba(255, 255, 255, .25);
     --tab-icon-on: #101114;
     --bar-top: #17191D; --bar-bottom: #16181B; --bar-line: #26292F;
 }
@@ -732,14 +732,14 @@ html.graphite .topbar, html.graphite .top-stack { background: linear-gradient(18
 html.graphite .tab.active, html.graphite .menu-btn, html.graphite .topbar .back, html.graphite .top-avatar { color: #9FB2E6; }
 html.graphite .tab.active { background: transparent; }
 html.graphite .tab .icon { border-radius: 14px; padding: 4px 14px; }
-html.graphite .tab.active .icon { background: #9FB2E6; color: #101114; border-radius: 14px; padding: 4px 14px; }
+html.graphite .tab.active .icon { background: #3D5291; color: #fff; border-radius: 14px; padding: 4px 14px; }
 html.graphite .menu-btn:hover, html.graphite .topbar .back:hover, html.graphite .menu-item:hover { background: rgba(159, 178, 230, .16); }
 html.graphite .hero-card { background: var(--hero-card); border: 0; box-shadow: var(--hero-shadow); color: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html.graphite .hero-label, html.graphite .hero-card .meta, html.graphite .hero-card .meta-row { color: rgba(255, 255, 255, .75); }
 html.graphite .hero-card .meta-row > :nth-child(2) { color: rgba(255, 255, 255, .92); }
 html.graphite .hero-tag { background: rgba(255, 255, 255, .16); color: #F8F8F6; }
 html.graphite .hero-btn { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .25); color: #fff; }
-html.graphite .hero-btn.main { background: #9FB2E6; color: #101114; border-color: transparent; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+html.graphite .hero-btn.main { background: #F8F8F6; color: #1F2D5C; border-color: transparent; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
 html.graphite .meta, html.graphite .next-card .meta-row { color: #9FB2E6; }
 html.graphite .slot.taken { background: #191B1F; color: #555A63; }
 html.graphite .slot-wrap .slot { background: #1D2025; border-color: #30343C; }
@@ -910,17 +910,11 @@ html.flat.blue2 .wait-cta-btn { box-shadow: 0 2px 8px rgba(180, 120, 20, .15); }
 html.graphite .more, html.graphite .week-arrow, html.graphite .week-arrow .icon, html.graphite .btn.link { color: #9FB2E6; }
 html.flat.blue2 .handle { background: #C4C2BC; }
 html.flat.graphite .handle { background: #4A4E57; }
-/* dark: the selected time, day, option and main buttons use the same light blue as the selected tab, with dark text */
-html.flat.graphite { --sd-cta: #9FB2E6; --sd-glow: 0 6px 16px rgba(159, 178, 230, .22); }
-html.flat.graphite :is(.btn.primary, .push-on, .booking-form .choice.on, .slot-wrap .slot.sel, .slot-cta, .seg button.on, .day.sel, .mp-day.sel, .logo),
-html.flat.graphite :is(.btn.primary, .push-on, .booking-form .choice.on, .slot-wrap .slot.sel, .slot-cta, .seg button.on, .day.sel, .mp-day.sel, .logo) * { color: #101114; }
-
 /* worksheets: grades row, subject folders, sheet rows */
 .ws-grades { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
 .ws-grades::-webkit-scrollbar { display: none; }
 .ws-grades .chip { white-space: nowrap; flex: none; }
 .ws-grades .chip.on { background: var(--sd-cta, var(--primary)); color: #fff; border-color: transparent; }
-html.graphite .ws-grades .chip.on { color: #101114; }
 .ws-folders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ws-folder { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; text-align: start; margin: 0; }
 .ws-folder .icon { font-size: 26px; color: var(--primary-text, var(--primary)); }

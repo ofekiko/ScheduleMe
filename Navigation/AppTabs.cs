@@ -73,7 +73,9 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         if (Handler?.PlatformView is not Android.Views.View root) return;
         var top = root.RootView ?? root;
         AndroidX.ViewPager2.Widget.ViewPager2? pager = null;
+        Google.Android.Material.BottomNavigation.BottomNavigationView? tabBar = null;
         Walk(top);
+        if (pager != null && tabBar != null) KeepPageAboveBar(pager, tabBar);
 
         // שינוי הכיוון אחרי שהדפדפן כבר נטען יכול להשאיר אותו על דף אחר מהטאב הנבחר
         // (האפליקציה נפתחה על "יומן" במקום "בית") - מחזירים אותו לטאב הנבחר
@@ -92,11 +94,38 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             {
                 v.LayoutDirection = Android.Views.LayoutDirection.Rtl;
                 FloatingBar(bar);
+                tabBar = bar;
             }
             if (v is Android.Views.ViewGroup g)
                 for (int i = 0; i < g.ChildCount; i++)
                     if (g.GetChildAt(i) is { } child) Walk(child);
         }
+    }
+
+    /// <summary>
+    /// הדף נגמר בדיוק בראש הסרגל (כמו באתר: הכפתור "קביעת שיעור" כולו מעל הסרגל).
+    /// MAUI קובע את גובה הדף לפי הסרגל המקורי, ולא מתעדכן כשהסרגל צף מעל כפתורי הניווט.
+    /// </summary>
+    private static void KeepPageAboveBar(AndroidX.ViewPager2.Widget.ViewPager2 pager, Google.Android.Material.BottomNavigation.BottomNavigationView bar)
+    {
+        void Align()
+        {
+            if (bar.Height == 0 || pager.Height == 0 || pager.LayoutParameters is not Android.Views.ViewGroup.MarginLayoutParams lp) return;
+            int[] p = new int[2], b = new int[2];
+            pager.GetLocationInWindow(p);
+            bar.GetLocationInWindow(b);
+            int overlap = p[1] + pager.Height - b[1];
+            if (Math.Abs(overlap) <= 1) return;
+            lp.BottomMargin = Math.Max(0, lp.BottomMargin + overlap);
+            pager.LayoutParameters = lp;
+        }
+        if (bar.Tag?.ToString() != "aligned")
+        {
+            bar.Tag = "aligned";
+            bar.LayoutChange += (s, e) => bar.Post(Align);
+            pager.LayoutChange += (s, e) => bar.Post(Align);
+        }
+        bar.Post(Align);
     }
 
     /// <summary>
@@ -129,7 +158,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         AndroidX.Core.View.ViewCompat.RequestApplyInsets(bar);
 
         bar.ItemActiveIndicatorEnabled = true;
-        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(dark ? "#9FB2E6" : "#1F2D5C"));
+        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(dark ? "#3D5291" : "#1F2D5C"));
         bar.ItemActiveIndicatorWidth = Px(60);
         bar.ItemActiveIndicatorHeight = Px(32);
         bar.ItemActiveIndicatorShapeAppearance = Google.Android.Material.Shape.ShapeAppearanceModel.InvokeBuilder()
