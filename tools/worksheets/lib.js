@@ -48,7 +48,7 @@ const MINUS = '−';
 const num = n => (n < 0 ? MINUS + Math.abs(n) : String(n));
 const par = n => (n < 0 ? `(${num(n)})` : String(n));
 const frac = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
-const m = s => `<span class="m" dir="ltr">${s}</span>`;
+const m = s => `<span class="m" dir="ltr">${typeof s === "number" ? num(s) : s}</span>`;
 const sup = (b, e) => `${b}<sup>${e}</sup>`;
 const dec = (x, p = 2) => {
   const r = Math.round(x * 10 ** p) / 10 ** p;

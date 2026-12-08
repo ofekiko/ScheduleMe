@@ -112,31 +112,35 @@ add('g12-5-vec', G12, U(5, 'וקטורים'), 'וקטורים במרחב', r => 
 add('g12-5-growth', G12, U(5, 'גדילה ודעיכה'), 'גדילה ודעיכה', r => H.growth(r, 5));
 
 const CSS = `
-@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+@page { size: A4; margin: 14mm 13mm 14mm 13mm; }
 * { box-sizing: border-box; }
-body { font-family: Arial, "Segoe UI", sans-serif; color: #111827; font-size: 13.5pt; line-height: 1.45; margin: 0; }
-header { border-bottom: 2px solid #1F2D5C; padding-bottom: 6px; margin-bottom: 10px; }
-h1 { font-size: 20pt; font-weight: normal; margin: 0 0 2px; color: #1F2D5C; }
-.sub { color: #4B5563; font-size: 11.5pt; }
-.name { display: flex; gap: 28px; margin: 8px 0 12px; font-size: 11.5pt; color: #374151; }
+body { font-family: Arial, "Segoe UI", sans-serif; color: #111827; font-size: 13pt; line-height: 1.5; margin: 0; }
+header { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 2px solid #1F2D5C; padding-bottom: 6px; margin-bottom: 10px; }
+h1 { font-size: 20pt; font-weight: normal; margin: 0; color: #1F2D5C; }
+.sub { color: #4B5563; font-size: 11pt; }
+.name { display: flex; gap: 24px; margin: 6px 0 12px; font-size: 11pt; color: #374151; }
 .name span { flex: 1; border-bottom: 1px solid #9CA3AF; padding-bottom: 2px; }
-.intro { margin: 0 0 8px; color: #374151; }
-ol { margin: 0; padding-inline-start: 26px; }
-ol.c2 { columns: 2; column-gap: 28px; }
-ol li { margin: 0 0 14px; break-inside: avoid; }
-ol.c1 li { margin-bottom: 30px; }
-ol.c2 li { margin-bottom: 26px; }
+.intro { margin: 0 0 10px; color: #1F2D5C; background: #EEF1F8; border-radius: 8px; padding: 6px 12px; font-size: 11.5pt; }
+.qs { display: grid; gap: 10px; }
+.qs.c2 { grid-template-columns: 1fr 1fr; }
+.q { border: 1px solid #D5DAE5; border-radius: 10px; padding: 9px 12px 0; break-inside: avoid; display: flex; flex-direction: column; }
+.qs.c2 .q { min-height: 28mm; }
+.qs.c1 .q { min-height: 38mm; }
+.qh { display: flex; gap: 10px; align-items: flex-start; }
+.n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #1F2D5C; color: #fff; font-size: 10.5pt; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+.qt { flex: 1; }
+.work { flex: 1; margin: 8px -12px 0; border-top: 1px dashed #E1E5EE; }
 .m { unicode-bidi: isolate; white-space: nowrap; font-family: "Cambria Math", "Times New Roman", serif; font-size: 1.05em; }
 .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .9em; margin: 0 2px; }
 .fr > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
 .fr > span:last-child { padding: 0 3px; }
 .sys { display: inline-block; border-right: 2px solid #6B7280; padding-right: 8px; line-height: 1.8; }
 .answers { break-before: page; }
-.answers h2 { font-size: 15pt; font-weight: normal; color: #1F2D5C; border-bottom: 1px solid #D1D5DB; padding-bottom: 4px; }
-.answers ol { columns: 2; column-gap: 28px; font-size: 11.5pt; }
-.answers ol li { margin-bottom: 6px; }
-.answers ol.wide { columns: 1; }
-footer { margin-top: 18px; color: #9CA3AF; font-size: 9pt; text-align: center; }
+.answers h2 { font-size: 15pt; font-weight: normal; color: #1F2D5C; border-bottom: 2px solid #1F2D5C; padding-bottom: 4px; margin: 0 0 10px; }
+.as { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11.5pt; }
+.as.wide { grid-template-columns: 1fr; }
+.a { display: flex; gap: 8px; align-items: baseline; border-bottom: 1px solid #EEF0F4; padding: 3px 0 5px; break-inside: avoid; }
+.a .n { width: 20px; height: 20px; font-size: 9pt; background: #EEF1F8; color: #1F2D5C; margin-top: 0; align-self: flex-start; }
 `;
 
 function html(s, qs) {
@@ -147,8 +151,8 @@ function html(s, qs) {
 <header><h1>${s.title}</h1><div class="sub">${sub}</div></header>
 <div class="name"><span>שם:</span><span>תאריך:</span></div>
 ${s.intro ? `<p class="intro">${s.intro}</p>` : ''}
-<ol class="${s.cols === 2 ? 'c2' : 'c1'}">${qs.map(q => `<li>${q.q}</li>`).join('\n')}</ol>
-<section class="answers"><h2>תשובות</h2><ol class="${longAns ? 'wide' : ''}">${qs.map(q => `<li>${q.a}</li>`).join('\n')}</ol></section>
+<div class="qs ${s.cols === 2 ? 'c2' : 'c1'}">${qs.map((q, i) => `<div class="q"><div class="qh"><span class="n">${i + 1}</span><div class="qt">${q.q}</div></div><div class="work"></div></div>`).join('\n')}</div>
+<section class="answers"><h2>תשובות</h2><div class="as ${longAns ? 'wide' : ''}">${qs.map((q, i) => `<div class="a"><span class="n">${i + 1}</span><div>${q.a}</div></div>`).join('\n')}</div></section>
 </body></html>`;
 }
 
