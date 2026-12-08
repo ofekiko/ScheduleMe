@@ -141,11 +141,11 @@ public static class Theme
     /// <summary>הרקע של הכרטיס הבולט: כחול לילה עם הדרגה עדינה (בכהה קצת בהיר יותר, כדי שיבלוט על הגרפיט).</summary>
     public static Brush HeroCardBrush => Dark ? Vertical("#304274", "#24335F") : Vertical("#26376F", "#1F2D5C");
 
-    /// <summary>הכפתור / הבחירה הראשית: כחול לילה (בהיר) או כחול (כהה), הדרגה עדינה מלמעלה, טקסט לבן.</summary>
-    public static LinearGradientBrush HeroBrush => Dark ? Vertical("#4A5FA0", "#34477F") : Vertical("#2B3C78", "#1F2D5C");
+    /// <summary>הכפתור / הבחירה הראשית: כחול לילה (בהיר) או כחול (כהה), מלא, טקסט לבן.</summary>
+    public static Brush HeroBrush => new SolidColorBrush(Dark ? C("#3D5291") : Navy);
 
     // ---------------- צללים ("עומק רך") ----------------
-    // צל רך וקצר מתחת לכרטיסים ולשעות, וזוהר כחול מתחת לבחירה ולכפתור הראשי. בכהה הצל שחור וחזק יותר.
+    // צל רך וקצר מתחת לכרטיסים ולשעות, וצל צמוד וקטן מתחת לבחירה ולכפתור הראשי. בכהה הצל שחור וחזק יותר.
     private static Shadow MakeShadow(Color color, float opacity, float radius, float y) =>
         new() { Brush = new SolidColorBrush(color), Opacity = opacity, Radius = radius, Offset = new Point(0, y) };
     /// <summary>כרטיסים, שעות פנויות, ימים בסרגל.</summary>
@@ -153,7 +153,7 @@ public static class Theme
     /// <summary>הכרטיס הבולט.</summary>
     public static Shadow HeroShadow => Dark ? MakeShadow(C("#3D5291"), 0.45f, 20, 8) : MakeShadow(Navy, 0.30f, 20, 8);
     /// <summary>הכפתור הראשי, השעה והיום הנבחרים.</summary>
-    public static Shadow ButtonShadow => Dark ? MakeShadow(C("#3D5291"), 0.50f, 14, 5) : MakeShadow(Navy, 0.32f, 14, 5);
+    public static Shadow ButtonShadow => Dark ? MakeShadow(Colors.Black, 0.40f, 4, 2) : MakeShadow(Navy, 0.25f, 4, 2);
     /// <summary>מתחת לסרגל העליון.</summary>
     public static Shadow BarShadow => Dark ? MakeShadow(Colors.Black, 0.40f, 12, 2) : MakeShadow(C("#141E3C"), 0.07f, 10, 2);
     /// <summary>פינות: 14 לכרטיסים ולכרטיס הבולט, 12 לכפתורים ולשעות.</summary>

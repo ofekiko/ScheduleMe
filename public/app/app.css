@@ -861,7 +861,8 @@ html.flat.blue2 {
     --sd-bar: 0 2px 10px rgba(20, 30, 60, .07);
     --sd-tabs: 0 6px 20px rgba(20, 30, 60, .12);
     --sd-pop: 0 16px 40px rgba(20, 30, 60, .18);
-    --sd-cta: linear-gradient(180deg, #2B3C78, #1F2D5C);
+    --sd-cta: #1F2D5C;
+    --sd-press: 0 2px 4px rgba(31, 45, 92, .25);
     --sd-hero: linear-gradient(180deg, #26376F, #1F2D5C);
 }
 html.flat.graphite {
@@ -871,7 +872,8 @@ html.flat.graphite {
     --sd-bar: 0 2px 12px rgba(0, 0, 0, .4);
     --sd-tabs: 0 6px 20px rgba(0, 0, 0, .5);
     --sd-pop: 0 16px 40px rgba(0, 0, 0, .6);
-    --sd-cta: linear-gradient(180deg, #4A5FA0, #34477F);
+    --sd-cta: #3D5291;
+    --sd-press: 0 2px 4px rgba(0, 0, 0, .4);
     --sd-hero: linear-gradient(180deg, #304274, #24335F);
 }
 html.flat { --radius: 14px; }
@@ -881,16 +883,16 @@ html.flat .card, html.flat .lesson-card, html.flat .vac-card, html.flat .push-ba
 html.flat .box.hw, html.flat .box.mine, html.flat .file-row, html.flat .kid { box-shadow: var(--sd-card); border-radius: 14px; }
 html.flat .hero-card { background: var(--sd-hero); box-shadow: var(--sd-glow); border-radius: 14px; }
 html.flat .btn, html.flat .btn.small, html.flat .push-on, html.flat .hero-btn, html.flat .lc-btn, html.flat .field-input, html.flat .sheet-cancel { border-radius: 12px; }
-html.flat .btn.primary, html.flat .push-on { background: var(--sd-cta); box-shadow: var(--sd-glow); }
+html.flat .btn.primary, html.flat .push-on { background: var(--sd-cta); box-shadow: var(--sd-press); }
 html.flat .field-input:focus { box-shadow: var(--sd-ring); }
 html.flat .choice, html.flat .chip, html.flat .slot, html.flat .slot-wrap .slot, html.flat .slot-col .slot { border-radius: 12px; box-shadow: var(--sd-card); }
-html.flat .booking-form .choice.on, html.flat .slot-wrap .slot.sel { background: var(--sd-cta); box-shadow: var(--sd-ring), var(--sd-glow); }
+html.flat .booking-form .choice.on, html.flat .slot-wrap .slot.sel { background: var(--sd-cta); box-shadow: var(--sd-press); }
 html.flat .slot.here, html.flat .slot-col .slot.here { box-shadow: none; }
-html.flat .slot-cta { background: var(--sd-cta); border-radius: 12px; box-shadow: var(--sd-glow); }
-html.flat .seg button.on { background: var(--sd-cta); box-shadow: var(--sd-glow); }
+html.flat .slot-cta { background: var(--sd-cta); border-radius: 12px; box-shadow: var(--sd-press); }
+html.flat .seg button.on { background: var(--sd-cta); box-shadow: var(--sd-press); }
 html.flat .day { background: var(--f-surface); box-shadow: var(--sd-card); border-radius: 12px; }
 html.flat .day.past, html.flat .day.sat { background: transparent; box-shadow: none; }
-html.flat .day.sel, html.flat .day.sel.past, html.flat .mp-day.sel { background: var(--sd-cta); box-shadow: var(--sd-glow); }
+html.flat .day.sel, html.flat .day.sel.past, html.flat .mp-day.sel { background: var(--sd-cta); box-shadow: var(--sd-press); }
 html.flat .dialog, html.flat .busy-card { box-shadow: var(--sd-pop); border-radius: 16px; }
 html.flat .sheet { box-shadow: var(--sd-pop); border-radius: 16px 16px 0 0; }
 html.flat .sheet-row .sheet-btn { border-radius: 12px; }

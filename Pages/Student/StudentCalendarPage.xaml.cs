@@ -254,7 +254,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             {
                 BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : vacation ? VacationBg : Theme.Surface,
                 Background = selected ? Theme.HeroBrush : null,
-                // היום הנבחר זוהר, ימים רגילים מורמים בצל רך, שבת שטוחה
+                // היום הנבחר מלא עם צל צמוד, ימים רגילים מורמים בצל רך, שבת שטוחה
                 Shadow = selected ? Theme.ButtonShadow : saturday ? null : Theme.CardShadow,
                 StrokeThickness = 0,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
