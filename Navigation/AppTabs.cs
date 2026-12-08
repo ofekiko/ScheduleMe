@@ -18,7 +18,8 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         // אם המצב השתנה בזמן שהטאבים נבנו (למשל בפתיחה, לפני שהטלפון דיווח שהוא כהה)
         Appearing += (s, e) => { if (BuiltKey != Theme.Key) App.CheckTheme(); };
         BarBackgroundColor = Theme.Surface;
-        SelectedTabColor = Theme.Primary;
+        // הטקסט של הטאב הנבחר: בכהה לבן (הכחול לא נראה טוב על הסרגל הכהה)
+        SelectedTabColor = Theme.Dark ? Colors.White : Theme.Primary;
         UnselectedTabColor = Theme.Slate;
         On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetToolbarPlacement(ToolbarPlacement.Bottom);
         // אין מעבר בין טאבים בהחלקה - ההחלקה שמורה למעבר ימים ביומן (CalendarSwipe)

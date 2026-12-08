@@ -729,7 +729,8 @@ html.graphite {
 html.graphite body { background: linear-gradient(180deg, #17191D 0%, #101114 100%) fixed; }
 html.graphite a { color: #9FB2E6; }
 html.graphite .topbar, html.graphite .top-stack { background: linear-gradient(180deg, var(--bar-top), var(--bar-bottom)); box-shadow: none; }
-html.graphite .tab.active, html.graphite .menu-btn, html.graphite .topbar .back, html.graphite .top-avatar { color: #9FB2E6; }
+html.graphite .tab.active { color: #fff; }
+html.graphite .menu-btn, html.graphite .topbar .back, html.graphite .top-avatar { color: #9FB2E6; }
 html.graphite .tab.active { background: transparent; }
 html.graphite .tab .icon { border-radius: 14px; padding: 4px 14px; }
 html.graphite .tab.active .icon { background: #3D5291; color: #fff; border-radius: 14px; padding: 4px 14px; }
