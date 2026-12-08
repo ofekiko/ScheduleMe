@@ -54,6 +54,9 @@ public static class FirebaseService
     public static void SignOut()
     {
         RememberMe = false;
+        // השם והמסך השמורים לכניסה מהירה - לא נשארים במכשיר אחרי התנתקות
+        if (CurrentUid is { } uid)
+            foreach (var k in new[] { $"fast_name_{uid}", $"fast_terms_{uid}", $"home_snapshot_{uid}" }) Preferences.Default.Remove(k);
         Auth.SignOut();
     }
 

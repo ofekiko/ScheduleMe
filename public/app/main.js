@@ -234,10 +234,22 @@ async function startSession() {
         await alertBox("גרסת הדפדפן היא לתלמידים", "כמורה, השתמש באפליקציית האנדרואיד.");
         return;
     }
-    try {
-        state.profile = await loadProfile();
-    } catch {
-        state.profile = null;
+    // כניסה מהירה: הפרופיל השמור מהכניסה הקודמת פותח מיד, והעדכני נטען ברקע
+    const cacheKey = "profile_" + u.uid;
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(cacheKey) || "null"); } catch { }
+    if (cached && cached.TermsAccepted === TERMS_VERSION) {
+        state.profile = cached;
+        loadProfile().then(p => {
+            if (p) { state.profile = p; localStorage.setItem(cacheKey, JSON.stringify(p)); }
+            else if (p === null && auth.currentUser) logout(); // החשבון נמחק
+        }).catch(() => { });
+    } else {
+        try {
+            state.profile = await loadProfile();
+        } catch {
+            state.profile = null;
+        }
     }
     if (!state.profile) {
         // יכול לקרות לרגע מיד אחרי הרשמה; אם עדיין אין - החשבון לא שלם
@@ -257,6 +269,7 @@ async function startSession() {
         await saveProfile({ TermsAccepted: TERMS_VERSION }).catch(() => { });
         state.profile.TermsAccepted = TERMS_VERSION;
     }
+    try { localStorage.setItem(cacheKey, JSON.stringify(state.profile)); } catch { }
     state.user = u;
     refreshPush(); // ברקע
     const openHome = launchedFresh && currentRoute() === "calendar";
@@ -267,6 +280,8 @@ async function startSession() {
 
 export async function logout() {
     // ההתראות ממשיכות להגיע גם אחרי התנתקות (כמו באפליקציה), לכן לא מוחקים את הטוקן
+    const uid = auth.currentUser && auth.currentUser.uid;
+    if (uid) { localStorage.removeItem("profile_" + uid); localStorage.removeItem("home_snapshot_" + uid); }
     await signOut(auth);
     state.user = null; state.profile = null;
     go("login");

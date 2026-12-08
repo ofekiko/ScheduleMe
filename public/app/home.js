@@ -46,12 +46,34 @@ export async function renderHome() {
         cards), { tab: "home" });
     refreshUnread();
 
+    // תמונת מצב של המסך האחרון, שמורה בדפדפן: מציירים אותה מיד ומרעננים מהשרת ברקע
+    const key = "home_snapshot_" + (state.user && state.user.uid);
+    let showing = false;
+    try {
+        const snap = JSON.parse(localStorage.getItem(key) || "null");
+        if (snap) { paintHome(cards, { status: "fulfilled", value: { days: { x: snap.lessons } } }, { status: "fulfilled", value: snap.notes }); showing = true; }
+    } catch { }
+
     const now = israelNow();
     const [sched, notes] = await Promise.allSettled([
         api.getSchedule(now.date, addDays(now.date, Math.max(state.rules.maxDaysAhead || 14, 14))),
         api.myLessonNotes()
     ]);
+    if (!cards.isConnected) return; // עברו למסך אחר בינתיים
+    const ok = sched.status === "fulfilled" && notes.status === "fulfilled";
+    // אין רשת אבל כבר מוצג המסך השמור: משאירים אותו במקום הודעת שגיאה
+    if (!ok && showing) return;
+    if (ok) {
+        try {
+            const lessons = Object.values(sched.value.days || {}).flat().filter(l => l.IsMine);
+            localStorage.setItem(key, JSON.stringify({ lessons, notes: notes.value.slice(0, 10) }));
+        } catch { }
+    }
+    paintHome(cards, sched, notes);
+}
 
+function paintHome(cards, sched, notes) {
+    const now = israelNow();
     const parts = [];
     const list = notes.status === "fulfilled" ? notes.value : [];
     const hw = list.find(n => n.Homework && n.Homework.trim());

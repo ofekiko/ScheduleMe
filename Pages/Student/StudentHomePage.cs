@@ -65,9 +65,33 @@ public class StudentHomePage : ContentPage
         }
     }
 
+    // תמונת מצב של המסך האחרון, שמורה במכשיר: בפתיחה מציירים אותה מיד ומרעננים מהשרת ברקע
+    private static string SnapshotKey => $"home_snapshot_{FirebaseService.CurrentUid}";
+    private class Snapshot
+    {
+        public List<ScheduleEntry> Lessons { get; set; } = new();
+        public List<LessonNote> Notes { get; set; } = new();
+    }
+
+    private bool PaintSnapshot()
+    {
+        try
+        {
+            string json = Preferences.Default.Get(SnapshotKey, "");
+            if (json.Length == 0) return false;
+            var snap = System.Text.Json.JsonSerializer.Deserialize<Snapshot>(json);
+            if (snap == null) return false;
+            Paint(snap.Lessons, snap.Notes, scheduleFailed: false);
+            return true;
+        }
+        catch (Exception ex) { AppLog.Error("Home.Snapshot", ex); return false; }
+    }
+
     private async Task Load()
     {
-        if (_cards.Children.Count == 0)
+        bool showing = _cards.Children.Count > 0 && _cards.Children[0] is not OfekTutor.Controls.GradientSpinner;
+        if (!showing) showing = PaintSnapshot();
+        if (!showing && _cards.Children.Count == 0)
             _cards.Children.Add(new OfekTutor.Controls.GradientSpinner { Margin = new Thickness(0, 60, 0, 0) });
 
         DateTime today = IsraelTime.Today;
@@ -76,25 +100,45 @@ public class StudentHomePage : ContentPage
         var notesTask = CloudFunctions.MyLessonNotes();
         _ = MessagesState.Refresh();
 
-        ScheduleEntry? next = null;
-        int upcoming = 0;
+        List<ScheduleEntry> mine = new();
         bool scheduleFailed = false;
         try
         {
             var result = await scheduleTask;
-            var mine = result.Days.Values.SelectMany(d => d).Where(l => l.IsMine)
-                .Where(l => DateTime.Parse(l.DateString).Add(TimeSpan.Parse(l.StartTimeString)).AddMinutes(l.DurationMinutes) > IsraelTime.Now)
-                .OrderBy(l => l.DateString + l.StartTimeString).ToList();
-            next = mine.FirstOrDefault();
-            upcoming = mine.Count(l => DateTime.Parse(l.DateString) < today.AddDays(14));
+            mine = result.Days.Values.SelectMany(d => d).Where(l => l.IsMine).ToList();
         }
         catch (Exception ex) { AppLog.Error("Home.Schedule", ex); scheduleFailed = true; }
 
         List<LessonNote> notes = new();
+        bool notesFailed = false;
         try { notes = await notesTask; }
-        catch (Exception ex) { AppLog.Error("Home.Notes", ex); }
+        catch (Exception ex) { AppLog.Error("Home.Notes", ex); notesFailed = true; }
         await profileTask;
         PaintGreeting();
+
+        // אין רשת אבל כבר מוצג המסך השמור: משאירים אותו במקום להחליף בהודעת שגיאה
+        if ((scheduleFailed || notesFailed) && showing) return;
+
+        if (!scheduleFailed && !notesFailed)
+        {
+            try
+            {
+                var snap = new Snapshot { Lessons = mine, Notes = notes.Take(10).ToList() };
+                Preferences.Default.Set(SnapshotKey, System.Text.Json.JsonSerializer.Serialize(snap));
+            }
+            catch (Exception ex) { AppLog.Error("Home.SaveSnapshot", ex); }
+        }
+        Paint(mine, notes, scheduleFailed);
+    }
+
+    private void Paint(List<ScheduleEntry> lessons, List<LessonNote> notes, bool scheduleFailed)
+    {
+        DateTime today = IsraelTime.Today;
+        var mine = lessons
+            .Where(l => DateTime.Parse(l.DateString).Add(TimeSpan.Parse(l.StartTimeString)).AddMinutes(l.DurationMinutes) > IsraelTime.Now)
+            .OrderBy(l => l.DateString + l.StartTimeString).ToList();
+        ScheduleEntry? next = mine.FirstOrDefault();
+        int upcoming = mine.Count(l => DateTime.Parse(l.DateString) < today.AddDays(14));
 
         _cards.Children.Clear();
         _cards.Children.Add(scheduleFailed ? ErrorCard() : next == null ? NoLessonCard() : NextLessonCard(next));

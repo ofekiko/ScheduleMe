@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.Maui.Controls;
 using Plugin.Firebase.CloudMessaging;
 using Firebase.Database.Query;
+using Firebase.Auth;
 using System;
 
 namespace OfekTutor;
@@ -52,6 +53,10 @@ public partial class LoginPage : ContentPage
             LoginFormLayout.IsVisible = false;
             LoadingLayout.IsVisible = true;
             RememberMeCheckBox.IsChecked = true;
+
+            // כניסה מהירה: אם כבר נכנסו מהמכשיר הזה, פותחים מיד את האפליקציה עם השם השמור,
+            // והבדיקות (טוקן, פרטי התלמיד, התראות) רצות ברקע. אם החשבון נחסם או הסיסמה שונתה - חוזרים להתחברות.
+            if (TryFastStart()) return;
 
             _isProcessingLogin = true;
             try
@@ -148,34 +153,16 @@ public partial class LoginPage : ContentPage
         // קוראים רק את הרשומה של התלמיד עצמו (לפי ה-UID), לא את כל התלמידים.
         var currentStudent = await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
         string studentName = currentStudent?.FullName ?? loggedInEmail;
+        if (currentStudent != null) RememberStudent(uid, studentName, currentStudent.TermsAccepted);
 
         if (showWelcome)
         {
             await Popups.ShowAlert("מעולה!", "התחברת בהצלחה.", "המשך");
         }
 
-#if ANDROID
-        try
-        {
-            // מאנדרואיד 13 צריך לבקש הרשאה להצגת התראות, אחרת התזכורות נחסמות בשקט.
-            if (OperatingSystem.IsAndroidVersionAtLeast(33))
-            {
-                await Permissions.RequestAsync<Permissions.PostNotifications>();
-            }
-
-            await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
-            string fcmToken = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
-
-            if (currentStudent != null && !string.IsNullOrEmpty(fcmToken))
-            {
-                await FirebaseService.Db.Child("Students").Child(uid).PatchAsync(new { FcmToken = fcmToken });
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Error("push token registration", ex);
-        }
-#endif
+        // ההרשאה להתראות נשאלת כאן (לפני שעוברים מסך), אבל רישום הכתובת לשרת רץ ברקע ולא מעכב את הכניסה
+        await RequestNotificationPermission();
+        if (currentStudent != null) _ = RegisterPushToken(uid);
 
         // חשבון שנרשם לפני התקנון (או לפני העדכון האחרון שלו): מאשרים פעם אחת
         if (currentStudent != null && currentStudent.TermsAccepted != TermsPage.LastUpdated)
@@ -196,6 +183,105 @@ public partial class LoginPage : ContentPage
         }
 
         App.SetRoot(new StudentTabs(studentName, loggedInEmail));
+    }
+
+    // ---- כניסה מהירה ----
+    private static string NameKey(string uid) => $"fast_name_{uid}";
+    private static string TermsKey(string uid) => $"fast_terms_{uid}";
+
+    private static void RememberStudent(string uid, string name, string? termsAccepted)
+    {
+        Preferences.Default.Set(NameKey(uid), name);
+        Preferences.Default.Set(TermsKey(uid), termsAccepted ?? "");
+    }
+
+    /// <summary>פותח את האפליקציה מיד, בלי לחכות לרשת. רק אם כבר נכנסו מהמכשיר הזה והתקנון מאושר.</summary>
+    private bool TryFastStart()
+    {
+        string? uid = FirebaseService.CurrentUid;
+        string email = FirebaseService.CurrentEmail ?? "";
+        if (string.IsNullOrEmpty(uid)) return false;
+
+        bool admin = FirebaseService.IsAdmin(email);
+        string name = Preferences.Default.Get(NameKey(uid), "");
+        if (!admin && (name.Length == 0 || Preferences.Default.Get(TermsKey(uid), "") != TermsPage.LastUpdated)) return false;
+
+        AppLog.Info("LoginPage: fast start");
+        App.SetRoot(admin ? new TeacherTabs() : new StudentTabs(name, email));
+        _ = VerifyInBackground(uid, admin);
+        return true;
+    }
+
+    /// <summary>הבדיקות שהיו מעכבות את הפתיחה: האם ההתחברות עדיין בתוקף, השם העדכני והתראות.</summary>
+    private static async Task VerifyInBackground(string uid, bool admin)
+    {
+        try
+        {
+            await FirebaseService.Auth.User.GetIdTokenAsync(true);
+        }
+        catch (FirebaseAuthException ex) when (ex.Reason is AuthErrorReason.UserDisabled or AuthErrorReason.UserNotFound
+            or AuthErrorReason.InvalidIDToken or AuthErrorReason.InvalidAccessToken or AuthErrorReason.LoginCredentialsTooOld)
+        {
+            // החשבון נחסם / נמחק / הסיסמה שונתה: חוזרים למסך ההתחברות
+            AppLog.Error("Fast start: session rejected", ex);
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                try { FirebaseService.SignOut(); } catch (Exception signOutEx) { AppLog.Error("SignOut", signOutEx); }
+                MessagesState.Reset();
+                if (Application.Current?.Windows.Count > 0)
+                    Application.Current.Windows[0].Page = new AppNavigationPage(new LoginPage());
+            });
+            return;
+        }
+        catch (Exception ex)
+        {
+            // אין רשת וכדומה: ממשיכים עם מה שיש, הבקשות הבאות ינסו שוב
+            AppLog.Error("Fast start: token refresh", ex);
+        }
+
+        if (admin) return;
+        try
+        {
+            var student = await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
+            if (student == null) return;
+            // אם התקנון עודכן, בפתיחה הבאה הכניסה תהיה הרגילה ותבקש לאשר אותו
+            RememberStudent(uid, student.FullName ?? Preferences.Default.Get(NameKey(uid), ""), student.TermsAccepted);
+        }
+        catch (Exception ex) { AppLog.Error("Fast start: student", ex); }
+
+        await MainThread.InvokeOnMainThreadAsync(RequestNotificationPermission);
+        await RegisterPushToken(uid);
+    }
+
+    /// <summary>מאנדרואיד 13 צריך לבקש הרשאה להצגת התראות, אחרת התזכורות נחסמות בשקט.</summary>
+    private static async Task RequestNotificationPermission()
+    {
+#if ANDROID
+        try
+        {
+            if (OperatingSystem.IsAndroidVersionAtLeast(33))
+                await Permissions.RequestAsync<Permissions.PostNotifications>();
+        }
+        catch (Exception ex) { AppLog.Error("notification permission", ex); }
+#else
+        await Task.CompletedTask;
+#endif
+    }
+
+    private static async Task RegisterPushToken(string uid)
+    {
+#if ANDROID
+        try
+        {
+            await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
+            string fcmToken = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
+            if (!string.IsNullOrEmpty(fcmToken))
+                await FirebaseService.Db.Child("Students").Child(uid).PatchAsync(new { FcmToken = fcmToken });
+        }
+        catch (Exception ex) { AppLog.Error("push token registration", ex); }
+#else
+        await Task.CompletedTask;
+#endif
     }
 
     private async void OnGoToRegisterClicked(object sender, EventArgs e)
