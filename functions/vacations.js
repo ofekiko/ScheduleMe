@@ -83,7 +83,7 @@ async function cancelForVacation(date, item, vacation) {
             `${notify.whose(kidName)} ב${subject} שנקבע ל${when} בשעה ${item.start} בוטל - לא יתקיימו שיעורים בתאריך הזה.`,
             ...(item.kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות שאחרי.`] : []),
             "",
-            "אפשר לקבוע שיעור אחר דרך האפליקציה. אם יש שאלות, אפשר פשוט להשיב למייל הזה."
+            "אפשר לקבוע שיעור אחר דרך האפליקציה. לשאלות אפשר להשיב למייל הזה."
         ])
     });
 }

@@ -26,7 +26,7 @@ export async function renderLessons() {
         history = res.history || [];
     } catch (e) {
         list.replaceChildren();
-        return alertBox("שגיאה", e.message || "לא הצלחנו לטעון את השיעורים.");
+        return alertBox("השיעורים לא נטענו", e.message || "נסו שוב בעוד רגע.");
     }
 
     notesCache = null;
@@ -97,7 +97,7 @@ export async function renderNotes() {
     screen("סיכומים ושיעורי בית", list, { tab: "notes" });
     let notes;
     try { notes = await api.myLessonNotes(); }
-    catch (e) { list.replaceChildren(); return alertBox("שגיאה", e.message || "לא הצלחנו לטעון את הסיכומים."); }
+    catch (e) { list.replaceChildren(); return alertBox("הסיכומים לא נטענו", e.message || "נסו שוב בעוד רגע."); }
 
     if (!notes.length) {
         list.replaceChildren(h("div", { class: "empty" }, icon("menu_book"), h("h2", {}, "עדיין אין סיכומים"), "אחרי שיעור, אופק יכול לכתוב כאן סיכום ושיעורי בית."));

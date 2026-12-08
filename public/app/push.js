@@ -114,7 +114,7 @@ async function doEnablePush() {
     if (permission !== "granted") return false;
     try {
         if (!(await register())) throw new Error("no token");
-        toast("ההתראות הופעלו 🔔");
+        toast("ההתראות הופעלו");
         return true;
     } catch (e) {
         console.warn("enablePush", e);
@@ -155,7 +155,7 @@ export async function forgetPush() {
 function iosHelp() {
     return alertBox("התראות באייפון",
         "באייפון אפשר לקבל התראות רק מהאתר שנוסף למסך הבית:\n\n" +
-        "1. לוחצים על כפתור השיתוף ⬆️ למטה ב-Safari\n" +
+        "1. לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה) למטה ב-Safari\n" +
         "2. בוחרים \"הוספה למסך הבית\"\n" +
         "3. פותחים את ScheduleMe מהמסך הבית ולוחצים שוב על \"הפעלת התראות\"");
 }
@@ -190,7 +190,7 @@ export function pushRow() {
     const btn = h("button", { class: "btn primary small" }, "הפעלה");
     const paint = () => {
         const s = pushState();
-        status.textContent = { on: "פעילות בדפדפן הזה ✓", off: "לא פעילות בדפדפן הזה", denied: "חסומות בדפדפן", "ios-install": "דורש הוספה למסך הבית", unsupported: "הדפדפן לא תומך" }[s];
+        status.textContent = { on: "פעילות בדפדפן הזה", off: "לא פעילות בדפדפן הזה", denied: "חסומות בדפדפן", "ios-install": "דורש הוספה למסך הבית", unsupported: "הדפדפן לא תומך" }[s];
         btn.style.display = s === "on" || s === "unsupported" ? "none" : "";
     };
     btn.addEventListener("click", () => busyClick(btn, async () => { await enablePush(); paint(); }));

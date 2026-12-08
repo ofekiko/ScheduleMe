@@ -182,7 +182,7 @@ function renderRegister() {
             try {
                 await register(email.value, pass.value, profile);
                 registering = false;
-                await alertBox("ברוכים הבאים!", `ההרשמה בוצעה בהצלחה, ${profile.FullName}.`, "המשך");
+                await alertBox("נרשמת", `ההרשמה הושלמה, ${profile.FullName}.`, "המשך");
                 await startSession();
             } catch (ex) {
                 err.textContent = /email-already/i.test(ex.code || "") ? "כבר יש חשבון עם האימייל הזה. אפשר להתחבר." :

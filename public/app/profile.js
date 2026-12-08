@@ -80,15 +80,15 @@ export function renderDetails() {
 async function changePassword() {
     if (!await confirmBox("שינוי סיסמה", "לשלוח לך קישור לאיפוס הסיסמה במייל?", "כן, שלח", "ביטול")) return;
     try { await resetPassword(auth.currentUser.email); await alertBox("נשלח", "בדקו את תיבת הדואר (או הספאם) כדי להגדיר סיסמה חדשה."); }
-    catch { await alertBox("שגיאה", "לא הצלחנו לשלוח את מייל האיפוס."); }
+    catch { await alertBox("מייל האיפוס לא נשלח", "נסו שוב בעוד רגע."); }
 }
 
 async function deleteAccount() {
     if (!await confirmBox("מחיקת החשבון", "החשבון, הפרטים והשיעורים העתידיים שלך יימחקו. אי אפשר לבטל את זה.", "המשך", "ביטול", true)) return;
-    if (!await confirmBox("בטוח?", "זו הפעם האחרונה לחזור בך. למחוק את החשבון לצמיתות?", "כן, מחק", "ביטול", true)) return;
+    if (!await confirmBox("בטוח/ה?", "למחוק את החשבון לצמיתות?", "כן, למחוק", "ביטול", true)) return;
     try { await withBusy("מוחק את החשבון...", () => api.deleteMyAccount()); }
     catch (e) { return alertBox("החשבון לא נמחק", e.message); }
-    await alertBox("החשבון נמחק", "החשבון נמחק. תודה שלמדת עם אופק!");
+    await alertBox("החשבון נמחק", "תודה שלמדת עם אופק.");
     logout();
 }
 

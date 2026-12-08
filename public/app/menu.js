@@ -156,7 +156,7 @@ export async function renderMessages() {
     screen("הודעות", list, { back: () => history.length > 1 ? history.back() : go("home"), end: selectBtn });
     let items;
     try { items = (await loadMessages()).items; }
-    catch (e) { list.replaceChildren(); return alertBox("שגיאה", "לא הצלחנו לטעון את ההודעות."); }
+    catch (e) { list.replaceChildren(); return alertBox("ההודעות לא נטענו", "נסו שוב בעוד רגע."); }
     markMessagesSeen().catch(() => {});
     setUnread(0);
     const empty = () => h("div", { class: "empty" }, icon("forum"), h("h2", {}, "אין הודעות"), "כאן יופיעו הודעות מאופק, תזכורות לשיעורים ועדכונים.");
@@ -194,7 +194,7 @@ export async function renderMessages() {
             if (results[k].status === "fulfilled") { items.splice(items.indexOf(m), 1); cards.get(m).remove(); cards.delete(m); }
             else cards.get(m).classList.remove("gone");
         });
-        if (results.some(r => r.status === "rejected")) alertBox("שגיאה", "לא הצלחנו למחוק חלק מההודעות.");
+        if (results.some(r => r.status === "rejected")) alertBox("חלק מההודעות לא נמחקו", "נסו שוב בעוד רגע.");
         setSelecting(false);
         done();
     }
@@ -214,7 +214,7 @@ export async function renderMessages() {
                 setTimeout(() => { card.remove(); cards.delete(m); done(); }, 150);
             } catch (e) {
                 card.classList.remove("gone");
-                alertBox("שגיאה", "לא הצלחנו למחוק את ההודעה.");
+                alertBox("ההודעה לא נמחקה", "נסו שוב בעוד רגע.");
             }
         }
         return card;

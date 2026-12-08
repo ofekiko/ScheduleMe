@@ -721,7 +721,7 @@ exports.cancelLesson = regional.https.onCall(async (data, context) => {
                     `${notify.whose(kidName)} ב${subject} שנקבע ל${when} בשעה ${item.start} בוטל.`,
                     ...(kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות הבאים.`] : []),
                     "",
-                    "אפשר לקבוע שיעור אחר דרך האפליקציה. אם יש שאלות, אפשר פשוט להשיב למייל הזה."
+                    "אפשר לקבוע שיעור אחר דרך האפליקציה. לשאלות אפשר להשיב למייל הזה."
                 ])
             });
         }
@@ -747,7 +747,7 @@ exports.cancelLesson = regional.https.onCall(async (data, context) => {
                 `ביטלת את השיעור${kidName ? ` של ${kidName}` : ""} ב${subject} שנקבע ל${when} בשעה ${item.start}.`,
                 ...(kind === "recurring" ? [`${notify.whose(kidName, true)} ממשיך כרגיל בשבועות הבאים.`] : []),
                 "",
-                "מוזמן/ת לקבוע שיעור אחר דרך האפליקציה."
+                "אפשר לקבוע שיעור אחר באפליקציה."
             ])
         })
     ]);
@@ -798,7 +798,7 @@ exports.adminStopRecurring = regional.https.onCall(async (data, context) => {
             emailBody: name => notify.studentEmail(name, [
                 `${notify.whose(kidName, true)} ב${subject} בימי ${day} בשעה ${record.StartTime} הופסק החל מ${from}.`,
                 "",
-                "אפשר להמשיך לקבוע שיעורים דרך האפליקציה. אם יש שאלות, אפשר פשוט להשיב למייל הזה."
+                "אפשר להמשיך לקבוע שיעורים דרך האפליקציה. לשאלות אפשר להשיב למייל הזה."
             ])
         });
     }
@@ -851,7 +851,7 @@ function validateAdminCreate(req, dayItems) {
     if (findConflict(startMin, endMin, dayItems)) {
         throw new HttpsError("failed-precondition", isLesson
             ? "לא ניתן לקבוע את השיעור מכיוון שהוא מתנגש עם שיעור קיים או חסימה."
-            : "לא ניתן לחסום את הזמן הזה כי כבר יש בו שיעור או חסימה. אנא פנה את המשבצת קודם.");
+            : "אי אפשר לחסום את הזמן הזה כי כבר יש בו שיעור או חסימה. קודם צריך לפנות אותו.");
     }
 }
 
@@ -1130,7 +1130,7 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
                 }),
                 notify.notifyStudent(email, {
                     emailSubject: `משך השיעור השתנה: ${when}`,
-                    emailBody: name => notify.studentEmail(name, [`שינית את משך השיעור${kidName ? ` של ${kidName}` : ""} ב${subject} ב${when} ${change}.`, ...recurringNote, "", "נתראה!"])
+                    emailBody: name => notify.studentEmail(name, [`שינית את משך השיעור${kidName ? ` של ${kidName}` : ""} ב${subject} ב${when} ${change}.`, ...recurringNote])
                 })
             ]);
         }
@@ -1162,9 +1162,7 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
                 emailSubject: `השיעור הועבר ל${newWhen}`,
                 emailBody: name => notify.studentEmail(name, [
                     `העברת את השיעור${kidName ? ` של ${kidName}` : ""} ב${subject} מ${oldWhen} ל${newWhen}.`,
-                    ...recurringNote,
-                    "",
-                    "נתראה!"
+                    ...recurringNote
                 ])
             })
         ]);
@@ -1348,7 +1346,7 @@ exports.updateLessonDetails = regional.https.onCall(async (data, context) => {
             }),
             notify.notifyStudent(email, {
                 emailSubject: `פרטי השיעור השתנו: ${when}`,
-                emailBody: name => notify.studentEmail(name, [`עדכנת את השיעור${kidName ? ` של ${kidName}` : ""} ב${when}:`, ...parts, ...recurringNote, "", "נתראה!"])
+                emailBody: name => notify.studentEmail(name, [`עדכנת את השיעור${kidName ? ` של ${kidName}` : ""} ב${when}:`, ...parts, ...recurringNote])
             })
         ]);
     }

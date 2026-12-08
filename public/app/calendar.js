@@ -47,7 +47,7 @@ async function reload() {
         cal.days = {}; cal.loadedWeeks.clear(); cal.vacations = {};
         apply(result, from, to);
     } catch (e) {
-        await alertBox("שגיאה", e.message || "לא הצלחנו לטעון את היומן.");
+        await alertBox("היומן לא נטען", e.message || "בדקו את החיבור ונסו שוב.");
     }
     draw();
 }
@@ -57,7 +57,7 @@ async function ensureWeek(date) {
     draw();
     const [from, to] = rangeFor(date);
     try { apply(await api.getSchedule(from, to), from, to); }
-    catch (e) { await alertBox("שגיאה", e.message || "לא הצלחנו לטעון את היומן."); }
+    catch (e) { await alertBox("היומן לא נטען", e.message || "בדקו את החיבור ונסו שוב."); }
     draw();
 }
 
@@ -278,8 +278,8 @@ function draw() {
     if (cal.waitlist.has(s)) {
         const w = cal.waitTimes[s];
         body.append(h("button", { class: "banner warn", onclick: () => leaveWaitlist(s) }, icon("notifications_active"),
-            w ? `את/ה ברשימת ההמתנה לשעה ${w.Start} (${lengthText(w.Duration)}) - נודיע לך כשהיא תתפנה. (לחיצה להסרה)`
-              : "את/ה ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)"));
+            w ? `נרשמת לרשימת ההמתנה לשעה ${w.Start} (${lengthText(w.Duration)}) - נודיע לך כשהיא תתפנה. (לחיצה להסרה)`
+              : "נרשמת לרשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)"));
     }
 
     // ---- השיעורים שלי ----
@@ -446,7 +446,7 @@ async function onFreeSlot(time) {
     let kids = [];
     if (isFamily()) {
         const all = kidList();
-        if (!all.length) { await alertBox("אין ילדים בחשבון", "כדי לקבוע שיעור, הוסיפו את הילדים ב\"פרופיל\" (בתפריט ☰)."); return; }
+        if (!all.length) { await alertBox("אין ילדים בחשבון", "כדי לקבוע שיעור, הוסיפו את הילדים ב\"פרופיל\" שבתפריט."); return; }
         const busyKids = new Set(entriesFor(date).filter(l => l.IsMine && l.KidId).map(l => l.KidId));
         kids = all.filter(([id]) => !busyKids.has(id));
         if (!kids.length) { await alertBox("לא ניתן לקבוע", "לכל הילדים כבר יש שיעור ביום הזה."); return; }
@@ -514,7 +514,7 @@ async function onFreeSlot(time) {
     const booked = entriesFor(date).find(l => l.IsMine && l.StartTimeString === time) ||
         { DateString: date, StartTimeString: time, DurationMinutes: duration, Subject: subject, KidId: kid.kidId, StudentName: kid.kidName, IsOnline: online };
     const add = await sheet(`השיעור נקבע\n${kid.kidName ? kid.kidName + " · " : ""}${dayName(date)} בשעה ${time}`,
-        [{ text: "הוספה ליומן שלי", icon: "event", value: "add" }], "מעולה",
+        [{ text: "הוספה ליומן שלי", icon: "event", value: "add" }], "סגירה",
         sent ? h("div", { class: "pre center muted", style: "margin-bottom:8px" }, sent.trim()) : null);
     if (add === "add") addToCalendar(booked);
 }
@@ -562,27 +562,27 @@ async function openWaitlist() {
     const content = h("div", { class: "wait-form" },
         h("div", { class: "wait-label" }, "מאיזו שעה?"), timesEl,
         h("div", { class: "wait-label" }, "לכמה זמן?"), lenEl,
-        h("p", { class: "wait-note" }, "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבל/י מייל (והתראה, אם יש לך את האפליקציה)."));
+        h("p", { class: "wait-note" }, "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבלו מייל (והתראה, אם יש לך את האפליקציה)."));
 
     const title = `רשימת המתנה · יום ${HEB_DAY_LETTERS[dayOfWeek(d)]} ${Number(d.slice(8))}.${Number(d.slice(5, 7))}`;
     while (true) {
         if (!await formSheet(title, content, "הוסף אותי לרשימה")) return;
         if (time) break;
-        await alertBox("רשימת המתנה", "בחר/י שעה.");
+        await alertBox("רשימת המתנה", "בחרו שעה.");
     }
     try {
         await withBusy("רושם אותך לרשימת ההמתנה...", () => api.joinWaitlist(d, time, duration));
         cal.waitlist.add(d);
         cal.waitTimes[d] = { Start: time, Duration: duration };
         draw();
-        await alertBox("נרשמת", `כשהשעה ${time} (${lengthText(duration)}) תתפנה ב-${dm(d)}, נשלח לך מייל (והתראה, אם יש לך את האפליקציה).`, "מעולה");
+        await alertBox("נרשמת", `כשהשעה ${time} (${lengthText(duration)}) תתפנה ב-${dm(d)}, נשלח לך מייל (והתראה, אם יש לך את האפליקציה).`, "סגירה");
     } catch (e) { await alertBox("לא נרשמת", e.message); }
 }
 
 async function leaveWaitlist(d) {
     if (!await confirmBox("רשימת המתנה", `להסיר אותך מרשימת ההמתנה ל-${dm(d)}?`, "כן, הסר", "לא")) return;
     try { await withBusy("מסיר מרשימת ההמתנה...", () => api.leaveWaitlist(d)); cal.waitlist.delete(d); draw(); }
-    catch (e) { await alertBox("שגיאה", e.message); }
+    catch (e) { await alertBox("לא הוסרת מרשימת ההמתנה", e.message); }
 }
 
 // ---------------- פעולות על שיעור ----------------
@@ -661,7 +661,7 @@ async function editNote(l) {
     });
     if (noteFailed || filesFailed) {
         const what = noteFailed && filesFailed ? "ההערה והקבצים לא נשמרו" : noteFailed ? "ההערה לא נשמרה" : "הקבצים לא נשמרו";
-        return alertBox("שגיאה", `${what}. נסו שוב.`);
+        return alertBox(what, "נסו שוב בעוד רגע.");
     }
     toast("נשמר. אופק יקבל הודעה על השינוי");
 }
