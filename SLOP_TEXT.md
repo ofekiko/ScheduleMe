@@ -1,6 +1,6 @@
 # SLOP_TEXT.md: text suggestions for ScheduleMe
 
-Nothing in this file has been applied. Each item has an ID. Reply with the IDs you approve (for example "T1-T4, T9, T15") and I will apply only those, in both the app and the website where the same text appears in both.
+Status (08/12/2026): all items T1-T38 and the privacy sync below are applied, in the app, the website and the emails (commits 22acd03, 3a03e96 and the privacy commit after them). Where the wording in the code differs from a suggestion here, the code is the final version. The teacher action-sheet emoji prefixes (section A) were not changed.
 
 Line numbers are from commit f9e5648. Where an item covers a pattern that repeats, the main spots are listed and the rest are marked "and similar".
 
