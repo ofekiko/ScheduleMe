@@ -152,24 +152,54 @@ export function formSheet(title, content, accept, cancel = "ביטול") {
     });
 }
 
-/** גרירה של החלק העליון של הגיליון למטה סוגרת אותו (כמו באפליקציה). */
+/**
+ * גרירה של הגיליון למטה סוגרת אותו (כמו באפליקציה).
+ * בעכבר - מהחלק העליון. במגע - מכל מקום על הגיליון: כשהתוכן מתחת לאצבע כבר גלול עד למעלה,
+ * גרירה למטה מזיזה את הגיליון (ולא מרעננת את הדף בדפדפן).
+ */
 function enableDragToClose(panel, handle, onClose) {
-    let startY = null, dy = 0;
-    handle.addEventListener("pointerdown", e => { startY = e.clientY; dy = 0; panel.style.transition = "none"; handle.setPointerCapture(e.pointerId); });
-    handle.addEventListener("pointermove", e => {
-        if (startY === null) return;
-        dy = Math.max(0, e.clientY - startY);
-        panel.style.transform = `translateY(${dy}px)`;
-    });
+    let startY = null, startX = 0, dy = 0, dragging = false, blocked = false;
+    const SLOP = 8;
+    const move = y => { dy = Math.max(0, y - startY - SLOP); panel.style.transform = `translateY(${dy}px)`; };
     const end = () => {
         if (startY === null) return;
-        startY = null;
+        const was = dragging;
+        startY = null; dragging = false;
         panel.style.transition = "";
-        if (dy > Math.max(90, panel.offsetHeight * 0.25)) onClose();
+        if (was && dy > Math.max(90, panel.offsetHeight * 0.25)) onClose();
         else panel.style.transform = "";
     };
-    handle.addEventListener("pointerup", end);
-    handle.addEventListener("pointercancel", end);
+    // האם יש מתחת לאצבע תוכן שעוד אפשר לגלול למעלה
+    const scrolled = el => { for (; el && el !== panel.parentNode; el = el.parentNode) if (el.scrollTop > 0) return true; return false; };
+
+    // עכבר: רק מהפס העליון
+    handle.addEventListener("pointerdown", e => {
+        if (e.pointerType === "touch") return;
+        startY = e.clientY; dy = 0; dragging = true; panel.style.transition = "none"; handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener("pointermove", e => { if (e.pointerType !== "touch" && startY !== null) move(e.clientY); });
+    handle.addEventListener("pointerup", e => { if (e.pointerType !== "touch") end(); });
+    handle.addEventListener("pointercancel", e => { if (e.pointerType !== "touch") end(); });
+
+    // מגע: מכל מקום על הגיליון
+    panel.addEventListener("touchstart", e => {
+        if (e.touches.length !== 1) return;
+        startY = e.touches[0].clientY; startX = e.touches[0].clientX; dy = 0; dragging = false;
+        blocked = scrolled(e.target);
+    }, { passive: true });
+    panel.addEventListener("touchmove", e => {
+        if (startY === null || blocked) return;
+        const t = e.touches[0], ddy = t.clientY - startY, ddx = t.clientX - startX;
+        if (!dragging) {
+            if (ddy > SLOP && ddy > Math.abs(ddx) * 1.2) { dragging = true; panel.style.transition = "none"; }
+            else if (ddy < -SLOP || Math.abs(ddx) > SLOP) { blocked = true; return; }
+            else return;
+        }
+        e.preventDefault(); // בלי גלילה ובלי רענון של הדף
+        move(t.clientY);
+    }, { passive: false });
+    panel.addEventListener("touchend", end);
+    panel.addEventListener("touchcancel", end);
 }
 
 // ---------------- מסך טעינה ----------------

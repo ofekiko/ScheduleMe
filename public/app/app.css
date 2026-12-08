@@ -902,3 +902,6 @@ html.flat .logo { background: var(--sd-cta); box-shadow: var(--sd-glow); border-
 html.flat.blue2 .card, html.flat.blue2 .lesson-card, html.flat.blue2 .vac-card, html.flat.blue2 .detail-list, html.flat.blue2 .file-row, html.flat.blue2 .kid,
 html.flat.blue2 .tabs-inner, html.flat.blue2 .slot-wrap .slot:not(.sel), html.flat.blue2 .choice:not(.on), html.flat.blue2 .day { border-color: transparent; }
 html.flat.blue2 .wait-cta-btn { box-shadow: 0 2px 8px rgba(180, 120, 20, .15); }
+
+/* the sheet keeps its own scroll: it does not pass to the page behind or trigger the browser refresh */
+.overlay.sheet-mode, .sheet-body { overscroll-behavior: contain; }
