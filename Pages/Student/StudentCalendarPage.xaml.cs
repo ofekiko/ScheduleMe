@@ -607,8 +607,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         // ולא בשורה של רשימת השעות: שם הוא עלה למעלה כשהיו מעט שעות.
         if (_slotCta == null && Content is Grid root)
         {
-            _slotCtaIcon = Theme.Icon("event_available", Colors.White, 20);
-            _slotCtaText = new Label { FontSize = 16, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
+            _slotCtaIcon = Theme.Icon("event_available", Theme.OnPrimary, 20);
+            _slotCtaText = new Label { FontSize = 16, TextColor = Theme.OnPrimary, VerticalOptions = LayoutOptions.Center };
             _slotCta = new Border
             {
                 Background = Theme.HeroBrush,

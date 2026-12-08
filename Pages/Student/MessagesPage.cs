@@ -318,7 +318,7 @@ public class MessagesPage : ContentPage
         {
             WidthRequest = 22, HeightRequest = 22, StrokeThickness = 1.5, Stroke = Theme.TextFaint, BackgroundColor = Colors.Transparent,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.Ellipse(), VerticalOptions = LayoutOptions.Center, IsVisible = false,
-            Content = Theme.Icon("check", Colors.White, 16)
+            Content = Theme.Icon("check", Theme.OnPrimary, 16)
         };
         head.Add(check, 0, 0);
         // X קטן למחיקה (אזור הלחיצה גדול מהאייקון)

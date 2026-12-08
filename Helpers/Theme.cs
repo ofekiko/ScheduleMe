@@ -35,7 +35,7 @@ public static class Theme
     }
 
     // ---------------- צבעים ----------------
-    private static readonly Pair _primary = new(C("#2563EB"), C("#6366F1"), null, C("#1F2D5C"), C("#3D5291"));      // נבחר / לחוץ, כפתור ראשי, טאב פעיל
+    private static readonly Pair _primary = new(C("#2563EB"), C("#6366F1"), null, C("#1F2D5C"), C("#9FB2E6"));      // נבחר / לחוץ, כפתור ראשי, טאב פעיל
     private static readonly Pair _primaryDark = new(C("#1D4ED8"), C("#A5B4FC"), null, C("#1F2D5C"), C("#C3D0F2"));
     private static readonly Pair _violet = new(C("#8B5CF6"), C("#8B5CF6"));       // סוף ההדרגה, שיעורי אונליין
     private static readonly Pair _heroStart = new(C("#3B82F6"), C("#3B82F6"), C("#2563EB"), C("#1F2D5C"), C("#4A5FA0"));    // ההדרגה של הכפתורים והכרטיס הבולט
@@ -78,7 +78,7 @@ public static class Theme
     public static Color Violet => _violet.Value;
     public static Color HeroStart => _heroStart.Value;
     public static Color HeroEnd => _heroEnd.Value;
-    public static readonly Color OnPrimary = Colors.White;   // טקסט על Primary
+    public static Color OnPrimary => Dark ? C("#101114") : Colors.White;   // טקסט על Primary (בכהה הבחירה תכלת, אז הטקסט כהה)
     public static Color ButtonBg => _buttonBg.Value;          // כפתורים לא לחוצים
     public static Color ButtonText => _buttonText.Value;      // טקסט על כפתורים ושעות פנויות
     public static Color ChipBorder => _chipBorder.Value;      // מסגרת של שעה פנויה
@@ -142,7 +142,7 @@ public static class Theme
     public static Brush HeroCardBrush => Dark ? Vertical("#304274", "#24335F") : Vertical("#26376F", "#1F2D5C");
 
     /// <summary>הכפתור / הבחירה הראשית: כחול לילה (בהיר) או כחול (כהה), מלא, טקסט לבן.</summary>
-    public static Brush HeroBrush => new SolidColorBrush(Dark ? C("#3D5291") : Navy);
+    public static Brush HeroBrush => new SolidColorBrush(Dark ? C("#9FB2E6") : Navy);
 
     // ---------------- צללים ("עומק רך") ----------------
     // צל רך וקצר מתחת לכרטיסים ולשעות, וצל צמוד וקטן מתחת לבחירה ולכפתור הראשי. בכהה הצל שחור וחזק יותר.
@@ -377,7 +377,7 @@ public static class Theme
         BackgroundColor = Primary,
         Background = HeroBrush,
         Shadow = ButtonShadow,
-        TextColor = Colors.White,
+        TextColor = OnPrimary,
         CornerRadius = (int)ButtonRadius,
         FontSize = FontBody,
         FontAttributes = FontAttributes.None,

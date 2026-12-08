@@ -910,3 +910,7 @@ html.flat.blue2 .wait-cta-btn { box-shadow: 0 2px 8px rgba(180, 120, 20, .15); }
 html.graphite .more, html.graphite .week-arrow, html.graphite .week-arrow .icon, html.graphite .btn.link { color: #9FB2E6; }
 html.flat.blue2 .handle { background: #C4C2BC; }
 html.flat.graphite .handle { background: #4A4E57; }
+/* dark: the selected time, day, option and main buttons use the same light blue as the selected tab, with dark text */
+html.flat.graphite { --sd-cta: #9FB2E6; --sd-glow: 0 6px 16px rgba(159, 178, 230, .22); }
+html.flat.graphite :is(.btn.primary, .push-on, .booking-form .choice.on, .slot-wrap .slot.sel, .slot-cta, .seg button.on, .day.sel, .mp-day.sel, .logo),
+html.flat.graphite :is(.btn.primary, .push-on, .booking-form .choice.on, .slot-wrap .slot.sel, .slot-cta, .seg button.on, .day.sel, .mp-day.sel, .logo) * { color: #101114; }
