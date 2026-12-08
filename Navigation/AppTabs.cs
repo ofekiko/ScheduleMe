@@ -98,7 +98,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     }
 
     /// <summary>
-    /// סרגל הטאבים: מלבן אטום עם מסגרת דקה ופינות 12 (כמו הכרטיסים), בלי צל, מרווח מהקצוות.
+    /// סרגל הטאבים: מלבן אטום צף עם פינות 16 וצל רך (בכהה גם מסגרת דקה), מרווח מהקצוות.
     /// הטאב הנבחר בצבע ההדגשה (כחול לילה בבהיר, תכלת בכהה), והטקסט בפונט של האפליקציה.
     /// </summary>
     private static void FloatingBar(Google.Android.Material.BottomNavigation.BottomNavigationView bar)
@@ -109,10 +109,17 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         bool dark = Theme.Dark;
         var bg = new Android.Graphics.Drawables.GradientDrawable();
         bg.SetColor(Android.Graphics.Color.ParseColor(dark ? "#1D2025" : "#FFFFFF"));
-        bg.SetCornerRadius(Px(12));
-        bg.SetStroke(Px(1), Android.Graphics.Color.ParseColor(dark ? "#2A2E35" : "#E7E5E0"));
+        bg.SetCornerRadius(Px(16));
+        // בבהיר: בלי מסגרת, צל רך כחלחל מרים את הסרגל. בכהה: מסגרת דקה וצל שחור.
+        if (dark) bg.SetStroke(Px(1), Android.Graphics.Color.ParseColor("#2A2E35"));
         bar.Background = bg;
-        bar.Elevation = 0;
+        bar.Elevation = Px(8);
+        if (OperatingSystem.IsAndroidVersionAtLeast(28))
+        {
+            var shadow = Android.Graphics.Color.ParseColor(dark ? "#000000" : "#1F2D5C");
+            bar.SetOutlineAmbientShadowColor(shadow);
+            bar.SetOutlineSpotShadowColor(shadow);
+        }
 
         if (bar.LayoutParameters is Android.Views.ViewGroup.MarginLayoutParams lp && lp.LeftMargin != Px(12))
         {

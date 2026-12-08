@@ -68,7 +68,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             bar.Margin = 0;
             bar.StrokeThickness = 0;
             bar.StrokeShape = new Microsoft.Maui.Controls.Shapes.Rectangle();
-            bar.Shadow = null;
+            bar.Shadow = Theme.BarShadow;
             bar.BackgroundColor = Colors.Transparent;
             bar.Background = Theme.BarBrush;
             CalendarHeader.Padding = 0;
@@ -252,9 +252,12 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             };
             var pill = new Border
             {
-                BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : vacation ? VacationBg : Theme.ButtonBg,
+                BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : vacation ? VacationBg : Theme.Surface,
+                Background = selected ? Theme.HeroBrush : null,
+                // היום הנבחר זוהר, ימים רגילים מורמים בצל רך, שבת שטוחה
+                Shadow = selected ? Theme.ButtonShadow : saturday ? null : Theme.CardShadow,
                 StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                 Margin = new Thickness(2, 0),
                 Content = stack
             };
@@ -610,7 +613,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             {
                 Background = Theme.HeroBrush,
                 StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+                Shadow = Theme.ButtonShadow,
                 Padding = new Thickness(14), Margin = new Thickness(16, 0, 16, 12),
                 VerticalOptions = LayoutOptions.End,
                 Content = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Center, Children = { _slotCtaIcon, _slotCtaText } }
@@ -635,6 +639,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         Color sel = Theme.HeroOnNavy && !Theme.Graphite ? Color.FromArgb("#1F2D5C") : Theme.Primary;
         chip.BackgroundColor = selected ? sel : Theme.Surface;
         chip.Stroke = selected ? sel : Theme.ChipBorder;
+        chip.StrokeThickness = selected || Theme.Dark ? 1.2 : 0;
+        chip.Shadow = selected ? Theme.ButtonShadow : Theme.CardShadow;
         if (chip.Content is Label l) l.TextColor = selected ? Theme.OnPrimary : Theme.Text;
     }
 
@@ -642,7 +648,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     {
         BackgroundColor = selected ? Theme.Primary : Theme.Surface,
         Stroke = selected ? Theme.Primary : Theme.ChipBorder,
-        StrokeThickness = 1.2,
+        StrokeThickness = selected || Theme.Dark ? 1.2 : 0,   // בבהיר הצל מפריד, בלי מסגרת
+        Shadow = selected ? Theme.ButtonShadow : Theme.CardShadow,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
         Padding = new Thickness(0, 11),
         Content = new Label

@@ -35,7 +35,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             bar.Margin = 0;
             bar.StrokeThickness = 0;
             bar.StrokeShape = new Microsoft.Maui.Controls.Shapes.Rectangle();
-            bar.Shadow = null;
+            bar.Shadow = Theme.BarShadow;
             bar.BackgroundColor = Colors.Transparent;
             bar.Background = Theme.BarBrush;
             CalendarHeader.Padding = 0;

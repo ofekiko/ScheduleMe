@@ -123,7 +123,7 @@ public static class Theme
     /// <summary>מסגרת של כפתור משני / שדה בפוקוס.</summary>
     public static Color SoftBorder => Graphite ? C("#4A5263") : Dark ? C("#475BB5") : C("#93B4FD");
 
-    // ---------------- רקעים (צבע אחד, בלי הדרגות) ----------------
+    // ---------------- רקעים ----------------
     /// <summary>כחול הלילה של בהיר - צבע ההדגשה של בהיר.</summary>
     public static readonly Color Navy = Color.FromArgb("#1F2D5C");
     /// <summary>התכלת של כהה - צבע ההדגשה של כהה (טאב נבחר, כפתור ראשי בכרטיס הבולט, אייקונים בסרגל).</summary>
@@ -132,23 +132,33 @@ public static class Theme
     public static Color Accent => Dark ? DarkAccent : Navy;
     /// <summary>"הדרגה" בצבע אחד, במקומות שמצפים ל-LinearGradientBrush.</summary>
     private static LinearGradientBrush Flat(Color c) => new(new GradientStopCollection { new GradientStop(c, 0f), new GradientStop(c, 1f) }, new Point(0, 0), new Point(0, 1));
+    /// <summary>הדרגה עדינה מלמעלה למטה (הכפתור הראשי והכרטיס הבולט).</summary>
+    private static LinearGradientBrush Vertical(string top, string bottom) => new(new GradientStopCollection { new GradientStop(C(top), 0f), new GradientStop(C(bottom), 1f) }, new Point(0, 0), new Point(0, 1));
 
     /// <summary>רקע כל המסכים: אוף וייט (בהיר) או גרפיט (כהה).</summary>
     public static LinearGradientBrush PageBrush => Flat(C(Dark ? "#131417" : "#F6F6F3"));
 
-    /// <summary>הרקע של הכרטיס הבולט: כחול לילה אטום (בכהה קצת בהיר יותר, כדי שיבלוט על הגרפיט).</summary>
-    public static Brush HeroCardBrush => new SolidColorBrush(Dark ? C("#283866") : Navy);
+    /// <summary>הרקע של הכרטיס הבולט: כחול לילה עם הדרגה עדינה (בכהה קצת בהיר יותר, כדי שיבלוט על הגרפיט).</summary>
+    public static Brush HeroCardBrush => Dark ? Vertical("#304274", "#24335F") : Vertical("#26376F", "#1F2D5C");
 
-    /// <summary>הכפתור / הבחירה הראשית: כחול לילה (בהיר) או כחול (כהה), עם טקסט לבן.</summary>
-    public static LinearGradientBrush HeroBrush => Flat(Dark ? C("#3D5291") : Navy);
+    /// <summary>הכפתור / הבחירה הראשית: כחול לילה (בהיר) או כחול (כהה), הדרגה עדינה מלמעלה, טקסט לבן.</summary>
+    public static LinearGradientBrush HeroBrush => Dark ? Vertical("#4A5FA0", "#34477F") : Vertical("#2B3C78", "#1F2D5C");
 
-    // אין צללים: מסגרת דקה מפרידה בין כרטיס לרקע
-    public static Shadow? CardShadow => null;
-    public static Shadow? HeroShadow => null;
-    public static Shadow? ButtonShadow => null;
-    /// <summary>פינות: 12 לכרטיסים ולכרטיס הבולט, 8 לכפתורים.</summary>
-    private const double CardRadius = 12;
-    private const double ButtonRadius = 8;
+    // ---------------- צללים ("עומק רך") ----------------
+    // צל רך וקצר מתחת לכרטיסים ולשעות, וזוהר כחול מתחת לבחירה ולכפתור הראשי. בכהה הצל שחור וחזק יותר.
+    private static Shadow MakeShadow(Color color, float opacity, float radius, float y) =>
+        new() { Brush = new SolidColorBrush(color), Opacity = opacity, Radius = radius, Offset = new Point(0, y) };
+    /// <summary>כרטיסים, שעות פנויות, ימים בסרגל.</summary>
+    public static Shadow CardShadow => Dark ? MakeShadow(Colors.Black, 0.35f, 10, 3) : MakeShadow(C("#141E3C"), 0.08f, 10, 3);
+    /// <summary>הכרטיס הבולט.</summary>
+    public static Shadow HeroShadow => Dark ? MakeShadow(C("#3D5291"), 0.45f, 20, 8) : MakeShadow(Navy, 0.30f, 20, 8);
+    /// <summary>הכפתור הראשי, השעה והיום הנבחרים.</summary>
+    public static Shadow ButtonShadow => Dark ? MakeShadow(C("#3D5291"), 0.50f, 14, 5) : MakeShadow(Navy, 0.32f, 14, 5);
+    /// <summary>מתחת לסרגל העליון.</summary>
+    public static Shadow BarShadow => Dark ? MakeShadow(Colors.Black, 0.40f, 12, 2) : MakeShadow(C("#141E3C"), 0.07f, 10, 2);
+    /// <summary>פינות: 14 לכרטיסים ולכרטיס הבולט, 12 לכפתורים ולשעות.</summary>
+    private const double CardRadius = 14;
+    private const double ButtonRadius = 12;
     // ---------------- גדלים ----------------
     public const double FontBody = 16;
     public const double FontSmall = 14;
@@ -181,21 +191,23 @@ public static class Theme
 
     // ---------------- רכיבים ----------------
 
-    /// <summary>כרטיס: משטח אטום עם מסגרת דקה ופינות 12, בלי צל.</summary>
+    /// <summary>כרטיס: משטח אטום עם צל רך (בכהה גם מסגרת דקה, כדי שיבלוט על הגרפיט).</summary>
     public static Border Card(View content, Thickness? padding = null) => new()
     {
         BackgroundColor = Surface,
-        Stroke = GlassStroke,
-        StrokeThickness = 1,
+        Stroke = Dark ? GlassStroke : Colors.Transparent,
+        StrokeThickness = Dark ? 1 : 0,
+        Shadow = CardShadow,
         StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
         Padding = padding ?? new Thickness(16),
         Content = content
     };
 
-    /// <summary>כרטיס בולט (השיעור הבא): כחול לילה אטום, טקסט לבן. בכהה - מסגרת תכלת דקה, כדי שיבלוט על הגרפיט.</summary>
+    /// <summary>כרטיס בולט (השיעור הבא): כחול לילה, טקסט לבן, זוהר כחול מתחת. בכהה - מסגרת תכלת דקה.</summary>
     public static Border HeroCard(View content, Thickness? padding = null) => new()
     {
         Background = HeroCardBrush,
+        Shadow = HeroShadow,
         Stroke = Dark ? A(159, 178, 230, 0.25f) : Colors.Transparent,
         StrokeThickness = Dark ? 1 : 0,
         StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
@@ -241,14 +253,15 @@ public static class Theme
             Background = BarBrush,
             StrokeThickness = 0,
             Padding = 0,
+            Shadow = BarShadow,
             Content = new VerticalStackLayout { Spacing = 0, Children = { grid, new BoxView { HeightRequest = 1, Color = BarLine } } }
         };
     }
 
     /// <summary>רקע הסרגל העליון (גם ביומן): בצבע של שורת המצב.</summary>
     public static LinearGradientBrush BarBrush => Flat(C(Dark ? "#17191D" : "#FAFAF8"));
-    /// <summary>הקו הדק מתחת לסרגל העליון.</summary>
-    public static Color BarLine => C(Dark ? "#26292F" : "#E7E5E0");
+    /// <summary>הקו מתחת לסרגל העליון: שקוף, הצל (BarShadow) מפריד במקומו.</summary>
+    public static Color BarLine => Colors.Transparent;
 
     /// <summary>כפתור 36x36 בסרגל העליון: אייקון בצבע ההדגשה, בלי ריבוע מאחוריו.</summary>
     public static Border BarTile(string icon) => new()
@@ -329,6 +342,7 @@ public static class Theme
         {
             BackgroundColor = soft ?? PrimarySoft,
             StrokeThickness = 0,
+            Shadow = CardShadow,
             StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
             Content = grid
         };
@@ -341,7 +355,8 @@ public static class Theme
         {
             BackgroundColor = selected ? Primary : free ? Surface : TakenBg,
             Stroke = selected ? Primary : free ? ChipBorder : TakenBg,
-            StrokeThickness = 1,
+            StrokeThickness = free && !selected && !Dark ? 0 : 1,
+            Shadow = selected ? ButtonShadow : free ? CardShadow : null,
             StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
             Padding = new Thickness(11, 7),
             Margin = new Thickness(0, 0, 6, 6),
@@ -360,6 +375,8 @@ public static class Theme
     {
         Text = text,
         BackgroundColor = Primary,
+        Background = HeroBrush,
+        Shadow = ButtonShadow,
         TextColor = Colors.White,
         CornerRadius = (int)ButtonRadius,
         FontSize = FontBody,

@@ -852,3 +852,51 @@ html.flat .vac-emoji .icon, html.flat .empty .icon { color: var(--faint); }
 html.flat .logo { background: var(--f-accent); box-shadow: none; border-radius: 12px; }
 html.flat .avatar { background: var(--tab-selected); color: var(--f-accent-ink); box-shadow: none; }
 html.flat .spinner, html.flat .spinner.small { background: none; -webkit-mask: none; mask: none; border: 3px solid var(--line); border-top-color: var(--f-accent-ink); }
+
+/* ================= עומק רך (כיוון A): אותם צבעים שטוחים, עם צללים רכים, זוהר כחול מתחת לבחירה ולכפתור הראשי, והדרגה עדינה בכפתור ================= */
+html.flat.blue2 {
+    --sd-card: 0 1px 2px rgba(20, 30, 60, .05), 0 4px 12px rgba(20, 30, 60, .06);
+    --sd-glow: 0 6px 16px rgba(31, 45, 92, .32);
+    --sd-ring: 0 0 0 3px rgba(31, 45, 92, .14);
+    --sd-bar: 0 2px 10px rgba(20, 30, 60, .07);
+    --sd-tabs: 0 6px 20px rgba(20, 30, 60, .12);
+    --sd-pop: 0 16px 40px rgba(20, 30, 60, .18);
+    --sd-cta: linear-gradient(180deg, #2B3C78, #1F2D5C);
+    --sd-hero: linear-gradient(180deg, #26376F, #1F2D5C);
+}
+html.flat.graphite {
+    --sd-card: 0 2px 8px rgba(0, 0, 0, .35);
+    --sd-glow: 0 6px 16px rgba(61, 82, 145, .5);
+    --sd-ring: 0 0 0 3px rgba(159, 178, 230, .18);
+    --sd-bar: 0 2px 12px rgba(0, 0, 0, .4);
+    --sd-tabs: 0 6px 20px rgba(0, 0, 0, .5);
+    --sd-pop: 0 16px 40px rgba(0, 0, 0, .6);
+    --sd-cta: linear-gradient(180deg, #4A5FA0, #34477F);
+    --sd-hero: linear-gradient(180deg, #304274, #24335F);
+}
+html.flat { --radius: 14px; }
+html.flat .tabs-inner { box-shadow: var(--sd-tabs); border-radius: 16px; }
+html.flat .topbar, html.flat .top-stack { box-shadow: var(--sd-bar); }
+html.flat .card, html.flat .lesson-card, html.flat .vac-card, html.flat .push-banner, html.flat .detail-list,
+html.flat .box.hw, html.flat .box.mine, html.flat .file-row, html.flat .kid { box-shadow: var(--sd-card); border-radius: 14px; }
+html.flat .hero-card { background: var(--sd-hero); box-shadow: var(--sd-glow); border-radius: 14px; }
+html.flat .btn, html.flat .btn.small, html.flat .push-on, html.flat .hero-btn, html.flat .lc-btn, html.flat .field-input, html.flat .sheet-cancel { border-radius: 12px; }
+html.flat .btn.primary, html.flat .push-on { background: var(--sd-cta); box-shadow: var(--sd-glow); }
+html.flat .field-input:focus { box-shadow: var(--sd-ring); }
+html.flat .choice, html.flat .chip, html.flat .slot, html.flat .slot-wrap .slot, html.flat .slot-col .slot { border-radius: 12px; box-shadow: var(--sd-card); }
+html.flat .booking-form .choice.on, html.flat .slot-wrap .slot.sel { background: var(--sd-cta); box-shadow: var(--sd-ring), var(--sd-glow); }
+html.flat .slot.here, html.flat .slot-col .slot.here { box-shadow: none; }
+html.flat .slot-cta { background: var(--sd-cta); border-radius: 12px; box-shadow: var(--sd-glow); }
+html.flat .seg button.on { background: var(--sd-cta); box-shadow: var(--sd-glow); }
+html.flat .day { background: var(--f-surface); box-shadow: var(--sd-card); border-radius: 12px; }
+html.flat .day.past, html.flat .day.sat { background: transparent; box-shadow: none; }
+html.flat .day.sel, html.flat .day.sel.past, html.flat .mp-day.sel { background: var(--sd-cta); box-shadow: var(--sd-glow); }
+html.flat .dialog, html.flat .busy-card { box-shadow: var(--sd-pop); border-radius: 16px; }
+html.flat .sheet { box-shadow: var(--sd-pop); border-radius: 16px 16px 0 0; }
+html.flat .sheet-row .sheet-btn { border-radius: 12px; }
+html.flat .toast { box-shadow: var(--sd-pop); border-radius: 12px; }
+html.flat .drawer { box-shadow: var(--sd-pop); }
+html.flat .logo { background: var(--sd-cta); box-shadow: var(--sd-glow); border-radius: 14px; }
+html.flat.blue2 .card, html.flat.blue2 .lesson-card, html.flat.blue2 .vac-card, html.flat.blue2 .detail-list, html.flat.blue2 .file-row, html.flat.blue2 .kid,
+html.flat.blue2 .tabs-inner, html.flat.blue2 .slot-wrap .slot:not(.sel), html.flat.blue2 .choice:not(.on), html.flat.blue2 .day { border-color: transparent; }
+html.flat.blue2 .wait-cta-btn { box-shadow: 0 2px 8px rgba(180, 120, 20, .15); }
