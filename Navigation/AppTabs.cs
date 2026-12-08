@@ -45,6 +45,8 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             ForceRtl();
             // הסרגל נוצר לפעמים רגע אחרי Loaded
             Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(300), ForceRtl);
+            // ולפעמים גם אחרי זה (בפתיחה איטית): בלי זה הסרגל נשאר בלי העיצוב ובכיוון הפוך
+            Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(1200), ForceRtl);
         };
 #endif
     }
@@ -123,7 +125,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 
         // אנדרואיד מוסיף לסרגל ריפוד בגובה כפתורי הניווט של הטלפון, והרקע שלו נמתח מאחוריהם
         // ("ריבוע ענק"). במקום זה: בלי הריפוד, והסרגל צף מעל הכפתורים במרווח קטן.
-        AndroidX.Core.View.ViewCompat.SetOnApplyWindowInsetsListener(bar, new BarInsets(Px(12), Px(4), Px(8)));
+        AndroidX.Core.View.ViewCompat.SetOnApplyWindowInsetsListener(bar, new BarInsets(Px(12), Px(4), Px(10)));
         AndroidX.Core.View.ViewCompat.RequestApplyInsets(bar);
 
         bar.ItemActiveIndicatorEnabled = true;
@@ -134,14 +136,15 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             .SetAllCornerSizes(Px(16)).Build();
         // הסימון גבוה מהאייקון (32 מול 24), ובסרגל של 56 הוא נכנס לתוך הטקסט שמתחתיו:
         // סרגל קצת יותר גבוה ומרווח קבוע בין הסימון לטקסט
-        bar.SetMinimumHeight(Px(64));
-        bar.ItemPaddingTop = Px(6);
-        bar.ItemPaddingBottom = Px(6);
-        bar.ActiveIndicatorLabelPadding = Px(4);
+        // כמו באתר: מרווח שווה מעל הסימון ומתחת לטקסט, והטקסט צמוד לסימון
+        bar.SetMinimumHeight(Px(74));
+        bar.ItemPaddingTop = Px(11);
+        bar.ItemPaddingBottom = Px(12);
+        bar.ActiveIndicatorLabelPadding = Px(2);
 
         // מאחורי הסרגל: צבע אחד, כמו שורת הניווט של הטלפון (MainActivity)
         if (bar.Parent is Android.Views.View parent)
-            parent.SetBackgroundColor(Android.Graphics.Color.ParseColor(dark ? "#101114" : "#F1F1EE"));
+            parent.SetBackgroundColor(Microsoft.Maui.Platform.ColorExtensions.ToPlatform(Theme.Page)); // בצבע המסך, בלי פס כהה מאחורי הסרגל
 
         // הטקסט של הטאב הנבחר באותו גודל כמו של השאר: אחרת אנדרואיד מגדיל אותו ומזיז את הטאב קצת למטה כשלוחצים
         bar.LabelVisibilityMode = Google.Android.Material.Navigation.NavigationBarView.LabelVisibilityLabeled;
@@ -201,6 +204,9 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     {
         base.OnAppearing();
         PaintIcons();
+#if ANDROID
+        Dispatcher.Dispatch(ForceRtl);
+#endif
     }
 
     /// <param name="resetOnReturn">כשחוזרים לטאב, הוא נפתח שוב במסך הראשי שלו (ולא במסך פנימי שנשאר פתוח).</param>
