@@ -1,5 +1,6 @@
 // נושאים לכיתות ז'-י'. כל מחולל מחזיר רשימת שאלות { q, a } (HTML), והתשובות מחושבות בקוד.
 const L = require('./lib');
+const G = require('./figs');
 const { F, m, num, par, frac, sup, poly, polyc, xpa, lin, dec, gcd, lcm, MINUS } = L;
 const X = (k, v = 'x') => poly([[k, 1]], v); // kx
 
@@ -176,14 +177,14 @@ T.angles = (r) => {
   const out = [];
   for (let i = 0; i < 12; i++) {
     const t = i % 4, a = r.ri(20, 160);
-    if (t === 0) out.push({ q: `אחת משתי זוויות צמודות שווה ל-${m(a + '°')}. מה גודל הזווית השנייה?`, a: m(180 - a + '°') });
-    else if (t === 1) out.push({ q: `זווית אחת שווה ל-${m(a + '°')}. מה גודל הזווית הקודקודית לה?`, a: m(a + '°') });
+    if (t === 0) out.push({ q: `אחת משתי זוויות צמודות שווה ל-${m(a + '°')}. מה גודל הזווית השנייה?`, a: m(180 - a + '°'), fig: G.adjacent(a, a, '?') });
+    else if (t === 1) out.push({ q: `זווית אחת שווה ל-${m(a + '°')}. מה גודל הזווית הקודקודית לה?`, a: m(a + '°'), fig: G.vertical(a, a, '?') });
     else if (t === 2) {
       const b = r.ri(20, 80), c = r.ri(20, 160 - b - 10);
-      out.push({ q: `במשולש שתי זוויות הן ${m(b + '°')} ו-${m(c + '°')}. מה גודל הזווית השלישית?`, a: m(180 - b - c + '°') });
+      out.push({ q: `במשולש שתי זוויות הן ${m(b + '°')} ו-${m(c + '°')}. מה גודל הזווית השלישית?`, a: m(180 - b - c + '°'), fig: G.triByAngles(b, c, ['?', b, c]) });
     } else {
       const top = 2 * r.ri(10, 80);
-      out.push({ q: `במשולש שווה שוקיים זווית הראש היא ${m(top + '°')}. מה גודל כל אחת מזוויות הבסיס?`, a: m((180 - top) / 2 + '°') });
+      out.push({ q: `במשולש שווה שוקיים זווית הראש היא ${m(top + '°')}. מה גודל כל אחת מזוויות הבסיס?`, a: m((180 - top) / 2 + '°'), fig: G.triByAngles((180 - top) / 2, (180 - top) / 2, [top, '?', '?']) });
     }
   }
   return out;
@@ -325,12 +326,12 @@ T.area = (r) => {
   for (let i = 0; i < 12; i++) {
     const t = i % 6;
     const a = r.ri(3, 15), b = r.ri(3, 15), h = r.ri(2, 12);
-    if (t === 0) out.push({ q: `מלבן שאורכו ${m(a)} ס"מ ורוחבו ${m(b)} ס"מ. מה שטחו ומה היקפו?`, a: `שטח ${m(a * b)} סמ"ר, היקף ${m(2 * (a + b))} ס"מ` });
-    else if (t === 1) out.push({ q: `משולש שבסיסו ${m(2 * a)} ס"מ והגובה לבסיס ${m(h)} ס"מ. מה שטחו?`, a: `${m(a * h)} סמ"ר` });
-    else if (t === 2) out.push({ q: `מקבילית שצלעה ${m(a)} ס"מ והגובה לצלע זו ${m(h)} ס"מ. מה שטחה?`, a: `${m(a * h)} סמ"ר` });
-    else if (t === 3) { const hh = 2 * r.ri(1, 6); out.push({ q: `טרפז שבסיסיו ${m(a)} ס"מ ו-${m(b)} ס"מ וגובהו ${m(hh)} ס"מ. מה שטחו?`, a: `${m((a + b) * hh / 2)} סמ"ר` }); }
+    if (t === 0) out.push({ q: `מלבן שאורכו ${m(a)} ס"מ ורוחבו ${m(b)} ס"מ. מה שטחו ומה היקפו?`, a: `שטח ${m(a * b)} סמ"ר, היקף ${m(2 * (a + b))} ס"מ`, fig: G.rect(a, b, a, b) });
+    else if (t === 1) out.push({ q: `משולש שבסיסו ${m(2 * a)} ס"מ והגובה לבסיס ${m(h)} ס"מ. מה שטחו?`, a: `${m(a * h)} סמ"ר`, fig: G.triHeight(2 * a, h, 2 * a, h) });
+    else if (t === 2) out.push({ q: `מקבילית שצלעה ${m(a)} ס"מ והגובה לצלע זו ${m(h)} ס"מ. מה שטחה?`, a: `${m(a * h)} סמ"ר`, fig: G.parallelogram(a, h, a, h) });
+    else if (t === 3) { const hh = 2 * r.ri(1, 6); out.push({ q: `טרפז שבסיסיו ${m(a)} ס"מ ו-${m(b)} ס"מ וגובהו ${m(hh)} ס"מ. מה שטחו?`, a: `${m((a + b) * hh / 2)} סמ"ר`, fig: G.trapezoid(a, b, hh, a, b, hh) }); }
     else if (t === 4) { const s = r.ri(2, 20); out.push({ q: `ריבוע שהיקפו ${m(4 * s)} ס"מ. מה שטחו?`, a: `${m(s * s)} סמ"ר` }); }
-    else { const rr = r.ri(2, 10); out.push({ q: `מעגל שרדיוסו ${m(rr)} ס"מ. מה שטחו ומה היקפו? (אפשר להשאיר עם ${m('π')})`, a: `שטח ${m(`${rr * rr}π ≈ ${dec(Math.PI * rr * rr)}`)} סמ"ר, היקף ${m(`${2 * rr}π ≈ ${dec(2 * Math.PI * rr)}`)} ס"מ` }); }
+    else { const rr = r.ri(2, 10); out.push({ q: `מעגל שרדיוסו ${m(rr)} ס"מ. מה שטחו ומה היקפו? (אפשר להשאיר עם ${m('π')})`, a: `שטח ${m(`${rr * rr}π ≈ ${dec(Math.PI * rr * rr)}`)} סמ"ר, היקף ${m(`${2 * rr}π ≈ ${dec(2 * Math.PI * rr)}`)} ס"מ`, fig: G.circle(rr) }); }
   }
   return out;
 };
@@ -417,9 +418,9 @@ T.pythag = (r) => {
   for (let i = 0; i < 12; i++) {
     const [a, b, c] = r.pick(TRIPLES); const k = r.ri(1, 3);
     const t = i % 3;
-    if (t === 0) out.push({ q: `במשולש ישר זווית אורכי הניצבים הם ${m(a * k)} ו-${m(b * k)}. מה אורך היתר?`, a: m(c * k) });
-    else if (t === 1) out.push({ q: `במשולש ישר זווית היתר ${m(c * k)} ואחד הניצבים ${m(a * k)}. מה אורך הניצב השני?`, a: m(b * k) });
-    else out.push({ q: `מלבן שצלעותיו ${m(a * k)} ס"מ ו-${m(b * k)} ס"מ. מה אורך האלכסון שלו?`, a: m(c * k) + ' ס"מ' });
+    if (t === 0) out.push({ q: `במשולש ישר זווית אורכי הניצבים הם ${m(a * k)} ו-${m(b * k)}. מה אורך היתר?`, a: m(c * k), fig: G.rightTri(b, a, { base: b * k, leg: a * k, hyp: '?' }) });
+    else if (t === 1) out.push({ q: `במשולש ישר זווית היתר ${m(c * k)} ואחד הניצבים ${m(a * k)}. מה אורך הניצב השני?`, a: m(b * k), fig: G.rightTri(b, a, { base: '?', leg: a * k, hyp: c * k }) });
+    else out.push({ q: `מלבן שצלעותיו ${m(a * k)} ס"מ ו-${m(b * k)} ס"מ. מה אורך האלכסון שלו?`, a: m(c * k) + ' ס"מ', fig: G.rect(b, a, b * k, a * k, '?') });
   }
   return out;
 };
@@ -482,10 +483,10 @@ T.trigRight = (r) => {
   for (let i = 0; i < 12; i++) {
     const ang = r.ri(15, 75), s = r.ri(4, 20);
     const t = i % 4;
-    if (t === 0) out.push({ q: `במשולש ישר זווית היתר ${m(s)} ס"מ וזווית חדה ${m(ang + '°')}. מה אורך הניצב שמול הזווית?`, a: m(`≈ ${dec(s * Math.sin(rad(ang)))}`) + ' ס"מ' });
-    else if (t === 1) out.push({ q: `במשולש ישר זווית הניצב שליד זווית של ${m(ang + '°')} הוא ${m(s)} ס"מ. מה אורך הניצב שמול הזווית?`, a: m(`≈ ${dec(s * Math.tan(rad(ang)))}`) + ' ס"מ' });
-    else if (t === 2) { const [a, b, c] = r.pick(TRIPLES); out.push({ q: `במשולש ישר זווית הניצבים ${m(a)} ו-${m(b)}. מה גודל הזווית שמול הניצב ${m(a)}?`, a: m(`≈ ${dec(Math.atan(a / b) * 180 / Math.PI, 1)}°`) }); void c; }
-    else out.push({ q: `במשולש ישר זווית הניצב שליד זווית של ${m(ang + '°')} הוא ${m(s)} ס"מ. מה אורך היתר?`, a: m(`≈ ${dec(s / Math.cos(rad(ang)))}`) + ' ס"מ' });
+    if (t === 0) out.push({ q: `במשולש ישר זווית היתר ${m(s)} ס"מ וזווית חדה ${m(ang + '°')}. מה אורך הניצב שמול הזווית?`, a: m(`≈ ${dec(s * Math.sin(rad(ang)))}`) + ' ס"מ', fig: G.rightTri(1 / Math.tan(rad(ang)), 1, { hyp: s, ang, leg: '?' }) });
+    else if (t === 1) out.push({ q: `במשולש ישר זווית הניצב שליד זווית של ${m(ang + '°')} הוא ${m(s)} ס"מ. מה אורך הניצב שמול הזווית?`, a: m(`≈ ${dec(s * Math.tan(rad(ang)))}`) + ' ס"מ', fig: G.rightTri(1 / Math.tan(rad(ang)), 1, { base: s, ang, leg: '?' }) });
+    else if (t === 2) { const [a, b, c] = r.pick(TRIPLES); out.push({ q: `במשולש ישר זווית הניצבים ${m(a)} ו-${m(b)}. מה גודל הזווית שמול הניצב ${m(a)}?`, a: m(`≈ ${dec(Math.atan(a / b) * 180 / Math.PI, 1)}°`), fig: G.rightTri(b, a, { base: b, leg: a, ang: '?' }) }); void c; }
+    else out.push({ q: `במשולש ישר זווית הניצב שליד זווית של ${m(ang + '°')} הוא ${m(s)} ס"מ. מה אורך היתר?`, a: m(`≈ ${dec(s / Math.cos(rad(ang)))}`) + ' ס"מ', fig: G.rightTri(1 / Math.tan(rad(ang)), 1, { base: s, ang, hyp: '?' }) });
   }
   return out;
 };

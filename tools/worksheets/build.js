@@ -131,6 +131,8 @@ h1 { font-size: 20pt; font-weight: normal; margin: 0; color: #1F2D5C; }
 .qh { display: flex; gap: 10px; align-items: flex-start; }
 .n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #1F2D5C; color: #fff; font-size: 10.5pt; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
 .qt { flex: 1; }
+.fig { flex: none; display: block; width: 40mm; height: auto; margin-top: 2px; }
+.qs.c2 .fig { width: 33mm; }
 .work { flex: 1; margin: 8px -12px 0; border-top: 1px dashed #E1E5EE; }
 .m { unicode-bidi: isolate; white-space: nowrap; font-family: "Cambria Math", "Times New Roman", serif; font-size: 1.05em; }
 .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .9em; margin: 0 2px; }
@@ -153,7 +155,7 @@ function html(s, qs) {
 <header><h1>${s.title}</h1><div class="sub">${sub}</div></header>
 <div class="name"><span>שם:</span><span>תאריך:</span></div>
 ${s.intro ? `<p class="intro">${s.intro}</p>` : ''}
-<div class="qs ${s.cols === 2 ? 'c2' : 'c1'}">${qs.map((q, i) => `<div class="q"><div class="qh"><span class="n">${i + 1}</span><div class="qt">${q.q}</div></div><div class="work"></div></div>`).join('\n')}</div>
+<div class="qs ${s.cols === 2 ? 'c2' : 'c1'}">${qs.map((q, i) => `<div class="q"><div class="qh"><span class="n">${i + 1}</span><div class="qt">${q.q}</div>${q.fig || ''}</div><div class="work"></div></div>`).join('\n')}</div>
 <section class="answers"><h2>תשובות</h2><div class="as ${longAns ? 'wide' : ''}">${qs.map((q, i) => `<div class="a"><span class="n">${i + 1}</span><div>${q.a}</div></div>`).join('\n')}</div></section>
 </body></html>`;
 }

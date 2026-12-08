@@ -1,5 +1,6 @@
 // נושאים לכיתות י"א-י"ב (3, 4 ו-5 יחידות). התשובות מחושבות בקוד.
 const L = require('./lib');
+const G = require('./figs');
 const { F, m, num, par, frac, sup, poly, polyc, xpa, lin, dec, gcd, MINUS } = L;
 const { TRIPLES } = require('./middle');
 
@@ -96,12 +97,12 @@ H.lawSinCos = (r) => {
   const out = [];
   for (let i = 0; i < 10; i++) {
     const t = i % 3;
-    if (t === 0) { const b = r.ri(4, 15), c = r.ri(4, 15), A = r.ri(25, 140); const a = Math.sqrt(b * b + c * c - 2 * b * c * Math.cos(rad(A))); out.push({ q: `במשולש ${m('ABC')}: ${m(`AB = ${c}`)}, ${m(`AC = ${b}`)}, ${m(`∢A = ${A}°`)}. מצאו את ${m('BC')}.`, a: m(`BC ≈ ${dec(a)}`) }); }
-    else if (t === 1) { const A = r.ri(30, 80), B = r.ri(30, 80), a = r.ri(5, 15); const b = a * Math.sin(rad(B)) / Math.sin(rad(A)); out.push({ q: `במשולש ${m('ABC')}: ${m(`∢A = ${A}°`)}, ${m(`∢B = ${B}°`)}, ${m(`BC = ${a}`)}. מצאו את ${m('AC')} ואת ${m('∢C')}.`, a: m(`AC ≈ ${dec(b)}, ∢C = ${180 - A - B}°`) }); }
-    else { const a = r.ri(5, 12), b = r.ri(5, 12), c = r.ri(Math.abs(a - b) + 2, a + b - 2); const C = Math.acos((a * a + b * b - c * c) / (2 * a * b)) * 180 / Math.PI; out.push({ q: `אורכי צלעות משולש הם ${m(a)}, ${m(b)}, ${m(c)}. מצאו את הזווית שמול הצלע שאורכה ${m(c)}.`, a: m(`≈ ${dec(C, 1)}°`) }); }
+    if (t === 0) { const b = r.ri(4, 15), c = r.ri(4, 15), A = r.ri(25, 140); const a = Math.sqrt(b * b + c * c - 2 * b * c * Math.cos(rad(A))); out.push({ q: `במשולש ${m('ABC')}: ${m(`AB = ${c}`)}, ${m(`AC = ${b}`)}, ${m(`∢A = ${A}°`)}. מצאו את ${m('BC')}.`, a: m(`BC ≈ ${dec(a)}`), fig: G.triSAS(c, b, A, { AB: c, AC: b, A, BC: '?' }) }); }
+    else if (t === 1) { const A = r.ri(30, 80), B = r.ri(30, 80), a = r.ri(5, 15); const b = a * Math.sin(rad(B)) / Math.sin(rad(A)); out.push({ q: `במשולש ${m('ABC')}: ${m(`∢A = ${A}°`)}, ${m(`∢B = ${B}°`)}, ${m(`BC = ${a}`)}. מצאו את ${m('AC')} ואת ${m('∢C')}.`, a: m(`AC ≈ ${dec(b)}, ∢C = ${180 - A - B}°`), fig: G.triAAS(A, B, { A, B, BC: a, AC: '?', C: '?' }) }); }
+    else { const a = r.ri(5, 12), b = r.ri(5, 12), c = r.ri(Math.abs(a - b) + 2, a + b - 2); const C = Math.acos((a * a + b * b - c * c) / (2 * a * b)) * 180 / Math.PI; out.push({ q: `אורכי צלעות משולש הם ${m(a)}, ${m(b)}, ${m(c)}. מצאו את הזווית שמול הצלע שאורכה ${m(c)}.`, a: m(`≈ ${dec(C, 1)}°`), fig: G.triSSS(a, b, c, { BC: a, AC: b, AB: c, C: '?', letters: false }) }); }
   }
   // שטח משולש
-  for (let i = 0; i < 3; i++) { const b = r.ri(4, 14), c = r.ri(4, 14), A = r.ri(25, 150); out.push({ q: `במשולש שתי צלעות באורך ${m(b)} ו-${m(c)} והזווית ביניהן ${m(A + '°')}. מה שטח המשולש?`, a: m(`≈ ${dec(0.5 * b * c * Math.sin(rad(A)))}`) }); }
+  for (let i = 0; i < 3; i++) { const b = r.ri(4, 14), c = r.ri(4, 14), A = r.ri(25, 150); out.push({ q: `במשולש שתי צלעות באורך ${m(b)} ו-${m(c)} והזווית ביניהן ${m(A + '°')}. מה שטח המשולש?`, a: m(`≈ ${dec(0.5 * b * c * Math.sin(rad(A)))}`), fig: G.triSAS(c, b, A, { AB: c, AC: b, A, letters: false }) }); }
   return out;
 };
 
@@ -214,10 +215,10 @@ H.optimize = (r, units) => {
     const t = i % nT;
     if (t === 0) { const P = 4 * r.ri(5, 30); const what = r.pick(['היקף מלבן הוא', 'מכופפים חוט למלבן, ואורך החוט (היקף המלבן) הוא']); out.push({ q: `${what} ${m(P)} ס"מ. מה המידות של המלבן ששטחו מקסימלי, ומה השטח?`, a: `ריבוע שצלעו ${m(P / 4)} ס"מ, שטח ${m(P * P / 16)} סמ"ר` }); }
     else if (t === 1) { const S = 2 * r.ri(5, 40); out.push({ q: `סכום שני מספרים חיוביים הוא ${m(S)}. מה המספרים שמכפלתם מקסימלית?`, a: `${m(S / 2)} ו-${m(S / 2)} (מכפלה ${m(S * S / 4)})` }); }
-    else if (t === 2) { const Lf = 4 * r.ri(10, 50); const by = r.pick(['לאורך נהר (צד הנהר לא מגודר)', 'לאורך קיר של בית (צד הקיר לא מגודר)']); out.push({ q: `רוצים לגדר שטח מלבני ${by} עם ${m(Lf)} מטר גדר. מה מידות השטח המקסימלי?`, a: `${m(Lf / 4)} מ' (שתי הצלעות הניצבות) ו-${m(Lf / 2)} מ' (הצלע המקבילה), שטח ${m(Lf * Lf / 8)} מ"ר` }); }
+    else if (t === 2) { const Lf = 4 * r.ri(10, 50); const by = r.pick(['לאורך נהר (צד הנהר לא מגודר)', 'לאורך קיר של בית (צד הקיר לא מגודר)']); out.push({ q: `רוצים לגדר שטח מלבני ${by} עם ${m(Lf)} מטר גדר. מה מידות השטח המקסימלי?`, a: `${m(Lf / 4)} מ' (שתי הצלעות הניצבות) ו-${m(Lf / 2)} מ' (הצלע המקבילה), שטח ${m(Lf * Lf / 8)} מ"ר`, fig: G.fenceRiver(by.includes('נהר') ? 'נהר' : 'קיר') }); }
     else if (t === 3) { const S = 2 * r.ri(3, 25); out.push({ q: `סכום שני מספרים הוא ${m(S)}. מה המספרים שסכום ריבועיהם מינימלי?`, a: `${m(S / 2)} ו-${m(S / 2)}` }); }
     else if (t === 4) { const k = r.ri(2, 12); out.push({ q: `מכפלת שני מספרים חיוביים היא ${m(k * k)}. מה המספרים שסכומם מינימלי?`, a: `${m(k)} ו-${m(k)} (סכום ${m(2 * k)})` }); }
-    else { const k = r.ri(2, 8); out.push({ q: `מפח ריבועי שצלעו ${m(6 * k)} ס"מ חותכים ריבוע קטן בכל פינה ומקפלים לקופסה פתוחה. מה צלע הריבוע שחותכים כדי שנפח הקופסה יהיה מקסימלי, ומה הנפח?`, a: `צלע ${m(k)} ס"מ, נפח ${m(16 * k ** 3)} סמ"ק` }); }
+    else { const k = r.ri(2, 8); out.push({ q: `מפח ריבועי שצלעו ${m(6 * k)} ס"מ חותכים ריבוע קטן בכל פינה ומקפלים לקופסה פתוחה. מה צלע הריבוע שחותכים כדי שנפח הקופסה יהיה מקסימלי, ומה הנפח?`, a: `צלע ${m(k)} ס"מ, נפח ${m(16 * k ** 3)} סמ"ק`, fig: G.boxCut(6 * k) }); }
   }
   return out;
 };
