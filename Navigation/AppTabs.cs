@@ -133,6 +133,12 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         bar.ItemActiveIndicatorHeight = Px(32);
         bar.ItemActiveIndicatorShapeAppearance = Google.Android.Material.Shape.ShapeAppearanceModel.InvokeBuilder()
             .SetAllCornerSizes(Px(16)).Build();
+        // הסימון גבוה מהאייקון (32 מול 24), ובסרגל של 56 הוא נכנס לתוך הטקסט שמתחתיו:
+        // סרגל קצת יותר גבוה ומרווח קבוע בין הסימון לטקסט
+        bar.SetMinimumHeight(Px(70));
+        bar.ItemPaddingTop = Px(9);
+        bar.ItemPaddingBottom = Px(9);
+        bar.ActiveIndicatorLabelPadding = Px(4);
 
         // מאחורי הסרגל: צבע אחד, כמו שורת הניווט של הטלפון (MainActivity)
         if (bar.Parent is Android.Views.View parent)
@@ -146,6 +152,8 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         // טקסט הטאבים ב-Rubik (אנדרואיד לא לוקח את הפונט של MAUI לבד)
         var fonts = Microsoft.Maui.Controls.Application.Current?.Handler?.MauiContext?.Services.GetService<IFontManager>();
         var typeface = fonts?.GetTypeface(Microsoft.Maui.Font.OfSize("Rubik", 12));
+        // חמישה טאבים (תלמיד): טקסט קצת יותר קטן כדי ש"קביעת שיעור" ייכנס בשורה אחת
+        float textSize = (bar.Menu?.Size() ?? 0) >= 5 ? 11 : 12;
         if (typeface != null) SetFont(bar);
 
         void SetFont(Android.Views.View v)
@@ -153,7 +161,8 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             if (v is Android.Widget.TextView tv)
             {
                 tv.Typeface = typeface;
-                tv.SetTextSize(Android.Util.ComplexUnitType.Sp, 12);
+                tv.SetTextSize(Android.Util.ComplexUnitType.Sp, textSize);
+                tv.SetMaxLines(1);
             }
             else if (v is Android.Views.ViewGroup g)
                 for (int i = 0; i < g.ChildCount; i++)
