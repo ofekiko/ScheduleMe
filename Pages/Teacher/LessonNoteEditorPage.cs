@@ -31,7 +31,7 @@ public class LessonNoteEditorPage : ContentPage
         FlowDirection = FlowDirection.RightToLeft;
         BackgroundColor = Theme.Page;
 
-        _save = Theme.PrimaryButton("שמור");
+        _save = Theme.PrimaryButton("שמירה");
         _save.IsEnabled = false; // עד שהסיכום הקיים נטען
         _save.Command = new Command(async () => await Save());
 
@@ -140,7 +140,7 @@ public class LessonNoteEditorPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("LessonNoteEditor.Load", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את הסיכום.", "סגור");
+            await _popups.ShowAlert("הסיכום לא נטען", "נסה שוב.", "סגירה");
         }
     }
 
@@ -176,7 +176,7 @@ public class LessonNoteEditorPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("LessonNoteEditor.Save", ex);
-            await _popups.ShowAlert("לא נשמר", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לשמור. נסה שוב.", "סגור");
+            await _popups.ShowAlert("לא נשמר", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לשמור. נסה שוב.", "סגירה");
             _save.IsEnabled = true;
         }
     }
@@ -210,7 +210,7 @@ public class LessonNoteEditorPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("LessonNoteEditor.OpenFile", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לפתוח את הקובץ.", "סגור");
+            await _popups.ShowAlert("הקובץ לא נפתח", "נסה שוב.", "סגירה");
         }
     }
 
@@ -230,7 +230,7 @@ public class LessonNoteEditorPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("LessonNoteEditor.Pick", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לפתוח את בחירת הקבצים.", "סגור");
+            await _popups.ShowAlert("בחירת הקבצים לא נפתחה", "נסה שוב.", "סגירה");
             return;
         }
         if (picked == null) return;
@@ -255,7 +255,7 @@ public class LessonNoteEditorPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("LessonNoteEditor.Upload", ex);
-            await _popups.ShowAlert("ההעלאה נכשלה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו להעלות את הקובץ.", "סגור");
+            await _popups.ShowAlert("ההעלאה נכשלה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו להעלות את הקובץ.", "סגירה");
         }
         finally
         {

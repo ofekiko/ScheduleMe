@@ -44,6 +44,7 @@ public partial class RegisterPage : ContentPage
 
     private async void OnLoginClicked(object? sender, EventArgs e)
     {
+        FormError.IsVisible = false;
         bool isParent = ParentSwitch.IsToggled;
         string name = NameEntry.Text;
         string phone = PhoneEntry.Text;
@@ -60,45 +61,45 @@ public partial class RegisterPage : ContentPage
             string.IsNullOrWhiteSpace(password) || string.IsNullOrWhiteSpace(confirmPassword) ||
             (!isParent && (grade == null || units == null)))
         {
-            await Popups.ShowAlert("שגיאה", "אנא מלא/י את כל השדות כדי להמשיך.", "הבנתי");
+            ShowError("צריך למלא את כל השדות.");
             return;
         }
 
         if (isParent && KidsEditor.Validate() is string kidsError)
         {
-            await Popups.ShowAlert("שגיאה", kidsError, "הבנתי");
+            ShowError(kidsError);
             return;
         }
 
         if (!email.Contains("@") || !email.Contains("."))
         {
-            await Popups.ShowAlert("שגיאה", "כתובת האימייל אינה תקינה.", "הבנתי");
+            ShowError("כתובת האימייל לא תקינה.");
             return;
         }
 
         if (password.Length < 6)
         {
-            await Popups.ShowAlert("שגיאה", "הסיסמה חייבת להכיל לפחות 6 תווים.", "הבנתי");
+            ShowError("הסיסמה צריכה להיות באורך 6 תווים לפחות.");
             return;
         }
 
         if (password != confirmPassword)
         {
-            await Popups.ShowAlert("שגיאה", "הסיסמאות אינן תואמות. אנא נסה/י שוב.", "הבנתי");
+            ShowError("הסיסמאות לא זהות.");
             return;
         }
 
         if (!TermsCheck.IsChecked)
         {
             TermsError.IsVisible = true;
-            await Popups.ShowAlert("שגיאה", "צריך לאשר את התקנון ואת מדיניות הפרטיות כדי להירשם.", "הבנתי");
+            ShowError("צריך לאשר את התקנון ואת מדיניות הפרטיות כדי להירשם.");
             return;
         }
 
         string cleanPhone = phone.Replace("-", "").Replace(" ", "");
         if (cleanPhone.Length != 10 || !cleanPhone.StartsWith("05") || !cleanPhone.All(char.IsDigit))
         {
-            await Popups.ShowAlert("שגיאה", "מספר הטלפון אינו תקין.", "הבנתי");
+            ShowError("מספר הטלפון לא תקין.");
             return;
         }
 
@@ -137,13 +138,23 @@ public partial class RegisterPage : ContentPage
                 .Child(userId)
                 .PutAsync(studentData);
 
-            await Popups.ShowAlert("מעולה!", $"ברוך הבא {name}!\nההרשמה בוצעה בהצלחה.", "המשך");
+            await Popups.ShowAlert("נרשמת", $"ההרשמה הושלמה, {name.Trim()}.", "המשך");
 
             Application.Current.Windows[0].Page = new AppNavigationPage(new LoginPage());        
         }
         catch (Exception ex) 
         {
-            await Popups.ShowAlert("שגיאת הרשמה", $"התרחשה שגיאה מול השרת:\n{ex.Message}", "סגור");
+            AppLog.Error("Register", ex);
+            // אותן הודעות כמו באתר (main.js)
+            ShowError(ex is FirebaseAuthException { Reason: AuthErrorReason.EmailExists } ? "כבר יש חשבון עם האימייל הזה. אפשר להתחבר." :
+                ex is FirebaseAuthException { Reason: AuthErrorReason.WeakPassword } ? "הסיסמה חלשה מדי." : "ההרשמה נכשלה. בדקו את החיבור ונסו שוב.");
         }
+    }
+
+    /// <summary>בדיקות הטופס: טקסט אדום מעל כפתור ההרשמה, בלי חלון קופץ (כמו באתר).</summary>
+    private void ShowError(string text)
+    {
+        FormError.Text = text;
+        FormError.IsVisible = true;
     }
 }

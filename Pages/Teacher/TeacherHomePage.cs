@@ -330,7 +330,7 @@ public class TeacherHomePage : ContentPage
         return view.OnTap(() =>
         {
             try { onTap(); }
-            catch (Exception ex) { AppLog.Error($"TeacherHome.{name}", ex); _ = _popups.ShowAlert("שגיאה", "לא הצלחנו לפתוח.", "סגור"); }
+            catch (Exception ex) { AppLog.Error($"TeacherHome.{name}", ex); _ = _popups.ShowAlert("לא נפתח", "נסה שוב.", "סגירה"); }
         });
     }
 

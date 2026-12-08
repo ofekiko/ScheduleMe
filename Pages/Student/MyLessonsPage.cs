@@ -53,7 +53,7 @@ public class MyLessonsPage : ContentPage
         {
             AppLog.Error("MyLessonsPage.Load", ex);
             _list.Children.Clear();
-            await _popups.ShowAlert("שגיאה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לטעון את השיעורים.", "סגור");
+            await _popups.ShowAlert("השיעורים לא נטענו", ex is CloudFunctionException ? ex.Message : "נסו שוב בעוד רגע.", "סגירה");
             return;
         }
 
@@ -162,7 +162,7 @@ public class MyLessonsPage : ContentPage
         AddFiles(content, "קבצים מאופק", teacherFiles);
         AddFiles(content, "קבצים שצירפתי", myFiles);
 
-        await _popups.ShowDetailsSheet(LessonDetailsView.Title(lesson), content, "סגור");
+        await _popups.ShowDetailsSheet(LessonDetailsView.Title(lesson), content, "סגירה");
     }
 
     private void AddFiles(VerticalStackLayout content, string title, List<LessonFile> files)

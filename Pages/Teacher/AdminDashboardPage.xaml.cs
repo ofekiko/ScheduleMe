@@ -92,7 +92,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         catch (Exception ex)
         {
             AppLog.Error("AdminDashboard.EnsureWeekLoaded", ex);
-            await Popups.ShowAlert("שגיאת תקשורת", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לטעון נתונים מהענן.", "סגור");
+            await Popups.ShowAlert("היומן לא נטען", ex is CloudFunctionException ? ex.Message : "בדוק את החיבור ונסה שוב.", "סגירה");
         }
 
         GenerateTimeSlots();
@@ -461,7 +461,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
 
                 if (!TimeSpan.TryParse(endInput.Trim(), out TimeSpan endTime))
                 {
-                    await Popups.ShowAlert("שגיאה", "שעת הסיום לא תקינה. כתוב אותה כך: 18:30", "הבנתי");
+                    await Popups.ShowAlert("שעת הסיום לא תקינה", "כתוב אותה כך: 18:30", "הבנתי");
                     return;
                 }
 
@@ -506,13 +506,13 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         }
         catch (CloudFunctionException ex)
         {
-            await Popups.ShowAlert("לא בוצע", ex.Message, "הבנתי");
+            await Popups.ShowAlert("השעה לא עודכנה", ex.Message, "סגירה");
             return;
         }
         catch (Exception ex)
         {
             AppLog.Error("AdminDashboard.OnFreeSlotTapped", ex);
-            await Popups.ShowAlert("שגיאה", "הפעולה נכשלה. נסה שוב.", "סגור");
+            await Popups.ShowAlert("השעה לא עודכנה", "נסה שוב.", "סגירה");
             return;
         }
     }
@@ -576,7 +576,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                     await HandleRecurringLessonTapped(lesson);
                     break;
                 case "recurringBlock":
-                    if (await Popups.ShowConfirm("ביטול חסימה קבועה", "האם תרצה לבטל את החסימה מהשבוע הזה והלאה? (היסטוריית החסימות תישמר)", "כן, בטל", "חזור"))
+                    if (await Popups.ShowConfirm("ביטול חסימה קבועה", "לבטל את החסימה מהשבוע הזה והלאה?", "כן, בטל", "חזור"))
                     {
                         using (Popups.Busy("מבטל את החסימה..."))
                         {
@@ -586,7 +586,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                     }
                     break;
                 case "block":
-                    if (await Popups.ShowConfirm("שחרור חסימה", "האם תרצה לפנות את המשבצת הזו בחזרה?", "כן, שחרר", "ביטול"))
+                    if (await Popups.ShowConfirm("שחרור חסימה", "לפנות את השעה הזו?", "כן, שחרר", "ביטול"))
                     {
                         using (Popups.Busy("משחרר את המשבצת..."))
                         {
@@ -602,13 +602,13 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         }
         catch (CloudFunctionException ex)
         {
-            await Popups.ShowAlert("הפעולה נכשלה", ex.Message, "סגור");
+            await Popups.ShowAlert("השינוי לא נשמר", ex.Message, "סגירה");
             await LoadLessonsFromCloud();
         }
         catch (Exception ex)
         {
             AppLog.Error("AdminDashboard.OnLessonTapped", ex);
-            await Popups.ShowAlert("שגיאה", "הפעולה נכשלה. נסה שוב.", "סגור");
+            await Popups.ShowAlert("השינוי לא נשמר", "נסה שוב.", "סגירה");
         }
     }
 
@@ -620,7 +620,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
 
         var actions = new List<string> { details, cancelWeek };
         AddLessonActions(lesson, actions);
-        string? action = await Popups.ShowActionSheet($"שיעור קבוע: {lesson.StudentName}", "סגור", stop, actions.ToArray());
+        string? action = await Popups.ShowActionSheet($"שיעור קבוע: {lesson.StudentName}", "סגירה", stop, actions.ToArray());
         if (await HandleLessonAction(lesson, action)) return;
 
         if (action == cancelWeek)
@@ -636,7 +636,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         }
         else if (action == stop)
         {
-            if (await Popups.ShowConfirm("הפסקת שיעור קבוע", "פעולה זו תבטל את השיעור מהשבוע הזה והלאה. היסטוריית השיעורים בעבר תישמר.\nהתלמיד יקבל התראה ומייל. להמשיך?", "כן, הפסק", "חזור"))
+            if (await Popups.ShowConfirm("הפסקת שיעור קבוע", "השיעור יבוטל מהשבוע הזה והלאה. שיעורים שכבר היו נשמרים.\nהתלמיד יקבל התראה ומייל.", "כן, הפסק", "חזור"))
             {
                 using (Popups.Busy("מפסיק את השיעור הקבוע..."))
                 {
@@ -658,7 +658,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
 
         var actions = new List<string> { details };
         AddLessonActions(lesson, actions);
-        string? action = await Popups.ShowActionSheet($"שיעור עם {lesson.StudentName} ({lesson.StartTimeString})", "סגור", delete, actions.ToArray());
+        string? action = await Popups.ShowActionSheet($"שיעור עם {lesson.StudentName} ({lesson.StartTimeString})", "סגירה", delete, actions.ToArray());
         if (await HandleLessonAction(lesson, action)) return;
 
         if (action == details)
@@ -667,7 +667,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         }
         else if (action == delete)
         {
-            if (await Popups.ShowConfirm("ביטול שיעור", $"האם אתה בטוח שברצונך למחוק את השיעור של {lesson.StudentName}?\nהתלמיד יקבל התראה ומייל.", "כן, מחק", "ביטול"))
+            if (await Popups.ShowConfirm("ביטול שיעור", $"לבטל את השיעור של {lesson.StudentName}?\nהתלמיד יקבל התראה ומייל.", "כן, בטל", "ביטול"))
             {
                 using (Popups.Busy("מבטל את השיעור..."))
                 {
@@ -740,7 +740,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             buttons.Add(new PopupAction(whatsapp, Color.FromArgb("#15803D"), Tile: true));
         }
 
-        string? choice = await Popups.ShowDetailsSheet("", details, "סגור", buttons.ToArray());
+        string? choice = await Popups.ShowDetailsSheet("", details, "סגירה", buttons.ToArray());
         try
         {
             switch (choice)
@@ -764,7 +764,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         catch (Exception ex)
         {
             AppLog.Error($"ShowLessonDetails/{choice}", ex);
-            await Popups.ShowAlert("שגיאה", choice == call ? $"לא ניתן לחייג מהמכשיר הזה.\nהטלפון: {lesson.StudentPhone}" : "לא הצלחנו לפתוח.", "סגור");
+            await Popups.ShowAlert(choice == call ? "אין חיוג מהמכשיר הזה" : "לא נפתח", choice == call ? $"הטלפון: {lesson.StudentPhone}" : "נסה שוב.", "סגירה");
         }
     }
 
@@ -902,7 +902,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         catch (Exception ex)
         {
             AppLog.Error("AdminDashboard.OpenLink", ex);
-            await Popups.ShowAlert("שגיאה", $"לא הצלחנו לפתוח את הקישור:\n{link}", "סגור");
+            await Popups.ShowAlert("הקישור לא נפתח", $"הקישור:\n{link}", "סגירה");
         }
     }
 
@@ -916,7 +916,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             string hint = ScheduleRules.Current.OnlineEnabled
                 ? "השאר ריק כדי להשתמש בקישור הקבוע מההגדרות, או הדבק קישור מיוחד לשיעור הזה."
                 : "עדיין אין קישור קבוע בהגדרות - הדבק קישור גוגל מיט לשיעור.";
-            link = await Popups.ShowPrompt("שיעור אונליין", hint + scope, "שמור", "ביטול", "", Keyboard.Url);
+            link = await Popups.ShowPrompt("שיעור אונליין", hint + scope, "שמירה", "ביטול", "", Keyboard.Url);
             if (link == null) return;
         }
         else if (!await Popups.ShowConfirm("שיעור פרונטלי", $"להפוך את השיעור של {lesson.StudentName} לפרונטלי?{scope}", "כן", "ביטול"))
@@ -929,7 +929,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             await CloudFunctions.SetLessonOnline(lesson, online, string.IsNullOrWhiteSpace(link) ? null : link.Trim());
             await LoadLessonsFromCloud();
         }
-        await Popups.ShowAlert("עודכן", $"השיעור עכשיו {(online ? "אונליין" : "פרונטלי")}. התלמיד קיבל הודעה.", "סגור");
+        await Popups.ShowAlert("עודכן", $"השיעור עכשיו {(online ? "אונליין" : "פרונטלי")}. התלמיד קיבל הודעה.", "סגירה");
     }
 
     // ==========================================
@@ -977,13 +977,13 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             }
             catch (CloudFunctionException ex)
             {
-                await Popups.ShowAlert("השיעור לא הועבר", ex.Message, "סגור");
+                await Popups.ShowAlert("השיעור לא הועבר", ex.Message, "סגירה");
                 return;
             }
             catch (Exception ex)
             {
                 AppLog.Error("AdminDashboard.Move", ex);
-                await Popups.ShowAlert("שגיאה", "הפעולה נכשלה. נסה שוב.", "סגור");
+                await Popups.ShowAlert("השיעור לא הועבר", "נסה שוב.", "סגירה");
                 return;
             }
 
@@ -1019,7 +1019,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         string receipt = record.Receipt ? "❌ סמן שלא הוצאה קבלה" : "🧾 סמן שהוצאתי קבלה";
         string status = $"{(record.Paid ? "שולם" : "לא שולם")} · {(record.Receipt ? "הוצאה קבלה" : "בלי קבלה")}";
 
-        string? choice = await Popups.ShowActionSheet($"{lesson.StudentName} {DateTime.Parse(lesson.DateString):dd/MM}\n{status}", "סגור", null, paid, receipt);
+        string? choice = await Popups.ShowActionSheet($"{lesson.StudentName} {DateTime.Parse(lesson.DateString):dd/MM}\n{status}", "סגירה", null, paid, receipt);
         if (choice == null) return;
         using var busy = Popups.Busy("שומר...");
         if (choice == paid)

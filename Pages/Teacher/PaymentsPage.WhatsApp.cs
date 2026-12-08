@@ -149,7 +149,7 @@ public partial class PaymentsPage
         catch (Exception ex)
         {
             AppLog.Error("PaymentsPage.SendDebtReminder", ex);
-            await _popups.ShowAlert("לא הצלחנו לפתוח את ווטסאפ", "בדוק שווטסאפ מותקן בטלפון.", "סגור");
+            await _popups.ShowAlert("לא הצלחנו לפתוח את ווטסאפ", "בדוק שווטסאפ מותקן בטלפון.", "סגירה");
         }
     }
 }

@@ -52,7 +52,7 @@ public partial class StudentProfilePage : ContentPage
         }
         catch (Exception)
         {
-            await Popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את הנתונים שלך.", "סגור");
+            await Popups.ShowAlert("הפרטים לא נטענו", "נסו שוב בעוד רגע.", "סגירה");
         }
     }
 
@@ -68,11 +68,12 @@ public partial class StudentProfilePage : ContentPage
     private async void OnSaveClicked(object sender, EventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_studentDbKey)) return;
+        FormError.IsVisible = false;
 
         bool isParent = ParentSwitch.IsToggled;
         if (isParent && KidsEditor.Validate() is string kidsError)
         {
-            await Popups.ShowAlert("שגיאה", kidsError, "הבנתי");
+            ShowError(kidsError);
             return;
         }
 
@@ -82,14 +83,14 @@ public partial class StudentProfilePage : ContentPage
 
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(phone) || string.IsNullOrWhiteSpace(address))
         {
-            await Popups.ShowAlert("שגיאה", "אנא מלא את כל השדות (שם, טלפון, כתובת).", "הבנתי");
+            ShowError("צריך למלא שם, טלפון וכתובת.");
             return;
         }
 
         string cleanPhone = phone.Replace("-", "").Replace(" ", "");
         if (cleanPhone.Length != 10 || !cleanPhone.StartsWith("05") || !cleanPhone.All(char.IsDigit))
         {
-            await Popups.ShowAlert("שגיאה", "מספר הטלפון אינו תקין. יש להזין מספר בעל 10 ספרות שמתחיל ב-05.", "הבנתי");
+            ShowError("מספר הטלפון לא תקין: צריך 10 ספרות שמתחילות ב-05.");
             return;
         }
 
@@ -121,12 +122,12 @@ public partial class StudentProfilePage : ContentPage
 
             using (Popups.Busy("שומר את הפרטים..."))
                 await FirebaseService.Db.Child("Students").Child(_studentDbKey).PatchAsync(update);
-            await Popups.ShowAlert("הצלחה", "הפרטים עודכנו בהצלחה!", "סגור");
+            OfekTutor.Controls.PopupHost.Toast("הפרטים נשמרו");
             await Navigation.PopAsync(); 
         }
         catch (Exception)
         {
-            await Popups.ShowAlert("שגיאה", "לא הצלחנו לשמור את השינויים.", "סגור");
+            await Popups.ShowAlert("השינויים לא נשמרו", "נסו שוב בעוד רגע.", "סגירה");
         }
     }
 
@@ -137,7 +138,7 @@ public partial class StudentProfilePage : ContentPage
                 "החשבון, הפרטים שלך וכל השיעורים העתידיים יימחקו, ושיעורים קבועים יופסקו.\nאופק יקבל הודעה על כך.\n\nאי אפשר לבטל את המחיקה.",
                 "המשך", "ביטול"))
             return;
-        if (!await Popups.ShowConfirm("בטוח/ה?", "למחוק את החשבון לצמיתות?", "כן, מחק", "לא"))
+        if (!await Popups.ShowConfirm("בטוח/ה?", "למחוק את החשבון לצמיתות?", "כן, למחוק", "לא"))
             return;
 
         try
@@ -148,29 +149,36 @@ public partial class StudentProfilePage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("DeleteMyAccount", ex);
-            await Popups.ShowAlert("החשבון לא נמחק", ex is CloudFunctionException ? ex.Message : "משהו השתבש. נסה שוב.", "סגור");
+            await Popups.ShowAlert("החשבון לא נמחק", ex is CloudFunctionException ? ex.Message : "משהו השתבש. נסו שוב בעוד רגע.", "סגירה");
             return;
         }
 
-        await Popups.ShowAlert("החשבון נמחק", "החשבון נמחק. תודה שלמדת עם אופק!", "סגור");
+        await Popups.ShowAlert("החשבון נמחק", "תודה שלמדת עם אופק.", "סגירה");
         FirebaseService.SignOut();
         Application.Current!.Windows[0].Page = new AppNavigationPage(new LoginPage());
     }
 
     private async void OnResetPasswordClicked(object sender, EventArgs e)
     {
-        bool confirm = await Popups.ShowConfirm("שינוי סיסמה", "האם לשלוח לך קישור לאיפוס הסיסמה למייל?", "כן, שלח", "ביטול");
+        bool confirm = await Popups.ShowConfirm("שינוי סיסמה", "לשלוח לך קישור לאיפוס הסיסמה במייל?", "שליחה", "ביטול");
         if (confirm)
         {
             try
             {
                 await FirebaseService.Auth.ResetEmailPasswordAsync(_studentEmail);
-                await Popups.ShowAlert("נשלח בהצלחה", "בדוק את תיבת הדואר הנכנס שלך (או הספאם) כדי להגדיר סיסמה חדשה.", "הבנתי");
+                await Popups.ShowAlert("נשלח", "הקישור לסיסמה חדשה נמצא במייל. אם הוא לא מגיע, כדאי לבדוק גם בספאם.", "הבנתי");
             }
             catch (Exception)
             {
-                await Popups.ShowAlert("שגיאה", "לא הצלחנו לשלוח את מייל האיפוס.", "סגור");
+                await Popups.ShowAlert("מייל האיפוס לא נשלח", "נסו שוב בעוד רגע.", "סגירה");
             }
         }
+    }
+
+    /// <summary>בדיקות הטופס: טקסט אדום מעל כפתור השמירה, בלי חלון קופץ.</summary>
+    private void ShowError(string text)
+    {
+        FormError.Text = text;
+        FormError.IsVisible = true;
     }
 }

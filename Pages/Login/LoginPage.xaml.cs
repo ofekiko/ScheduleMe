@@ -91,13 +91,15 @@ public partial class LoginPage : ContentPage
     {
         if (_isProcessingLogin) return;
         _isProcessingLogin = true;
+        FormError.IsVisible = false;
 
         string email = EmailEntry.Text?.Trim();
         string password = PasswordEntry.Text;
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
-            await Popups.ShowAlert("שגיאה", "אנא הזן אימייל וסיסמה.", "הבנתי");
+            FormError.Text = "צריך למלא אימייל וסיסמה.";
+            FormError.IsVisible = true;
             _isProcessingLogin = false;
             return;
         }
@@ -110,7 +112,7 @@ public partial class LoginPage : ContentPage
         {
             LoginFormLayout.IsVisible = true;
             LoadingLayout.IsVisible = false;
-            await Popups.ShowAlert("שגיאת התחברות", "כתובת אימייל או סיסמה שגויים.", "סגור");
+            await Popups.ShowAlert("הכניסה נכשלה", "האימייל או הסיסמה לא נכונים.", "סגירה");
             _isProcessingLogin = false;
             return;
         }
@@ -127,7 +129,7 @@ public partial class LoginPage : ContentPage
             AppLog.Error("ContinueAfterLogin", ex);
             LoginFormLayout.IsVisible = true;
             LoadingLayout.IsVisible = false;
-            await Popups.ShowAlert("שגיאה", "ההתחברות הצליחה אבל לא הצלחנו לטעון את הנתונים. נסה שוב.", "סגור");
+            await Popups.ShowAlert("הנתונים לא נטענו", "נכנסת לחשבון, אבל הנתונים לא נטענו. נסו שוב.", "סגירה");
         }
         finally
         {
@@ -142,10 +144,6 @@ public partial class LoginPage : ContentPage
 
         if (FirebaseService.IsAdmin(loggedInEmail))
         {
-            if (showWelcome)
-            {
-                await Popups.ShowAlert("שלום המורה!", "התחברת בהצלחה כמנהל המערכת.", "המשך");
-            }
             App.SetRoot(new TeacherTabs());
             return;
         }
@@ -154,11 +152,6 @@ public partial class LoginPage : ContentPage
         var currentStudent = await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
         string studentName = currentStudent?.FullName ?? loggedInEmail;
         if (currentStudent != null) RememberStudent(uid, studentName, currentStudent.TermsAccepted);
-
-        if (showWelcome)
-        {
-            await Popups.ShowAlert("מעולה!", "התחברת בהצלחה.", "המשך");
-        }
 
         // ההרשאה להתראות נשאלת כאן (לפני שעוברים מסך), אבל רישום הכתובת לשרת רץ ברקע ולא מעכב את הכניסה
         await RequestNotificationPermission();
@@ -295,23 +288,23 @@ public partial class LoginPage : ContentPage
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            email = await Popups.ShowPrompt("איפוס סיסמה", "אנא הזן את כתובת האימייל שאיתה נרשמת:", "שלח", "ביטול", keyboard: Keyboard.Email);
+            email = await Popups.ShowPrompt("איפוס סיסמה", "באיזה אימייל נרשמת?", "שליחה", "ביטול", keyboard: Keyboard.Email);
             if (string.IsNullOrWhiteSpace(email)) return;
         }
         else
         {
-            bool confirm = await Popups.ShowConfirm("איפוס סיסמה", $"האם לשלוח קישור לאיפוס סיסמה לכתובת:\n{email}?", "כן, שלח", "ביטול");
+            bool confirm = await Popups.ShowConfirm("איפוס סיסמה", $"לשלוח קישור לאיפוס הסיסמה אל:\n{email}?", "שליחה", "ביטול");
             if (!confirm) return;
         }
 
         try
         {
             await FirebaseService.Auth.ResetEmailPasswordAsync(email.Trim());
-            await Popups.ShowAlert("נשלח בהצלחה", "שלחנו לך קישור לאיפוס הסיסמה למייל (בדוק גם בתיקיית הספאם/קידומי מכירות).", "הבנתי");
+            await Popups.ShowAlert("נשלח", "שלחנו קישור לאיפוס הסיסמה למייל. אם הוא לא מגיע, כדאי לבדוק גם בספאם ובקידומי מכירות.", "סגירה");
         }
         catch (Exception)
         {
-            await Popups.ShowAlert("שגיאה", "לא מצאנו חשבון עם האימייל הזה או שהייתה שגיאת תקשורת.", "סגור");
+            await Popups.ShowAlert("הקישור לא נשלח", "לא מצאנו חשבון עם האימייל הזה, או שאין חיבור לאינטרנט.", "סגירה");
         }
     }
 }

@@ -146,7 +146,7 @@ public class TeacherMessagesPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("TeacherMessages.Students", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את התלמידים.", "סגור");
+            await _popups.ShowAlert("התלמידים לא נטענו", "נסה שוב.", "סגירה");
             return;
         }
         if (students.Count == 0) { await _popups.ShowAlert("אין תלמידים", "עוד אין תלמידים רשומים.", "הבנתי"); return; }
@@ -276,7 +276,7 @@ public class TeacherMessagesPage : ContentPage
             catch (Exception ex)
             {
                 AppLog.Error("TeacherMessages.Delete", ex);
-                await _popups.ShowAlert("שגיאה", "ההודעה לא נמחקה. נסו שוב.", "סגור");
+                await _popups.ShowAlert("ההודעה לא נמחקה", "נסה שוב.", "סגירה");
             }
         });
 
@@ -329,12 +329,12 @@ public class TeacherMessagesPage : ContentPage
             _chosen.Clear();
             Refresh();
             await Load();
-            await _popups.ShowAlert("נשלח", $"ההודעה נשלחה {who}.", "מעולה");
+            await _popups.ShowAlert("נשלח", $"ההודעה נשלחה {who}.", "סגירה");
         }
         catch (Exception ex)
         {
             AppLog.Error("TeacherMessages.Send", ex);
-            await _popups.ShowAlert("שגיאה", "ההודעה לא נשלחה. נסו שוב.", "סגור");
+            await _popups.ShowAlert("ההודעה לא נשלחה", "נסה שוב.", "סגירה");
         }
     }
 }

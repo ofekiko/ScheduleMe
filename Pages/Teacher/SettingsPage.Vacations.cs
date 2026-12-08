@@ -156,11 +156,11 @@ public partial class SettingsPage
                 cancelled = await CloudFunctions.AdminAddVacation(start, end, noteText, cancel);
             await LoadVacations();
             if (cancelled > 0)
-                await _popups.ShowAlert("החופשה נשמרה", cancelled == 1 ? "שיעור אחד בוטל והתלמיד קיבל הודעה." : $"{cancelled} שיעורים בוטלו והתלמידים קיבלו הודעה.", "מעולה");
+                await _popups.ShowAlert("החופשה נשמרה", cancelled == 1 ? "שיעור אחד בוטל והתלמיד קיבל הודעה." : $"{cancelled} שיעורים בוטלו והתלמידים קיבלו הודעה.", "סגירה");
         }
         catch (CloudFunctionException ex)
         {
-            await _popups.ShowAlert("החופשה לא נשמרה", ex.Message, "סגור");
+            await _popups.ShowAlert("החופשה לא נשמרה", ex.Message, "סגירה");
         }
     }
 
@@ -176,7 +176,7 @@ public partial class SettingsPage
         }
         catch (CloudFunctionException ex)
         {
-            await _popups.ShowAlert("שגיאה", ex.Message, "סגור");
+            await _popups.ShowAlert("החופשה לא נמחקה", ex.Message, "סגירה");
         }
     }
 }

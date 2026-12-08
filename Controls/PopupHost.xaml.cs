@@ -80,6 +80,15 @@ public partial class PopupHost : ContentView
         if (IsVisible || _cancelCurrent != null) Close(null);
     }
 
+    /// <summary>הודעה קצרה בתחתית המסך שנעלמת לבד (כמו באתר), לאישור פעולה בלי חלון שצריך לסגור.</summary>
+    public static void Toast(string text)
+    {
+#if ANDROID
+        MainThread.BeginInvokeOnMainThread(() =>
+            Android.Widget.Toast.MakeText(Android.App.Application.Context, text, Android.Widget.ToastLength.Short)?.Show());
+#endif
+    }
+
     /// <summary>סוגר את כל החלונות הפתוחים בכל המסכים (למשל במעבר טאב).</summary>
     public static void DismissAll()
     {
@@ -447,7 +456,7 @@ public partial class PopupHost : ContentView
         {
             editor.Unfocus();
             IEnumerable<FileResult?>? picked;
-            try { picked = await FilePicker.Default.PickMultipleAsync(new PickOptions { PickerTitle = "בחר קבצים לצירוף" }); }
+            try { picked = await FilePicker.Default.PickMultipleAsync(new PickOptions { PickerTitle = "בחירת קבצים לצירוף" }); }
             catch (Exception ex) { AppLog.Error("NoteAndFiles.Pick", ex); return; }
             if (picked == null) return;
             var tooBig = new List<string>();

@@ -166,7 +166,7 @@ public partial class PaymentsPage : ContentPage
         {
             AppLog.Error("PaymentsPage.Reload", ex);
             _list.Children.Clear();
-            await _popups.ShowAlert("שגיאה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לטעון את התשלומים.", "סגור");
+            await _popups.ShowAlert("התשלומים לא נטענו", ex is CloudFunctionException ? ex.Message : "נסה שוב.", "סגירה");
             return;
         }
 
@@ -424,7 +424,7 @@ public partial class PaymentsPage : ContentPage
         var actions = new List<string> { paidAction, receiptAction, priceAction };
         if (row.StudentUid != null) actions.Add(specialAction);
 
-        string? choice = await _popups.ShowActionSheet($"{ShortDate(row.Date)} {row.Start} · {row.StudentName} · {Money(row.Price)}", "סגור", null, actions.ToArray());
+        string? choice = await _popups.ShowActionSheet($"{ShortDate(row.Date)} {row.Start} · {row.StudentName} · {Money(row.Price)}", "סגירה", null, actions.ToArray());
         if (choice == null) return;
 
         // מסך טעינה עד שהשמירה והרשימה המעודכנת מסתיימות (חלון הקלדת מחיר מופיע מעליו)
@@ -449,7 +449,7 @@ public partial class PaymentsPage : ContentPage
             }
             else if (choice == priceAction)
             {
-                string? input = await _popups.ShowPrompt("מחיר לשיעור הזה", "כמה עלה השיעור? (השאר ריק כדי לחזור למחיר הרגיל)", "שמור", "ביטול", row.CustomPrice ? row.Price.ToString("0.##") : "");
+                string? input = await _popups.ShowPrompt("מחיר לשיעור הזה", "כמה עלה השיעור? (השאר ריק כדי לחזור למחיר הרגיל)", "שמירה", "ביטול", row.CustomPrice ? row.Price.ToString("0.##") : "");
                 if (input == null) return;
                 if (string.IsNullOrWhiteSpace(input))
                 {
@@ -461,7 +461,7 @@ public partial class PaymentsPage : ContentPage
                 }
                 else
                 {
-                    await _popups.ShowAlert("שגיאה", "המחיר לא תקין.", "הבנתי");
+                    await _popups.ShowAlert("המחיר לא תקין", "צריך לכתוב מספר.", "הבנתי");
                     return;
                 }
             }
@@ -469,14 +469,14 @@ public partial class PaymentsPage : ContentPage
             {
                 string? input = await _popups.ShowPrompt($"מחיר קבוע ל{row.PayerName}",
                     "מחיר לשעה לכל השיעורים של החשבון הזה (גם לשיעורים שכבר היו, אם לא שיניתם להם מחיר). השאר ריק כדי לחזור למחיר הרגיל.",
-                    "שמור", "ביטול");
+                    "שמירה", "ביטול");
                 if (input == null) return;
                 var node = FirebaseService.Db.Child("Settings").Child("Payments").Child("StudentPrices").Child(row.StudentUid!);
                 if (string.IsNullOrWhiteSpace(input)) await node.DeleteAsync();
                 else if (decimal.TryParse(input.Trim(), out var perHour) && perHour > 0) await node.PutAsync(perHour);
                 else
                 {
-                    await _popups.ShowAlert("שגיאה", "המחיר לא תקין.", "הבנתי");
+                    await _popups.ShowAlert("המחיר לא תקין", "צריך לכתוב מספר.", "הבנתי");
                     return;
                 }
             }
@@ -484,7 +484,7 @@ public partial class PaymentsPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("PaymentsPage.RowActions", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לשמור.", "סגור");
+            await _popups.ShowAlert("לא נשמר", "נסה שוב.", "סגירה");
             return;
         }
 
@@ -567,7 +567,7 @@ public partial class PaymentsPage : ContentPage
         if (noReceipt.Count > 0) actions.Add(receiptAll);
         actions.Add(show);
 
-        string? choice = await _popups.ShowActionSheet(name, "סגור", null, actions.ToArray());
+        string? choice = await _popups.ShowActionSheet(name, "סגירה", null, actions.ToArray());
         if (choice == null) return;
 
         if (choice == remind)
@@ -581,7 +581,7 @@ public partial class PaymentsPage : ContentPage
             var lines = unpaid.OrderBy(r => r.Date + r.Start)
                 .Select(r => $"{ShortDate(r.Date)} {r.Start} · {r.StudentName} · {Money(r.Price)} (לא שולם)")
                 .Concat(noReceipt.OrderBy(r => r.Date + r.Start).Select(r => $"{ShortDate(r.Date)} {r.Start} · {r.StudentName} · {Money(r.Price)} (שולם, בלי קבלה)"));
-            await _popups.ShowAlert(name, string.Join("\n", lines), "סגור");
+            await _popups.ShowAlert(name, string.Join("\n", lines), "סגירה");
             return;
         }
 
@@ -615,7 +615,7 @@ public partial class PaymentsPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("PaymentsPage.PayerActions", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לשמור.", "סגור");
+            await _popups.ShowAlert("לא נשמר", "נסה שוב.", "סגירה");
             return;
         }
         await Reload();

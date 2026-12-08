@@ -373,7 +373,7 @@ public static class Theme
         Text = text,
         BackgroundColor = Colors.Transparent,
         TextColor = ButtonText,
-        BorderColor = Dark ? C("#4A5263") : Navy,   // מסגרת (כמו "ביטול" / "סגור" בחלונות)
+        BorderColor = Dark ? C("#4A5263") : Navy,   // מסגרת (כמו "ביטול" / "סגירה" בחלונות)
         BorderWidth = 1.5,
         CornerRadius = (int)ButtonRadius,
         FontSize = FontBody,

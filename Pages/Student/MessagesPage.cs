@@ -209,7 +209,7 @@ public class MessagesPage : ContentPage
         }
         SetSelecting(false);
         SyncSelectButton();
-        if (results.Any(r => !r)) await _popups.ShowAlert("שגיאה", "לא הצלחנו למחוק חלק מההודעות.", "סגור");
+        if (results.Any(r => !r)) await _popups.ShowAlert("חלק מההודעות לא נמחקו", "נסו שוב בעוד רגע.", "סגירה");
         if (_items.Count == 0) await Load(); // "אין הודעות"
     }
 
@@ -238,7 +238,7 @@ public class MessagesPage : ContentPage
         {
             AppLog.Error("MessagesPage.Load", ex);
             _list.Children.Clear();
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את ההודעות.", "סגור");
+            await _popups.ShowAlert("ההודעות לא נטענו", "נסו שוב בעוד רגע.", "סגירה");
             return;
         }
 
@@ -280,7 +280,7 @@ public class MessagesPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("MessagesPage.Delete", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו למחוק את ההודעה.", "סגור");
+            await _popups.ShowAlert("ההודעה לא נמחקה", "נסו שוב בעוד רגע.", "סגירה");
             await Load();
         }
     }

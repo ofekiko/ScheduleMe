@@ -179,7 +179,7 @@ public static class StudentMenu
 
     public static async Task Logout(PopupHost popups)
     {
-        if (!await popups.ShowConfirm("התנתקות", "להתנתק מהאפליקציה?", "כן, התנתק", "ביטול")) return;
+        if (!await popups.ShowConfirm("התנתקות", "להתנתק?", "התנתקות", "ביטול")) return;
         // ההתראות ממשיכות להגיע גם אחרי התנתקות (תזכורות לשיעורים), לכן לא מוחקים את כתובת ההתראות
         FirebaseService.SignOut();
         MessagesState.Reset();
@@ -198,7 +198,7 @@ public static class StudentMenu
         const string call = $"חיוג ({TeacherPhone})";
         const string copy = "העתקת מספר הטלפון";
 
-        string? choice = await popups.ShowActionSheet("צור קשר עם אופק", "סגור",
+        string? choice = await popups.ShowActionSheet("צור קשר עם אופק", "סגירה",
             new PopupAction(whatsapp, Color.FromArgb("#1F9D55"), Icon: "chat"),
             new PopupAction(call, Icon: "call"),
             new PopupAction(copy, Icon: "content_copy"));
@@ -217,7 +217,7 @@ public static class StudentMenu
         catch (Exception ex)
         {
             AppLog.Error($"Contact/{choice}", ex);
-            await popups.ShowAlert("לא זמין", $"לא הצלחנו לפתוח. מספר הטלפון: {TeacherPhone}", "סגור");
+            await popups.ShowAlert("לא זמין", $"לא הצלחנו לפתוח. מספר הטלפון: {TeacherPhone}", "סגירה");
         }
     }
 }

@@ -43,7 +43,7 @@ public class LessonNotesPage : ContentPage
         {
             AppLog.Error("LessonNotesPage.Load", ex);
             _list.Children.Clear();
-            await _popups.ShowAlert("שגיאה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לטעון את הסיכומים.", "סגור");
+            await _popups.ShowAlert("הסיכומים לא נטענו", ex is CloudFunctionException ? ex.Message : "נסו שוב בעוד רגע.", "סגירה");
             return;
         }
 

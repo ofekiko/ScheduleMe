@@ -168,7 +168,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         catch (Exception ex)
         {
             AppLog.Error("StudentCalendar.ReloadSchedule", ex);
-            await Popups.ShowAlert("שגיאה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לטעון את היומן.", "סגור");
+            await Popups.ShowAlert("היומן לא נטען", ex is CloudFunctionException ? ex.Message : "בדקו את החיבור ונסו שוב.", "סגירה");
         }
 
         GenerateTimeSlots();
@@ -192,7 +192,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         catch (Exception ex)
         {
             AppLog.Error("StudentCalendar.EnsureWeekLoaded", ex);
-            await Popups.ShowAlert("שגיאה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לטעון את היומן.", "סגור");
+            await Popups.ShowAlert("היומן לא נטען", ex is CloudFunctionException ? ex.Message : "בדקו את החיבור ונסו שוב.", "סגירה");
         }
 
         // ייתכן שהמשתמש עבר לשבוע אחר בזמן הטעינה - מציגים את מה שנבחר עכשיו
@@ -403,8 +403,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         {
             DateTime waitDate = _currentSelectedDate.Date;
             string waitText = _waitlistTimes.TryGetValue(selectedKey, out var wt)
-                ? $"את/ה ברשימת ההמתנה לשעה {wt.Start} ({DurationText(wt.Duration)}) - נודיע לך כשהיא תתפנה. (לחיצה להסרה)"
-                : "את/ה ברשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)";
+                ? $"נרשמת לרשימת ההמתנה לשעה {wt.Start} ({DurationText(wt.Duration)}) - נודיע לך כשהיא תתפנה. (לחיצה להסרה)"
+                : "נרשמת לרשימת ההמתנה ליום הזה - נודיע לך אם יתפנה מקום. (לחיצה להסרה)";
             TimeSlotsLayout.Children.Add(Theme.Banner("notifications_active", waitText,
                 Theme.WarningSoft, Theme.Warning, async () => await LeaveWaitlist(waitDate)));
         }
@@ -747,7 +747,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             bool confirmed = false;
             while (true)
             {
-                var n = await Popups.ShowNoteAndFiles("הערות וקבצים (לא חובה)", "יש חומר שתרצה שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
+                var n = await Popups.ShowNoteAndFiles("הערות וקבצים (לא חובה)", "יש חומר שתרצו שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
                                                       extras?.Note, null, "המשך", "חזרה", extras?.Added);
                 if (n == null) break;
                 extras = n;
@@ -783,7 +783,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             {
                 // למשל אם מישהו אחר תפס את המשבצת בזמן שמילאת את הפרטים
                 await ReloadSchedule();
-                await Popups.ShowAlert("השיעור לא נקבע", ex.Message, "סגור");
+                await Popups.ShowAlert("השיעור לא נקבע", ex.Message, "סגירה");
                 return;
             }
 
@@ -895,7 +895,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                                 lessonTime.Add(TimeSpan.FromMinutes(lesson.DurationMinutes)) > IsraelTime.Now.TimeOfDay;
             if (happeningNow)
             {
-                if (await Popups.ShowConfirm("השיעור מתקיים עכשיו", "להצטרף לשיעור אונליין?", "הצטרפות", "סגור"))
+                if (await Popups.ShowConfirm("השיעור מתקיים עכשיו", "להצטרף לשיעור אונליין?", "הצטרפות", "סגירה"))
                     await OpenLink(lesson.OnlineLink!);
                 return;
             }
@@ -914,7 +914,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         actions.Add(new PopupAction(editAction, Icon: "edit"));
         actions.Add(new PopupAction(addToCalendar, Icon: "event"));
         actions.Add(new PopupAction(cancelActionText, Theme.DangerSoft, Theme.Danger, "close"));
-        string? action = await Popups.ShowDetailsSheet(LessonDetailsView.Title(lesson), LessonDetailsView.Card(lesson), "סגור", actions.ToArray());
+        string? action = await Popups.ShowDetailsSheet(LessonDetailsView.Title(lesson), LessonDetailsView.Card(lesson), "סגירה", actions.ToArray());
 
         if (action == addToCalendar)
         {
@@ -930,7 +930,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             if (TooLateToCancel(lesson))
             {
                 await Popups.ShowAlert("מועד הביטול חלף",
-                    $"ניתן לבטל שיעור עד {_cancelMinHours} שעות לפני תחילתו. לביטול שיעור לאחר מועד זה, יש לפנות לאופק.\nביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: 50 ₪, פחות משעתיים לפני השיעור - 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.", "הבנתי");
+                    LateNotice, "הבנתי");
                 return;
             }
             await HandleStudentCancellation(lesson);
@@ -948,7 +948,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             if (TooLateToCancel(lesson))
             {
                 await Popups.ShowAlert("אי אפשר להעביר",
-                    $"אפשר להעביר שיעור עד {_cancelMinHours} שעות לפני שהוא מתחיל.\nאם קרה משהו, צור קשר עם אופק.\nביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: 50 ₪, פחות משעתיים לפני השיעור - 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.", "הבנתי");
+                    LateNotice, "הבנתי");
                 return;
             }
             StartMove(lesson);
@@ -970,7 +970,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         catch (Exception ex)
         {
             AppLog.Error("OpenLink", ex);
-            await Popups.ShowAlert("שגיאה", $"לא הצלחנו לפתוח את הקישור:\n{link}", "סגור");
+            await Popups.ShowAlert("הקישור לא נפתח", $"הקישור:\n{link}", "סגירה");
         }
     }
 
@@ -1065,7 +1065,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             {
                 Caption("מאיזו שעה?"), timeGrid,
                 Caption("לכמה זמן?"), durationGrid,
-                new Label { Text = "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבל/י הודעה לטלפון ולמייל.", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(4, 6, 4, 0) }
+                new Label { Text = "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבלו הודעה לטלפון ולמייל.", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(4, 6, 4, 0) }
             }
         };
 
@@ -1077,7 +1077,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 new PopupAction(join, Theme.Primary, Theme.OnPrimary, "notifications"));
             if (action != join) return;
             if (chosenTime != null) break;
-            await Popups.ShowAlert("רשימת המתנה", "בחר/י שעה.", "הבנתי");
+            await Popups.ShowAlert("רשימת המתנה", "בחרו שעה.", "הבנתי");
         }
 
         try
@@ -1088,11 +1088,11 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             _waitlistTimes[dateKey] = new WaitTime { Start = chosenTime!, Duration = chosenDuration };
             GenerateTimeSlots();
             await Popups.ShowAlert("נרשמת",
-                $"כשהשעה {TimeSpan.Parse(chosenTime!):h\\:mm} ({DurationText(chosenDuration)}) תתפנה ב-{date:dd/MM}, נשלח לך התראה ומייל.", "מעולה");
+                $"כשהשעה {TimeSpan.Parse(chosenTime!):h\\:mm} ({DurationText(chosenDuration)}) תתפנה ב-{date:dd/MM}, נשלח לך התראה ומייל.", "סגירה");
         }
         catch (CloudFunctionException ex)
         {
-            await Popups.ShowAlert("לא נרשמת", ex.Message, "סגור");
+            await Popups.ShowAlert("לא נרשמת", ex.Message, "סגירה");
         }
     }
 
@@ -1127,7 +1127,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }
         catch (CloudFunctionException ex)
         {
-            await Popups.ShowAlert("שגיאה", ex.Message, "סגור");
+            await Popups.ShowAlert("לא הוסרת מרשימת ההמתנה", ex.Message, "סגירה");
         }
     }
 
@@ -1147,7 +1147,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     {
         _moving = lesson;
         string recurring = lesson.IsRecurring ? " (רק לשבוע הזה)" : "";
-        MoveBannerLabel.Text = $"בחר/י זמן חדש ל{LessonTitle(lesson, withIcon: false)}{recurring} מ-{DateTime.Parse(lesson.DateString):dd/MM} {lesson.StartTimeString}. אפשר לעבור בין ימים ושבועות.";
+        MoveBannerLabel.Text = $"בחרו זמן חדש ל{LessonTitle(lesson, withIcon: false)}{recurring} מ-{DateTime.Parse(lesson.DateString):dd/MM} {lesson.StartTimeString}. אפשר לעבור בין ימים ושבועות.";
         MoveBanner.IsVisible = true;
         GenerateTimeSlots();
     }
@@ -1196,7 +1196,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             choice = picked;
             while (true)
             {
-                var n = await Popups.ShowNoteAndFiles("הערות וקבצים", "יש חומר שתרצה שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
+                var n = await Popups.ShowNoteAndFiles("הערות וקבצים", "יש חומר שתרצו שנעבור עליו? אפשר לכתוב או לצרף דף עבודה",
                                                       extras.Note, extras.Kept, "המשך", "חזרה", extras.Added);
                 if (n == null) break;
                 extras = n;
@@ -1236,7 +1236,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 catch (CloudFunctionException ex)
                 {
                     await ReloadSchedule();
-                    await Popups.ShowAlert("השינויים לא נשמרו", ex.Message, "סגור");
+                    await Popups.ShowAlert("השינויים לא נשמרו", ex.Message, "סגירה");
                     return;
                 }
             }
@@ -1264,10 +1264,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }
         if (partFailed)
         {
-            await Popups.ShowAlert("חלק מהשינויים לא נשמרו", "ההערה או הקבצים לא נשמרו. אפשר לנסות שוב מ\"שינוי פרטי השיעור\".", "סגור");
+            await Popups.ShowAlert("חלק מהשינויים לא נשמרו", "ההערה או הקבצים לא נשמרו. אפשר לנסות שוב מ\"שינוי פרטי השיעור\".", "סגירה");
             return;
         }
-        await Popups.ShowAlert("נשמר", "השינויים נשמרו. אופק יקבל הודעה.", "מעולה");
+        await Popups.ShowAlert("נשמר", "השינויים נשמרו. אופק יקבל הודעה.", "סגירה");
     }
 
     private async void OnMoveTargetTapped(string slotTimeStr)
@@ -1294,23 +1294,27 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             catch (CloudFunctionException ex)
             {
                 await ReloadSchedule();
-                await Popups.ShowAlert("השיעור לא הועבר", ex.Message, "סגור");
+                await Popups.ShowAlert("השיעור לא הועבר", ex.Message, "סגירה");
                 return;
             }
             _moving = null;
             MoveBanner.IsVisible = false;
             await ReloadSchedule();
         }
-        await Popups.ShowAlert("הועבר!", $"השיעור הועבר ל-{targetDate:dd/MM} בשעה {slotTimeStr}.", "מעולה");
+        await Popups.ShowAlert("השיעור הועבר", $"השיעור הועבר ל-{targetDate:dd/MM} בשעה {slotTimeStr}.", "סגירה");
     }
+
+    /// <summary>אותה הודעה כשמאוחר מדי לבטל וכשמאוחר מדי להעביר.</summary>
+    private string LateNotice =>
+        $"אפשר לבטל או להעביר באפליקציה עד {_cancelMinHours} שעות לפני השיעור. עכשיו צריך לפנות לאופק.\nלפי התקנון: ביטול מאוחר 50 ₪, פחות משעתיים לפני השיעור 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.";
 
     private async Task HandleStudentCancellation(ScheduleEntry lesson)
     {
         string promptMsg = lesson.IsRecurring
-            ? "האם אתה בטוח שברצונך לבטל את השיעור הקבוע רק עבור השבוע הזה?"
-            : "האם אתה בטוח שברצונך לבטל את השיעור הזה?";
+            ? "לבטל את השיעור הקבוע רק לשבוע הזה?"
+            : "לבטל את השיעור הזה?";
 
-        bool confirm = await Popups.ShowConfirm("ביטול שיעור", promptMsg, "כן, בטל", "לא, חזור");
+        bool confirm = await Popups.ShowConfirm("ביטול שיעור", promptMsg, "כן, לבטל", "לא");
         if (!confirm) return;
 
         // הביטול עובר דרך השרת (cancelLesson), שבודק את מגבלת השעות ושולח מייל למורה
@@ -1323,12 +1327,12 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             catch (CloudFunctionException ex)
             {
                 await ReloadSchedule();
-                await Popups.ShowAlert("השיעור לא בוטל", ex.Message, "סגור");
+                await Popups.ShowAlert("השיעור לא בוטל", ex.Message, "סגירה");
                 return;
             }
             await ReloadSchedule();
         }
-        await Popups.ShowAlert("בוטל", "השיעור בוטל בהצלחה.", "אישור");
+        PopupHost.Toast("השיעור בוטל");
     }
 
     /// <summary>הערה למורה וקבצים לשיעור - בחלון אחד. שומר רק את מה שהשתנה.</summary>
@@ -1375,7 +1379,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         if (noteFailed || filesFailed)
         {
             string what = noteFailed && filesFailed ? "ההערה והקבצים לא נשמרו" : noteFailed ? "ההערה לא נשמרה" : "הקבצים לא נשמרו";
-            await Popups.ShowAlert("שגיאה", $"{what}. אנא נסה שוב.", "סגור");
+            await Popups.ShowAlert(what, "נסו שוב בעוד רגע.", "סגירה");
             return;
         }
         await Popups.ShowAlert("נשמר", "אופק יקבל הודעה על השינוי.", "אישור");

@@ -197,12 +197,12 @@ public static class CloudFunctions
         catch (Exception ex)
         {
             AppLog.Error("UploadLessonFile", ex);
-            throw new CloudFunctionException("unavailable", "ההעלאה נכשלה. בדוק את החיבור לאינטרנט ונסה שוב.");
+            throw new CloudFunctionException("unavailable", "ההעלאה נכשלה. בדקו את החיבור לאינטרנט ונסו שוב.");
         }
         if (!response.IsSuccessStatusCode)
         {
             AppLog.Info($"UploadLessonFile failed: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");
-            throw new CloudFunctionException("upload", "ההעלאה נכשלה. נסה שוב.");
+            throw new CloudFunctionException("upload", "ההעלאה נכשלה. נסו שוב.");
         }
 
         var json = JsonNode.Parse(await response.Content.ReadAsStringAsync());
@@ -268,7 +268,7 @@ public static class CloudFunctions
         catch (Exception ex)
         {
             AppLog.Error($"CloudFunctions.{name}", ex);
-            throw new CloudFunctionException("unavailable", "אין חיבור לשרת. בדוק את החיבור לאינטרנט ונסה שוב.");
+            throw new CloudFunctionException("unavailable", "אין חיבור. בדקו את החיבור לאינטרנט ונסו שוב.");
         }
 
         string body = await response.Content.ReadAsStringAsync();
@@ -280,15 +280,15 @@ public static class CloudFunctions
         if (!response.IsSuccessStatusCode || error != null)
         {
             string status = error?["status"]?.GetValue<string>() ?? response.StatusCode.ToString();
-            string message = error?["message"]?.GetValue<string>() ?? "אירעה שגיאה בשרת. נסה שוב.";
+            string message = error?["message"]?.GetValue<string>() ?? "משהו השתבש. נסו שוב בעוד רגע.";
             // שגיאה פנימית לא צריכה להגיע למשתמש כטקסט טכני
-            if (status == "INTERNAL") message = "אירעה שגיאה בשרת. נסה שוב.";
+            if (status == "INTERNAL") message = "משהו השתבש. נסו שוב בעוד רגע.";
             AppLog.Info($"CloudFunctions.{name} failed: {status} {message}");
             throw new CloudFunctionException(status, message);
         }
 
         var result = json?["result"];
         if (typeof(T) == typeof(JsonNode)) return (T)(object)(result ?? JsonValue.Create(true)!);
-        return result.Deserialize<T>(JsonOptions) ?? throw new CloudFunctionException("INTERNAL", "תשובה לא צפויה מהשרת.");
+        return result.Deserialize<T>(JsonOptions) ?? throw new CloudFunctionException("INTERNAL", "משהו השתבש. נסו שוב בעוד רגע.");
     }
 }

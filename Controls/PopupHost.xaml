@@ -16,7 +16,7 @@
     <ContentView.Resources>
         <!-- חלון במרכז: הגובה לפי התוכן (לא נמתח למסך) -->
         <Style x:Key="PopupCard" TargetType="Border">
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#151D33}" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#1D2025}" />
             <Setter Property="StrokeThickness" Value="0" />
             <Setter Property="StrokeShape" Value="RoundRectangle 16" />
             <Setter Property="Padding" Value="22,20" />
@@ -38,15 +38,15 @@
             <Setter Property="LineBreakMode" Value="WordWrap" />
         </Style>
         <Style x:Key="PrimaryButton" TargetType="Button">
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#1F2D5C, Dark=#3D5291}" />
             <Setter Property="TextColor" Value="White" />
-            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="CornerRadius" Value="8" />
             <Setter Property="FontSize" Value="16" />
             <Setter Property="HeightRequest" Value="48" />
         </Style>
         <Style x:Key="SecondaryButton" TargetType="Button">
             <Setter Property="BackgroundColor" Value="Transparent" />
-            <Setter Property="TextColor" Value="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light=#1F2D5C, Dark=#9FB2E6}" />
             <Setter Property="BorderColor" Value="{AppThemeBinding Light=#93B4FD, Dark=#475BB5}" />
             <Setter Property="BorderWidth" Value="1.5" />
             <Setter Property="CornerRadius" Value="12" />
@@ -103,8 +103,8 @@
             <VerticalStackLayout Spacing="12">
                 <Label x:Name="PromptTitleLabel" Style="{StaticResource PopupTitle}" />
                 <Label x:Name="PromptMessageLabel" Style="{StaticResource PopupMessage}" FontSize="15" />
-                <Border Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#26314D}" StrokeThickness="1" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151D33}" Padding="10,0">
-                    <Entry x:Name="PromptEntry" Placeholder="הקלד כאן..." TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" PlaceholderColor="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" FontSize="16" BackgroundColor="Transparent" />
+                <Border Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#2A2E35}" StrokeThickness="1" StrokeShape="RoundRectangle 10" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1D2025}" Padding="10,0">
+                    <Entry x:Name="PromptEntry" Placeholder="כתבו כאן..." TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" PlaceholderColor="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" FontSize="16" BackgroundColor="Transparent" />
                 </Border>
                 <Grid ColumnDefinitions="*, *" ColumnSpacing="10" Margin="0,6,0,0">
                     <Button x:Name="PromptOkButton" Grid.Column="0" Style="{StaticResource PrimaryButton}" Clicked="PromptOk_Clicked" />
@@ -114,7 +114,7 @@
         </Border>
 
         <!-- Action Sheet: גיליון אפשרויות שעולה מלמטה -->
-        <Border x:Name="ActionSheetPopup" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151D33}" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
+        <Border x:Name="ActionSheetPopup" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1D2025}" StrokeThickness="0" StrokeShape="RoundRectangle 22,22,0,0"
                 Padding="16,8,16,16" VerticalOptions="End" HorizontalOptions="Fill" MaximumWidthRequest="600" IsVisible="False">
             <VerticalStackLayout x:Name="ActionSheetStack" Spacing="4">
                 <!-- אזור הגרירה: גרירה למטה סוגרת את הגיליון -->

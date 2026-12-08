@@ -370,7 +370,7 @@ public class StudentHomePage : ContentPage
         actions.Add(new PopupAction(addToCalendar, Icon: "event"));
         actions.Add(new PopupAction(inCalendar, Icon: "calendar_month"));
 
-        string? action = await popups.ShowDetailsSheet(LessonDetailsView.Title(l), content, "סגור", actions.ToArray());
+        string? action = await popups.ShowDetailsSheet(LessonDetailsView.Title(l), content, "סגירה", actions.ToArray());
         if (action == inCalendar && tabs != null) await tabs.OpenInCalendar(l);
         else if (action == addToCalendar) await CalendarExport.Add(l);
         else if (action == link) await Launcher.OpenAsync(new Uri(l.OnlineLink!));

@@ -28,7 +28,7 @@ public class LessonAttachmentsPage : ContentPage
         FlowDirection = FlowDirection.RightToLeft;
         BackgroundColor = Theme.Page;
 
-        _attach = Theme.PrimaryButton("+ צרף קובץ");
+        _attach = Theme.PrimaryButton("+ צירוף קובץ");
         _attach.IsVisible = editable;
         _attach.Command = new Command(async () => await Attach());
 
@@ -62,7 +62,7 @@ public class LessonAttachmentsPage : ContentPage
                 header,
                 Theme.Banner(editable ? "lightbulb" : "info",
                     editable
-                        ? "יש דף עבודה שתרצה שנעבור עליו, או שאלה שצילמת? צרף אותו כאן ואופק יראה אותו לפני השיעור. עד 5 קבצים, עד 15MB לקובץ."
+                        ? "יש דף עבודה שתרצו שנעבור עליו, או שאלה שצילמתם? צרפו אותו כאן ואופק יראה אותו לפני השיעור. עד 5 קבצים, עד 15MB לקובץ."
                         : "הקבצים שהתלמיד צירף לשיעור. לחיצה פותחת את הקובץ.",
                     Theme.PrimarySoft, Theme.PrimaryText),
                 Theme.Card(_filesList, new Thickness(12)),
@@ -110,7 +110,7 @@ public class LessonAttachmentsPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("LessonAttachments.Open", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לפתוח את הקובץ.", "סגור");
+            await _popups.ShowAlert("הקובץ לא נפתח", "נסו שוב בעוד רגע.", "סגירה");
         }
     }
 
@@ -130,7 +130,7 @@ public class LessonAttachmentsPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("LessonAttachments.Save", ex);
-            await _popups.ShowAlert("לא נשמר", ex is CloudFunctionException ? ex.Message : "משהו השתבש. נסה שוב.", "סגור");
+            await _popups.ShowAlert("לא נשמר", ex is CloudFunctionException ? ex.Message : "משהו השתבש. נסו שוב בעוד רגע.", "סגירה");
             return false;
         }
     }
@@ -153,12 +153,12 @@ public class LessonAttachmentsPage : ContentPage
         FileResult? picked;
         try
         {
-            picked = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "בחר קובץ לצירוף" });
+            picked = await FilePicker.Default.PickAsync(new PickOptions { PickerTitle = "בחירת קובץ לצירוף" });
         }
         catch (Exception ex)
         {
             AppLog.Error("LessonAttachments.Pick", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לפתוח את בחירת הקבצים.", "סגור");
+            await _popups.ShowAlert("בחירת הקבצים לא נפתחה", "נסו שוב בעוד רגע.", "סגירה");
             return;
         }
         if (picked == null) return;
@@ -179,18 +179,18 @@ public class LessonAttachmentsPage : ContentPage
                 uploaded = await CloudFunctions.UploadStudentFile(picked.FileName, stream, picked.ContentType);
             if (await Save(_files.Append(uploaded).ToList()))
             {
-                await _popups.ShowAlert("צורף", "הקובץ צורף לשיעור ואופק יקבל עליו הודעה.", "מעולה");
+                await _popups.ShowAlert("צורף", "הקובץ צורף לשיעור ואופק יקבל עליו הודעה.", "סגירה");
             }
         }
         catch (Exception ex)
         {
             AppLog.Error("LessonAttachments.Upload", ex);
-            await _popups.ShowAlert("ההעלאה נכשלה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו להעלות את הקובץ.", "סגור");
+            await _popups.ShowAlert("ההעלאה נכשלה", ex is CloudFunctionException ? ex.Message : "לא הצלחנו להעלות את הקובץ.", "סגירה");
         }
         finally
         {
             _busy = false;
-            _attach.Text = "+ צרף קובץ";
+            _attach.Text = "+ צירוף קובץ";
             Render();
         }
     }

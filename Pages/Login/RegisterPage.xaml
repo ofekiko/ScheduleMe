@@ -1,29 +1,29 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
     מסך ההרשמה: כרטיסים לפי נושא (מי נרשם, פרטים, לימודים / ילדים, סיסמה, הודעות).
-    הצבעים כמו ב-Theme.cs: כחול #2563EB, לבן #FFFFFF, רקע #F6F8FC.
+    הצבעים כמו ב-Theme.cs: כחול כהה #1F2D5C, לבן #FFFFFF, רקע #F6F6F3.
 -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:OfekTutor.Controls"
              x:Class="OfekTutor.RegisterPage"
              FlowDirection="RightToLeft"
-             BackgroundColor="{AppThemeBinding Light=#F6F8FC, Dark=#0B1222}"
+             BackgroundColor="{AppThemeBinding Light=#F6F6F3, Dark=#131417}"
              Title="הרשמה">
 
     <ContentPage.Resources>
         <!-- כרטיס של קבוצת שדות -->
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#151D33}" />
-            <Setter Property="Stroke" Value="{AppThemeBinding Light=#E2E8F0, Dark=#26314D}" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FFFFFF, Dark=#1D2025}" />
+            <Setter Property="Stroke" Value="{AppThemeBinding Light=#E7E5E0, Dark=#2A2E35}" />
             <Setter Property="StrokeThickness" Value="1" />
             <Setter Property="StrokeShape" Value="RoundRectangle 16" />
             <Setter Property="Padding" Value="16,14" />
         </Style>
         <!-- מסגרת לשדה (Entry / Picker) -->
         <Style x:Key="Field" TargetType="Border">
-            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#151D33}" />
-            <Setter Property="Stroke" Value="{AppThemeBinding Light=#E2E8F0, Dark=#26314D}" />
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=#1D2025}" />
+            <Setter Property="Stroke" Value="{AppThemeBinding Light=#E7E5E0, Dark=#2A2E35}" />
             <Setter Property="StrokeThickness" Value="1" />
             <Setter Property="StrokeShape" Value="RoundRectangle 12" />
             <Setter Property="Padding" Value="12,0" />
@@ -75,12 +75,12 @@
                 <!-- חשבון משפחתי -->
                 <Border Style="{StaticResource Card}">
                     <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
-                        <Label Grid.Column="0" Text="family_restroom" Style="{StaticResource Icon}" TextColor="{AppThemeBinding Light=#2563EB, Dark=#A5B4FC}" FontSize="24" />
+                        <Label Grid.Column="0" Text="family_restroom" Style="{StaticResource Icon}" TextColor="{AppThemeBinding Light=#1F2D5C, Dark=#9FB2E6}" FontSize="24" />
                         <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
                             <Label Text="אני הורה ורושם/ת ילד/ים" FontSize="16" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
                             <Label Text="אפשר לרשום כמה ילדים בחשבון אחד" FontSize="13" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" />
                         </VerticalStackLayout>
-                        <Switch x:Name="ParentSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" ThumbColor="White" Toggled="OnParentToggled" VerticalOptions="Center" />
+                        <Switch x:Name="ParentSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#1F2D5C, Dark=#3D5291}" ThumbColor="White" Toggled="OnParentToggled" VerticalOptions="Center" />
                     </Grid>
                 </Border>
 
@@ -131,7 +131,7 @@
                         <Border Style="{StaticResource Field}">
                             <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
                                 <Label Text="school" Style="{StaticResource Icon}" />
-                                <Picker x:Name="GradePicker" Grid.Column="1" Title="בחר כיתה">
+                                <Picker x:Name="GradePicker" Grid.Column="1" Title="בחרו כיתה">
                                     <Picker.Items>
                                         <x:String>א'</x:String>
                                         <x:String>ב'</x:String>
@@ -153,7 +153,7 @@
                         <Border Style="{StaticResource Field}">
                             <Grid ColumnDefinitions="Auto, *" ColumnSpacing="8">
                                 <Label Text="menu_book" Style="{StaticResource Icon}" />
-                                <Picker x:Name="UnitsPicker" Grid.Column="1" Title="בחר יחידות">
+                                <Picker x:Name="UnitsPicker" Grid.Column="1" Title="בחרו יחידות">
                                     <Picker.Items>
                                         <x:String>3 יחידות</x:String>
                                         <x:String>4 יחידות</x:String>
@@ -188,7 +188,7 @@
                         <Border Style="{StaticResource Field}" Margin="0,4,0,0">
                             <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
                                 <Label Text="lock" Style="{StaticResource Icon}" />
-                                <Entry x:Name="ConfirmPasswordEntry" Grid.Column="1" Placeholder="הקלד/י שוב את הסיסמה" IsPassword="True" ClearButtonVisibility="WhileEditing" />
+                                <Entry x:Name="ConfirmPasswordEntry" Grid.Column="1" Placeholder="אותה סיסמה שוב" IsPassword="True" ClearButtonVisibility="WhileEditing" />
                                 <Label x:Name="ConfirmPasswordEntryEye" Grid.Column="2" Style="{StaticResource Icon}" FontSize="22" Padding="4,8" />
                             </Grid>
                         </Border>
@@ -202,12 +202,12 @@
                         <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
                             <Label Grid.Column="0" Text="notifications" Style="{StaticResource Icon}" />
                             <Label Grid.Column="1" Text="התראות על שיעורים (תזכורות ושינויים)" FontSize="15" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" VerticalOptions="Center" />
-                            <Switch x:Name="NotificationsSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
+                            <Switch x:Name="NotificationsSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#1F2D5C, Dark=#3D5291}" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
                         </Grid>
                         <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
                             <Label Grid.Column="0" Text="mail" Style="{StaticResource Icon}" />
                             <Label Grid.Column="1" Text="מיילים על קביעה וביטול של שיעורים" FontSize="15" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" VerticalOptions="Center" />
-                            <Switch x:Name="EmailsSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
+                            <Switch x:Name="EmailsSwitch" Grid.Column="2" OnColor="{AppThemeBinding Light=#1F2D5C, Dark=#3D5291}" ThumbColor="White" IsToggled="True" VerticalOptions="Center" />
                         </Grid>
                         <Label Text="אפשר לשנות את זה אחר כך בפרופיל." FontSize="13" TextColor="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" />
                     </VerticalStackLayout>
@@ -217,17 +217,17 @@
                 <VerticalStackLayout Spacing="2" Margin="0,4,0,0">
                     <Grid ColumnDefinitions="Auto, *" ColumnSpacing="6">
                         <CheckBox x:Name="TermsCheck" Grid.Column="0" VerticalOptions="Center" CheckedChanged="OnTermsChanged"
-                                  Color="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" />
+                                  Color="{AppThemeBinding Light=#1F2D5C, Dark=#3D5291}" />
                         <Label Grid.Column="1" FontSize="14" VerticalOptions="Center" LineBreakMode="WordWrap"
                                TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}">
                             <Label.FormattedText>
                                 <FormattedString>
                                     <Span Text="קראתי ואני מסכים/ה ל" />
-                                    <Span Text="תקנון" TextColor="{AppThemeBinding Light=#2563EB, Dark=#818CF8}" TextDecorations="Underline">
+                                    <Span Text="תקנון" TextColor="{AppThemeBinding Light=#1F2D5C, Dark=#9FB2E6}" TextDecorations="Underline">
                                         <Span.GestureRecognizers><TapGestureRecognizer Tapped="OnTermsClicked" /></Span.GestureRecognizers>
                                     </Span>
                                     <Span Text=" ול" />
-                                    <Span Text="מדיניות הפרטיות" TextColor="{AppThemeBinding Light=#2563EB, Dark=#818CF8}" TextDecorations="Underline">
+                                    <Span Text="מדיניות הפרטיות" TextColor="{AppThemeBinding Light=#1F2D5C, Dark=#9FB2E6}" TextDecorations="Underline">
                                         <Span.GestureRecognizers><TapGestureRecognizer Tapped="OnPrivacyClicked" /></Span.GestureRecognizers>
                                     </Span>
                                 </FormattedString>
@@ -238,8 +238,9 @@
                            TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}" Margin="44,0,0,0" />
                 </VerticalStackLayout>
 
-                <Button Text="הרשמה" FontSize="17" BackgroundColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" TextColor="#FFFFFF"
-                        CornerRadius="12" HeightRequest="52" Margin="0,6,0,0" Clicked="OnLoginClicked" />
+                <Label x:Name="FormError" IsVisible="False" FontSize="14" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}" />
+                <Button Text="הרשמה" FontSize="17" BackgroundColor="{AppThemeBinding Light=#1F2D5C, Dark=#3D5291}" TextColor="#FFFFFF"
+                        CornerRadius="8" HeightRequest="52" Margin="0,6,0,0" Clicked="OnLoginClicked" />
 
             </VerticalStackLayout>
         </ScrollView>

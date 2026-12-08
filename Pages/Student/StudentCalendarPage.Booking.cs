@@ -166,7 +166,7 @@ public partial class StudentCalendarPage
     private async Task ShowBooked(ScheduleEntry booked, string message)
     {
         const string addToCalendar = "הוספה ליומן שלי";
-        string? action = await Popups.ShowDetailsSheet("השיעור נקבע", message, "סגור", new PopupAction(addToCalendar, Icon: "event"));
+        string? action = await Popups.ShowDetailsSheet("השיעור נקבע", message, "סגירה", new PopupAction(addToCalendar, Icon: "event"));
         if (action != addToCalendar) return;
         try { await CalendarExport.Add(booked); }
         catch (Exception ex)

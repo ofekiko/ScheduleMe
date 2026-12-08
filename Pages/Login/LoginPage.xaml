@@ -4,7 +4,7 @@
              xmlns:controls="clr-namespace:OfekTutor.Controls"
              x:Class="OfekTutor.LoginPage"
              FlowDirection="RightToLeft"
-             BackgroundColor="{AppThemeBinding Light=#F6F8FC, Dark=#0B1222}"
+             BackgroundColor="{AppThemeBinding Light=#F6F6F3, Dark=#131417}"
              NavigationPage.HasNavigationBar="False"
              Shell.NavBarIsVisible="False"
              Title="כניסה">
@@ -20,13 +20,13 @@
                 <Label Text="קביעת שיעורים פרטיים אצל אופק" FontSize="15" HorizontalOptions="Center" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" Margin="0,0,0,22" />
 
                 <Label Text="אימייל" FontSize="14" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" Margin="4,0,4,-8" />
-                <Border Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#26314D}" StrokeThickness="1" StrokeShape="RoundRectangle 12" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151D33}" Padding="12,2">
+                <Border Stroke="{AppThemeBinding Light=#E7E5E0, Dark=#2A2E35}" StrokeThickness="1" StrokeShape="RoundRectangle 8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1D2025}" Padding="12,2">
                     <Entry x:Name="EmailEntry" Placeholder="name@gmail.com" Keyboard="Email" ClearButtonVisibility="WhileEditing"
                            FontSize="16" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" PlaceholderColor="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" BackgroundColor="Transparent" />
                 </Border>
 
                 <Label Text="סיסמה" FontSize="14" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" Margin="4,4,4,-8" />
-                <Border Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#26314D}" StrokeThickness="1" StrokeShape="RoundRectangle 12" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151D33}" Padding="12,2">
+                <Border Stroke="{AppThemeBinding Light=#E7E5E0, Dark=#2A2E35}" StrokeThickness="1" StrokeShape="RoundRectangle 8" BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1D2025}" Padding="12,2">
                     <Grid ColumnDefinitions="*, Auto" ColumnSpacing="6">
                         <Entry x:Name="PasswordEntry" Placeholder="הסיסמה שלך" IsPassword="True" ClearButtonVisibility="WhileEditing"
                            FontSize="16" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" PlaceholderColor="{AppThemeBinding Light=#94A3B8, Dark=#64748B}" BackgroundColor="Transparent" />
@@ -36,25 +36,26 @@
                 </Border>
 
                 <Grid ColumnDefinitions="Auto, *, Auto" Margin="0,2,0,6">
-                    <CheckBox x:Name="RememberMeCheckBox" Grid.Column="0" Color="{AppThemeBinding Light=#2563EB, Dark=#818CF8}" />
-                    <Label Text="תזכור אותי" Grid.Column="1" VerticalOptions="Center" FontSize="15" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
+                    <CheckBox x:Name="RememberMeCheckBox" Grid.Column="0" Color="{AppThemeBinding Light=#1F2D5C, Dark=#9FB2E6}" />
+                    <Label Text="לזכור אותי" Grid.Column="1" VerticalOptions="Center" FontSize="15" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" />
                     <Button Text="שכחתי סיסמה" Grid.Column="2" Clicked="OnForgotPasswordClicked" BackgroundColor="Transparent"
                             TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" FontSize="14" Padding="4,0" />
                 </Grid>
 
-                <Button Text="התחברות" FontSize="17" BackgroundColor="{AppThemeBinding Light=#2563EB, Dark=#6366F1}" TextColor="White"
-                        CornerRadius="12" HeightRequest="52" Clicked="OnLoginClicked" />
+                <Label x:Name="FormError" IsVisible="False" FontSize="14" HorizontalTextAlignment="Center" TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}" />
+                <Button Text="כניסה" FontSize="17" BackgroundColor="{AppThemeBinding Light=#1F2D5C, Dark=#3D5291}" TextColor="White"
+                        CornerRadius="8" HeightRequest="52" Clicked="OnLoginClicked" />
 
-                <Button Text="תלמיד/ה חדש/ה? הרשמה" FontSize="16" BackgroundColor="{AppThemeBinding Light=#EEF4FF, Dark=#1E2A4A}" TextColor="{AppThemeBinding Light=#1D4ED8, Dark=#A5B4FC}"
-                        CornerRadius="12" HeightRequest="52" Clicked="OnGoToRegisterClicked" />
+                <Button Text="אין לך חשבון? להרשמה" FontSize="16" BackgroundColor="Transparent" BorderColor="{AppThemeBinding Light=#1F2D5C, Dark=#4A5263}" BorderWidth="1" TextColor="{AppThemeBinding Light=#1F2D5C, Dark=#9FB2E6}"
+                        CornerRadius="8" HeightRequest="52" Clicked="OnGoToRegisterClicked" />
 
             </VerticalStackLayout>
         </ScrollView>
 
         <!-- קבוצה 2: מסך הטעינה (מוסתר כברירת מחדל) -->
         <VerticalStackLayout x:Name="LoadingLayout" IsVisible="False" VerticalOptions="Center" HorizontalOptions="Center" Spacing="15">
-            <ActivityIndicator IsRunning="True" Color="{AppThemeBinding Light=#2563EB, Dark=#818CF8}" WidthRequest="48" HeightRequest="48" />
-            <Label Text="מתחבר..." FontSize="17" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" HorizontalOptions="Center"/>
+            <ActivityIndicator IsRunning="True" Color="{AppThemeBinding Light=#1F2D5C, Dark=#9FB2E6}" WidthRequest="48" HeightRequest="48" />
+            <Label Text="נכנסים..." FontSize="17" TextColor="{AppThemeBinding Light=#64748B, Dark=#94A3B8}" HorizontalOptions="Center"/>
         </VerticalStackLayout>
 
         <!-- החלונות הקופצים המשותפים (Controls/PopupHost.xaml) -->

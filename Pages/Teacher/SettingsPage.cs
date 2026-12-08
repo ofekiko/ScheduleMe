@@ -88,7 +88,7 @@ public partial class SettingsPage : ContentPage
 
                 new Button
                 {
-                    Text = "שמור הגדרות",
+                    Text = "שמירת ההגדרות",
                     BackgroundColor = Theme.Primary,
                     TextColor = Theme.OnPrimary,
                     CornerRadius = 12,
@@ -112,7 +112,7 @@ public partial class SettingsPage : ContentPage
                     HeightRequest = 52,
                     Command = new Command(async () =>
                     {
-                        if (!await _popups.ShowConfirm("התנתקות", "להתנתק ממערכת הניהול?", "כן, התנתק", "ביטול")) return;
+                        if (!await _popups.ShowConfirm("התנתקות", "להתנתק?", "כן, התנתק", "ביטול")) return;
                         FirebaseService.SignOut();
                         Application.Current!.Windows[0].Page = new AppNavigationPage(new LoginPage());
                     })
@@ -259,7 +259,7 @@ public partial class SettingsPage : ContentPage
         catch (Exception ex)
         {
             AppLog.Error("SettingsPage.Load", ex);
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את המחירים.", "סגור");
+            await _popups.ShowAlert("המחירים לא נטענו", "נסה שוב.", "סגירה");
         }
     }
 
@@ -314,7 +314,7 @@ public partial class SettingsPage : ContentPage
 
         if (error != null)
         {
-            await _popups.ShowAlert("שגיאה", error, "הבנתי");
+            await _popups.ShowAlert("ההגדרות לא נשמרו", error, "הבנתי");
             return;
         }
 
@@ -365,7 +365,7 @@ public partial class SettingsPage : ContentPage
 
             ScheduleRules.Current = rules;
             busy.Dispose();
-            await _popups.ShowAlert("נשמר", "ההגדרות נשמרו. אצל התלמידים השינוי ייכנס לתוקף תוך דקה.", "סגור");
+            await _popups.ShowAlert("נשמר", "ההגדרות נשמרו. אצל התלמידים השינוי ייכנס לתוקף תוך דקה.", "סגירה");
             // בטאב "הגדרות" זה המסך הראשון - אין לאן לחזור
             if (Navigation.NavigationStack.Count > 1) await Navigation.PopAsync();
         }
@@ -373,7 +373,7 @@ public partial class SettingsPage : ContentPage
         {
             AppLog.Error("SettingsPage.Save", ex);
             busy.Dispose();
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לשמור את ההגדרות.", "סגור");
+            await _popups.ShowAlert("ההגדרות לא נשמרו", "נסה שוב.", "סגירה");
         }
         finally
         {

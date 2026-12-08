@@ -66,7 +66,7 @@ public class StudentsPage : ContentPage
         {
             AppLog.Error("StudentsPage.Load", ex);
             _list.Children.Clear();
-            await _popups.ShowAlert("שגיאה", "לא הצלחנו לטעון את התלמידים.", "סגור");
+            await _popups.ShowAlert("התלמידים לא נטענו", "נסה שוב.", "סגירה");
             return;
         }
         Title = $"תלמידים · {_students.Count}";
@@ -205,7 +205,7 @@ public class StudentsPage : ContentPage
         if (number != null) actions.Add(new PopupAction(whatsapp, Theme.SuccessSoft, Theme.Success, "chat"));
         if (!string.IsNullOrWhiteSpace(s.Phone)) actions.Add(new PopupAction(call, Icon: "call"));
 
-        string? choice = await _popups.ShowDetailsSheet(s.IsParent ? $"{name} (הורה)" : name, Theme.Card(body, new Thickness(14, 2)), "סגור", actions.ToArray());
+        string? choice = await _popups.ShowDetailsSheet(s.IsParent ? $"{name} (הורה)" : name, Theme.Card(body, new Thickness(14, 2)), "סגירה", actions.ToArray());
         if (choice == whatsapp && number != null) Open($"https://wa.me/{number}");
         else if (choice == call) Dial(s.Phone);
     }

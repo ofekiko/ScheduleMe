@@ -68,7 +68,7 @@ public static class DayPickerSheet
         head.Add(Arrow("chevron_left", 1), 2, 0);
         Draw();
 
-        await popups.ShowDetailsSheet("בחירת יום", new VerticalStackLayout { Children = { head, grid } }, "סגור");
+        await popups.ShowDetailsSheet("בחירת יום", new VerticalStackLayout { Children = { head, grid } }, "סגירה");
         return picked;
     }
 }
