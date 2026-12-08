@@ -18,8 +18,13 @@ public static class Theme
     public static int Blue => Dark ? 0 : 2;
     /// <summary>כחול 2 כהה ("גרפיט"): הגרסה הכהה של כחול 2 - רקע אפור קר, כרטיס בולט בכחול לילה, הדגשות בתכלת.</summary>
     public static bool Graphite => Dark;
+    /// <summary>
+    /// "test": בהיר (כחול 2) בלי עיצוב שאין לו תפקיד - בלי צללים, בלי הדרגות, בלי זכוכית שקופה ובלי טבעות זוהר.
+    /// כרטיסים לבנים אטומים עם מסגרת דקה, פינות 12, צבע הדגשה אחד (כחול לילה). כל הצבעים של בהיר נשארים.
+    /// </summary>
+    public static bool Test => !Dark && Appearance.Current == Appearance.Test;
     /// <summary>מפתח הערכה הנוכחית - App בונה את המסכים מחדש כשהוא משתנה.</summary>
-    public static string Key => Graphite ? "graphite" : Dark ? "dark" : "light" + Blue;
+    public static string Key => Graphite ? "graphite" : Dark ? "dark" : Test ? "test" : "light" + Blue;
     /// <summary>בכחול 2 ובכחול 2 כהה הכרטיס הבולט כחול לילה עם טקסט לבן (בכחול 1 הוא לבן).</summary>
     public static bool HeroOnNavy => Blue >= 2 || Graphite;
 
@@ -127,7 +132,7 @@ public static class Theme
     /// רקע כל המסכים. בהיר: לבנדר-אינדיגו למעלה, ורוד-סגול עדין למטה.
     /// כהה: כחול עמוק למעלה (ההילה הכחולה), כחול לילה באמצע, סגול כהה למטה (ההילה הסגולה).
     /// </summary>
-    public static LinearGradientBrush PageBrush => Graphite
+    public static LinearGradientBrush PageBrush => Test ? Flat(C("#F6F6F3")) : Graphite
         // כחול 2 כהה: גרפיט אחיד, קצת בהיר יותר למעלה
         ? new(new GradientStopCollection { new GradientStop(C("#17191D"), 0f), new GradientStop(C("#101114"), 1f) }, new Point(0, 0), new Point(0, 1))
         : Dark
@@ -162,8 +167,8 @@ public static class Theme
         };
 
     /// <summary>הרקע של הכרטיס הבולט: זכוכית (בהיר / כהה / כחול 1 - לבן) או כחול לילה (כחול 2).</summary>
-    public static Brush HeroCardBrush => Graphite
-        ? new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#2C3C70"), 0f), new GradientStop(C("#1F2D5C"), 1f) }, new Point(1, 0), new Point(0, 1))
+    public static Brush HeroCardBrush => Test ? new SolidColorBrush(Navy) : Graphite
+        ?new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#2C3C70"), 0f), new GradientStop(C("#1F2D5C"), 1f) }, new Point(1, 0), new Point(0, 1))
         : Blue switch
     {
         // כחול 2: הפינה העליונה בהירה יותר (הילה), כדי שהכרטיס ייראה מורם ("זכוכית")
@@ -172,21 +177,29 @@ public static class Theme
     };
 
     /// <summary>הדרגת הכפתורים והכרטיס הבולט: אינדיגו -> סגול (בכהה: כחול -> סגול).</summary>
-    public static LinearGradientBrush HeroBrush => new(new GradientStopCollection
+    public static LinearGradientBrush HeroBrush => Test ? Flat(Navy) : new(new GradientStopCollection
     {
         new GradientStop(HeroStart, 0f),
         new GradientStop(HeroEnd, 1f)
     }, new Point(1, 0), new Point(0, 1));
 
-    public static Shadow CardShadow => Dark
+    /// <summary>כחול הלילה של בהיר - צבע ההדגשה היחיד ב-test.</summary>
+    public static readonly Color Navy = Color.FromArgb("#1F2D5C");
+    /// <summary>"הדרגה" בצבע אחד (ל-test, במקומות שמצפים ל-LinearGradientBrush).</summary>
+    private static LinearGradientBrush Flat(Color c) => new(new GradientStopCollection { new GradientStop(c, 0f), new GradientStop(c, 1f) }, new Point(0, 0), new Point(0, 1));
+
+    // ב-test אין צללים: מסגרת דקה מפרידה בין כרטיס לרקע
+    public static Shadow? CardShadow => Test ? null : Dark
         ? new() { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.35f, Radius = 20, Offset = new Point(0, 8) }
         : new() { Brush = new SolidColorBrush(C("#0F172A")), Opacity = 0.07f, Radius = 16, Offset = new Point(0, 6) };
-    public static Shadow HeroShadow => Dark
+    public static Shadow? HeroShadow => Test ? null : Dark
         ? new() { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.45f, Radius = 24, Offset = new Point(0, 10) }
         : HeroOnNavy
             ? new() { Brush = new SolidColorBrush(C("#1E2A5A")), Opacity = 0.25f, Radius = 20, Offset = new Point(0, 8) }
             : new() { Brush = new SolidColorBrush(C("#0F172A")), Opacity = 0.08f, Radius = 18, Offset = new Point(0, 6) };
-    public static Shadow ButtonShadow => new() { Brush = new SolidColorBrush(C(Dark ? "#6366F1" : "#3B82F6")), Opacity = Dark ? 0.4f : 0.3f, Radius = 14, Offset = new Point(0, 6) };
+    public static Shadow? ButtonShadow => Test ? null : new() { Brush = new SolidColorBrush(C(Dark ? "#6366F1" : "#3B82F6")), Opacity = Dark ? 0.4f : 0.3f, Radius = 14, Offset = new Point(0, 6) };
+    /// <summary>פינות: ב-test גודל אחד (12) לכרטיסים, לכרטיס הבולט ולכפתורים.</summary>
+    private static double CardRadius => Test ? 12 : Radius;
     // ---------------- גדלים ----------------
     public const double FontBody = 16;
     public const double FontSmall = 14;
@@ -222,10 +235,10 @@ public static class Theme
     /// <summary>כרטיס "זכוכית": לבן שקוף למחצה, מסגרת לבנה דקה, פינות מעוגלות וצל רך.</summary>
     public static Border Card(View content, Thickness? padding = null) => new()
     {
-        BackgroundColor = Glass,
+        BackgroundColor = Test ? Surface : Glass,
         Stroke = GlassStroke,
         StrokeThickness = 1,
-        StrokeShape = new RoundRectangle { CornerRadius = Radius },
+        StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
         Shadow = CardShadow,
         Padding = padding ?? new Thickness(16),
         Content = content
@@ -239,7 +252,7 @@ public static class Theme
         // כחול 2 כהה: מסגרת תכלת דקה, כדי שהכחול יבלוט על הגרפיט
         Stroke = Graphite ? A(159, 178, 230, 0.25f) : HeroOnNavy ? Colors.Transparent : GlassStroke,
         StrokeThickness = HeroOnNavy && !Graphite ? 0 : 1,
-        StrokeShape = new RoundRectangle { CornerRadius = 18 },
+        StrokeShape = new RoundRectangle { CornerRadius = Test ? 12 : 18 },
         Shadow = HeroShadow,
         Padding = padding ?? new Thickness(18, 16),
         Content = content
@@ -276,6 +289,14 @@ public static class Theme
                     if (child is Label l) l.TextColor = C("#101114");
                     else if (child is Image img) img.Source = IconSource(icon, C("#101114"));
                 }
+        }
+        else if (Test)
+        {
+            // test: ראשי אוף וייט מלא בלי טבעת וצל; משני רק מסגרת לבנה דקה, בלי רקע שקוף
+            b.StrokeShape = new RoundRectangle { CornerRadius = 8 };
+            b.Background = new SolidColorBrush(primary ? C("#F8F8F6") : Colors.Transparent);
+            b.Stroke = primary ? Colors.Transparent : A(255, 255, 255, 0.35f);
+            b.StrokeThickness = primary ? 0 : 1;
         }
         else if (HeroOnNavy)
         {
@@ -326,7 +347,7 @@ public static class Theme
         _ => ("#E3EDFF", "#EEF3FF", "#D3E0FA")
     };
     /// <summary>רקע הסרגל העליון (גם ביומן): מצבע שורת המצב לגוון קצת בהיר יותר.</summary>
-    public static LinearGradientBrush BarBrush => new(new GradientStopCollection { new GradientStop(C(BarColors.Top), 0f), new GradientStop(C(BarColors.Bottom), 1f) }, new Point(0, 0), new Point(0, 1));
+    public static LinearGradientBrush BarBrush => Test ? Flat(C("#FAFAF8")) : new(new GradientStopCollection { new GradientStop(C(BarColors.Top), 0f), new GradientStop(C(BarColors.Bottom), 1f) }, new Point(0, 0), new Point(0, 1));
     /// <summary>הקו הדק מתחת לסרגל העליון.</summary>
     public static Color BarLine => C(BarColors.Line);
 
@@ -334,7 +355,7 @@ public static class Theme
     public static Border BarTile(string icon) => new()
     {
         WidthRequest = 36, HeightRequest = 36,
-        BackgroundColor = TabSelected, StrokeThickness = 0,
+        BackgroundColor = Test ? Colors.Transparent : TabSelected, StrokeThickness = 0,
         StrokeShape = new RoundRectangle { CornerRadius = 11 },
         HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center,
         Content = Icon(icon, Graphite ? C("#9FB2E6") : Dark ? C("#93C5FD") : Primary, 22)
@@ -344,7 +365,7 @@ public static class Theme
     public static Border Avatar() => new()
     {
         WidthRequest = 36, HeightRequest = 36,
-        BackgroundColor = TabSelected, StrokeThickness = 0,
+        BackgroundColor = Test ? Colors.Transparent : TabSelected, StrokeThickness = 0,
         StrokeShape = new Ellipse(),
         HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center,
         Content = Icon("person", Graphite ? C("#9FB2E6") : Dark ? C("#93C5FD") : Primary, 22)

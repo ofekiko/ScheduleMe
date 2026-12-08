@@ -117,7 +117,7 @@ public class MyLessonsPage : ContentPage
             }
         };
         // כחול 2 / 3 ("זכוכית"): הכפתור הראשי מורם עם צל
-        if (primary && Theme.HeroOnNavy)
+        if (primary && Theme.HeroOnNavy && !Theme.Test)
             b.Shadow = new Shadow { Brush = new SolidColorBrush(Color.FromArgb("#1F2D5C")), Opacity = 0.16f, Radius = 12, Offset = new Point(0, 4) };
         return b.OnTap(onTap);
     }

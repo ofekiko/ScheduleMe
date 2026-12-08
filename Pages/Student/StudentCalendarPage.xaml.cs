@@ -509,18 +509,18 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 Spacing = 5, Margin = new Thickness(2, 9, 2, inGroup > 0 ? 8 : 9),
                 Children =
                 {
-                    Theme.Icon(icon, iconColor, 19),
+                    Theme.Icon(icon, Theme.Test ? Theme.TextMuted : iconColor, 19),   // test: צבע אחד במקום כתום/כחול/כחול כהה
                     new Label { Text = inGroup > 0 ? title : $"{title} · אין שעות פנויות", FontSize = 14, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }
                 }
             });
             if (inGroup > 0) inner.Children.Add(wrap);
             sections.Children.Add(new Border
             {
-                BackgroundColor = Theme.Dark ? Color.FromRgba(255, 255, 255, 10) : Color.FromRgba(255, 255, 255, 180),
+                BackgroundColor = Theme.Dark ? Color.FromRgba(255, 255, 255, 10) : Theme.Test ? Theme.Surface : Color.FromRgba(255, 255, 255, 180),
                 Stroke = Theme.Dark ? Color.FromRgba(255, 255, 255, 26) : Theme.Line, StrokeThickness = 1,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
                 Padding = new Thickness(10, 0, 10, inGroup > 0 ? 11 : 0), Margin = new Thickness(0, 10, 0, 0),
-                Shadow = Theme.Dark ? null : new Shadow { Brush = Colors.Black, Opacity = 0.04f, Radius = 10, Offset = new Point(0, 3) },
+                Shadow = Theme.Dark || Theme.Test ? null : new Shadow { Brush = Colors.Black, Opacity = 0.04f, Radius = 10, Offset = new Point(0, 3) },
                 Content = inner
             });
         }
@@ -610,7 +610,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 Background = Theme.HeroOnNavy && !Theme.Graphite ? new SolidColorBrush(Color.FromArgb("#1F2D5C")) : Theme.HeroBrush,
                 StrokeThickness = 0,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
-                Shadow = new Shadow { Brush = new SolidColorBrush(Color.FromArgb("#1F2D5C")), Opacity = 0.3f, Radius = 20, Offset = new Point(0, 8) },
+                Shadow = Theme.Test ? null : new Shadow { Brush = new SolidColorBrush(Color.FromArgb("#1F2D5C")), Opacity = 0.3f, Radius = 20, Offset = new Point(0, 8) },
                 Padding = new Thickness(14), Margin = new Thickness(16, 0, 16, 12),
                 VerticalOptions = LayoutOptions.End,
                 Content = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Center, Children = { _slotCtaIcon, _slotCtaText } }

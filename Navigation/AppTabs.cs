@@ -120,6 +120,14 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             bar.SetOutlineSpotShadowColor(dark ? Android.Graphics.Color.Argb(200, 0, 0, 0) : Android.Graphics.Color.Argb(70, 15, 23, 42));
             bar.SetOutlineAmbientShadowColor(dark ? Android.Graphics.Color.Argb(120, 0, 0, 0) : Android.Graphics.Color.Argb(40, 15, 23, 42));
         }
+        if (Theme.Test)
+        {
+            // test: סרגל לבן אטום עם מסגרת דקה, בלי צל, פינות 12 כמו הכרטיסים
+            bg.SetColor(Android.Graphics.Color.White);
+            bg.SetCornerRadius(Px(12));
+            bg.SetStroke(Px(1), Android.Graphics.Color.ParseColor("#E7E5E0"));
+            bar.Elevation = 0;
+        }
 
         if (bar.LayoutParameters is Android.Views.ViewGroup.MarginLayoutParams lp && lp.LeftMargin != Px(12))
         {
@@ -142,6 +150,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
                     : dark
                     ? new int[] { Android.Graphics.Color.ParseColor("#0F1A33"), Android.Graphics.Color.ParseColor("#22163F") }
                     : blue == 1 ? new int[] { Android.Graphics.Color.ParseColor("#F7FAFE"), Android.Graphics.Color.ParseColor("#FFFFFF") }
+                    : Theme.Test ? new int[] { Android.Graphics.Color.ParseColor("#F1F1EE"), Android.Graphics.Color.ParseColor("#F1F1EE") }
                     : blue >= 2 ? new int[] { Android.Graphics.Color.ParseColor("#F3F3F0"), Android.Graphics.Color.ParseColor("#F1F1EE") }
                     : new int[] { Android.Graphics.Color.ParseColor("#F1F5FD"), Android.Graphics.Color.ParseColor("#F1EEFD") });
 
