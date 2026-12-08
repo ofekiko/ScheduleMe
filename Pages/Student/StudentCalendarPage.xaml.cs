@@ -464,9 +464,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         // לחיצה על שעה בוחרת אותה, והכפתור למטה ("קביעת שיעור ב-18:00") ממשיך לקביעה / להעברה.
         var groups = new (string Title, string Icon, Color IconColor, TimeSpan From, TimeSpan To)[]
         {
-            ("בוקר", "wb_sunny", Color.FromArgb("#F59E0B"), TimeSpan.Zero, new TimeSpan(12, 0, 0)),
-            ("צהריים", "light_mode", Color.FromArgb("#3B82F6"), new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
-            ("ערב", "dark_mode", Color.FromArgb(Theme.Dark ? "#A5B4FC" : "#1E40AF"), new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
+            ("בוקר", "wb_sunny", Theme.TextMuted, TimeSpan.Zero, new TimeSpan(12, 0, 0)),
+            ("צהריים", "light_mode", Theme.TextMuted, new TimeSpan(12, 0, 0), new TimeSpan(17, 0, 0)),
+            ("ערב", "dark_mode", Theme.TextMuted, new TimeSpan(17, 0, 0), new TimeSpan(24, 0, 0))
         };
         int moveMinutes = 60; // גם בהעברה: כל זמן שנכנס בו שיעור של שעה (את האורך בוחרים מחדש אחרי הלחיצה)
         var sections = new VerticalStackLayout { Spacing = 0 };
@@ -502,25 +502,24 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 chip.OnTap(() => PickSlot(chip, valueStr, timeStr));
                 Place(chip);
             }
-            // כל חלק ביום במסגרת לבנה דקה עם פינות מעוגלות
+            // כל חלק ביום: כותרת (אייקון + שם) ומתחתיה השעות, בלי מסגרת
             var inner = new VerticalStackLayout { Spacing = 0 };
             inner.Children.Add(new HorizontalStackLayout
             {
                 Spacing = 5, Margin = new Thickness(2, 9, 2, inGroup > 0 ? 8 : 9),
                 Children =
                 {
-                    Theme.Icon(icon, Theme.Test ? Theme.TextMuted : iconColor, 19),   // test: צבע אחד במקום כתום/כחול/כחול כהה
+                    Theme.Icon(icon, iconColor, 19),
                     new Label { Text = inGroup > 0 ? title : $"{title} · אין שעות פנויות", FontSize = 14, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }
                 }
             });
             if (inGroup > 0) inner.Children.Add(wrap);
             sections.Children.Add(new Border
             {
-                BackgroundColor = Theme.Dark ? Color.FromRgba(255, 255, 255, 10) : Theme.Test ? Theme.Surface : Color.FromRgba(255, 255, 255, 180),
-                Stroke = Theme.Dark ? Color.FromRgba(255, 255, 255, 26) : Theme.Line, StrokeThickness = 1,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
-                Padding = new Thickness(10, 0, 10, inGroup > 0 ? 11 : 0), Margin = new Thickness(0, 10, 0, 0),
-                Shadow = Theme.Dark || Theme.Test ? null : new Shadow { Brush = Colors.Black, Opacity = 0.04f, Radius = 10, Offset = new Point(0, 3) },
+                BackgroundColor = Colors.Transparent,   // בלי מסגרת לכל חלק ביום - רק הכותרת (בוקר / צהריים / ערב)
+                StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+                Padding = new Thickness(0), Margin = new Thickness(0, 10, 0, 0),
                 Content = inner
             });
         }
@@ -607,10 +606,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             _slotCtaText = new Label { FontSize = 16, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
             _slotCta = new Border
             {
-                Background = Theme.HeroOnNavy && !Theme.Graphite ? new SolidColorBrush(Color.FromArgb("#1F2D5C")) : Theme.HeroBrush,
+                Background = Theme.HeroBrush,
                 StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
-                Shadow = Theme.Test ? null : new Shadow { Brush = new SolidColorBrush(Color.FromArgb("#1F2D5C")), Opacity = 0.3f, Radius = 20, Offset = new Point(0, 8) },
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
                 Padding = new Thickness(14), Margin = new Thickness(16, 0, 16, 12),
                 VerticalOptions = LayoutOptions.End,
                 Content = new HorizontalStackLayout { Spacing = 6, HorizontalOptions = LayoutOptions.Center, Children = { _slotCtaIcon, _slotCtaText } }

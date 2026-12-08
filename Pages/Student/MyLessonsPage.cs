@@ -107,8 +107,8 @@ public class MyLessonsPage : ContentPage
         var b = new Border
         {
             BackgroundColor = primary ? Theme.Surface : Colors.Transparent,
-            Stroke = Theme.ChipBorder, StrokeThickness = primary ? 0 : 1,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 11 },
+            Stroke = Theme.ChipBorder, StrokeThickness = 1,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 },
             Padding = new Thickness(6, 8),
             Content = new HorizontalStackLayout
             {
@@ -116,9 +116,6 @@ public class MyLessonsPage : ContentPage
                 Children = { Theme.Icon(icon, Theme.ButtonText, 17), new Label { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.ButtonText, VerticalOptions = LayoutOptions.Center } }
             }
         };
-        // כחול 2 / 3 ("זכוכית"): הכפתור הראשי מורם עם צל
-        if (primary && Theme.HeroOnNavy && !Theme.Test)
-            b.Shadow = new Shadow { Brush = new SolidColorBrush(Color.FromArgb("#1F2D5C")), Opacity = 0.16f, Radius = 12, Offset = new Point(0, 4) };
         return b.OnTap(onTap);
     }
 

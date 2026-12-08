@@ -12,8 +12,6 @@ public static class Appearance
     private const string Key = "appearance";
     // הערכים השמורים נשארו מהגרסאות הקודמות: blue2 = בהיר, blue3 = כהה
     public const string Auto = "auto", Light = "blue2", Dark = "blue3";
-    /// <summary>"test": בהיר שטוח לבדיקה (בלי צללים, הדרגות וזכוכית). מבוסס על בהיר - ראו Theme.Test.</summary>
-    public const string Test = "test";
 
     private static string? _current;
     public static string Current => _current ??= Normalize(Preferences.Default.Get(Key, Auto));
@@ -21,9 +19,8 @@ public static class Appearance
     /// <summary>בחירות ישנות (בהיר / כחול 1 / כהה הישנים) עוברות לבהיר / כהה החדשים.</summary>
     private static string Normalize(string? value) => value switch
     {
-        Light or "light" or "blue1" => Light,
+        Light or "light" or "blue1" or "test" => Light,   // test = הבהיר השטוח שנבדק לפני שהפך לבהיר
         Dark or "dark" => Dark,
-        Test => Test,
         _ => Auto
     };
 
@@ -63,10 +60,10 @@ public static class Appearance
         App.CheckTheme();   // בונה מחדש מיד, גם אם האירוע של MAUI לא הגיע
     }
 
-    /// <summary>שורת "מראה": ארבעה כפתורים צמודים (אוטומטי / בהיר / כהה / test), הנבחר מלא.</summary>
+    /// <summary>שורת "מראה": שלושה כפתורים צמודים (אוטומטי / בהיר / כהה), הנבחר מלא.</summary>
     public static View Picker()
     {
-        var options = new[] { (Auto, "אוטומטי"), (Light, "בהיר"), (Dark, "כהה"), (Test, "test") };
+        var options = new[] { (Auto, "אוטומטי"), (Light, "בהיר"), (Dark, "כהה") };
         var grid = new Grid { ColumnSpacing = 3 };
         var segments = new List<(string value, Border box, Label label)>();
 

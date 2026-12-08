@@ -4,9 +4,10 @@ namespace OfekTutor;
 
 /// <summary>
 /// העיצוב של ScheduleMe במקום אחד: צבעים, אייקונים ורכיבים שחוזרים בכל המסכים.
-/// מצב בהיר - אינדיגו-סגול: רקע לבנדר בהדרגה, כרטיסי "זכוכית" לבנים, כרטיס השיעור הבא בהדרגה.
-/// מצב כהה - כחול לילה: רקע כחול כהה עם הילות כחולה וסגולה, כרטיסי זכוכית כהים, כפתורים בהדרגה כחול-סגול.
-/// המצב לפי הגדרת הטלפון (App מבנה את המסכים מחדש כשההגדרה משתנה). פונט Rubik, בלי מודגש.
+/// שטוח בשני המצבים: בלי צללים, בלי הדרגות, בלי זכוכית שקופה ובלי טבעות זוהר.
+/// כרטיסים אטומים עם מסגרת דקה, פינות 12 לכרטיסים ו-8 לכפתורים, צבע הדגשה אחד לכל מצב.
+/// בהיר - אוף וייט וכחול לילה (#1F2D5C). כהה (גרפיט) - אפור קר, כרטיס בולט בכחול לילה, הדגשות בתכלת (#9FB2E6).
+/// המצב לפי הבחירה ב"מראה" (App מבנה את המסכים מחדש כשהוא משתנה). פונט Rubik, בלי מודגש.
 /// כל צבע הוא זוג (בהיר, כהה); שינוי כאן משנה אותו בכל האפליקציה.
 /// </summary>
 public static class Theme
@@ -18,13 +19,8 @@ public static class Theme
     public static int Blue => Dark ? 0 : 2;
     /// <summary>כחול 2 כהה ("גרפיט"): הגרסה הכהה של כחול 2 - רקע אפור קר, כרטיס בולט בכחול לילה, הדגשות בתכלת.</summary>
     public static bool Graphite => Dark;
-    /// <summary>
-    /// "test": בהיר (כחול 2) בלי עיצוב שאין לו תפקיד - בלי צללים, בלי הדרגות, בלי זכוכית שקופה ובלי טבעות זוהר.
-    /// כרטיסים לבנים אטומים עם מסגרת דקה, פינות 12, צבע הדגשה אחד (כחול לילה). כל הצבעים של בהיר נשארים.
-    /// </summary>
-    public static bool Test => !Dark && Appearance.Current == Appearance.Test;
     /// <summary>מפתח הערכה הנוכחית - App בונה את המסכים מחדש כשהוא משתנה.</summary>
-    public static string Key => Graphite ? "graphite" : Dark ? "dark" : Test ? "test" : "light" + Blue;
+    public static string Key => Graphite ? "graphite" : Dark ? "dark" : "light" + Blue;
     /// <summary>בכחול 2 ובכחול 2 כהה הכרטיס הבולט כחול לילה עם טקסט לבן (בכחול 1 הוא לבן).</summary>
     public static bool HeroOnNavy => Blue >= 2 || Graphite;
 
@@ -127,79 +123,32 @@ public static class Theme
     /// <summary>מסגרת של כפתור משני / שדה בפוקוס.</summary>
     public static Color SoftBorder => Graphite ? C("#4A5263") : Dark ? C("#475BB5") : C("#93B4FD");
 
-    // ---------------- הדרגות וצללים ----------------
-    /// <summary>
-    /// רקע כל המסכים. בהיר: לבנדר-אינדיגו למעלה, ורוד-סגול עדין למטה.
-    /// כהה: כחול עמוק למעלה (ההילה הכחולה), כחול לילה באמצע, סגול כהה למטה (ההילה הסגולה).
-    /// </summary>
-    public static LinearGradientBrush PageBrush => Test ? Flat(C("#F6F6F3")) : Graphite
-        // כחול 2 כהה: גרפיט אחיד, קצת בהיר יותר למעלה
-        ? new(new GradientStopCollection { new GradientStop(C("#17191D"), 0f), new GradientStop(C("#101114"), 1f) }, new Point(0, 0), new Point(0, 1))
-        : Dark
-        ? new(new GradientStopCollection
-            {
-                new GradientStop(C("#1B2C5E"), 0f),
-                new GradientStop(C("#0B1222"), 0.5f),
-                new GradientStop(C("#2A1650"), 1f)
-            }, new Point(0, 0), new Point(1, 1))
-        : Blue switch
-        {
-            // כחול 1: תכלת למעלה, לבן למטה
-            1 => new(new GradientStopCollection
-            {
-                new GradientStop(C("#DCE7FB"), 0f),
-                new GradientStop(C("#EEF3FB"), 0.5f),
-                new GradientStop(C("#FFFFFF"), 1f)
-            }, new Point(0, 0), new Point(0, 1)),
-            // כחול 2: אוף וייט
-            2 => new(new GradientStopCollection
-            {
-                new GradientStop(C("#FAFAF8"), 0f),
-                new GradientStop(C("#F5F5F2"), 0.5f),
-                new GradientStop(C("#F1F1EE"), 1f)
-            }, new Point(0, 0), new Point(0, 1)),
-            _ => new(new GradientStopCollection
-            {
-                new GradientStop(C("#DBEAFE"), 0f),
-                new GradientStop(C("#F6F8FC"), 0.45f),
-                new GradientStop(C("#EDE9FE"), 1f)
-            }, new Point(1, 0), new Point(0, 1))
-        };
-
-    /// <summary>הרקע של הכרטיס הבולט: זכוכית (בהיר / כהה / כחול 1 - לבן) או כחול לילה (כחול 2).</summary>
-    public static Brush HeroCardBrush => Test ? new SolidColorBrush(Navy) : Graphite
-        ?new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#2C3C70"), 0f), new GradientStop(C("#1F2D5C"), 1f) }, new Point(1, 0), new Point(0, 1))
-        : Blue switch
-    {
-        // כחול 2: הפינה העליונה בהירה יותר (הילה), כדי שהכרטיס ייראה מורם ("זכוכית")
-        2 => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C("#3A4E8A"), 0f), new GradientStop(C("#25366C"), 0.45f), new GradientStop(C("#1F2D5C"), 1f) }, new Point(1, 0), new Point(0, 1)),
-        _ => new SolidColorBrush(Glass)
-    };
-
-    /// <summary>הדרגת הכפתורים והכרטיס הבולט: אינדיגו -> סגול (בכהה: כחול -> סגול).</summary>
-    public static LinearGradientBrush HeroBrush => Test ? Flat(Navy) : new(new GradientStopCollection
-    {
-        new GradientStop(HeroStart, 0f),
-        new GradientStop(HeroEnd, 1f)
-    }, new Point(1, 0), new Point(0, 1));
-
-    /// <summary>כחול הלילה של בהיר - צבע ההדגשה היחיד ב-test.</summary>
+    // ---------------- רקעים (צבע אחד, בלי הדרגות) ----------------
+    /// <summary>כחול הלילה של בהיר - צבע ההדגשה של בהיר.</summary>
     public static readonly Color Navy = Color.FromArgb("#1F2D5C");
-    /// <summary>"הדרגה" בצבע אחד (ל-test, במקומות שמצפים ל-LinearGradientBrush).</summary>
+    /// <summary>התכלת של כהה - צבע ההדגשה של כהה (טאב נבחר, כפתור ראשי בכרטיס הבולט, אייקונים בסרגל).</summary>
+    public static readonly Color DarkAccent = Color.FromArgb("#9FB2E6");
+    /// <summary>צבע ההדגשה של המצב הנוכחי (אייקונים, ספינר).</summary>
+    public static Color Accent => Dark ? DarkAccent : Navy;
+    /// <summary>"הדרגה" בצבע אחד, במקומות שמצפים ל-LinearGradientBrush.</summary>
     private static LinearGradientBrush Flat(Color c) => new(new GradientStopCollection { new GradientStop(c, 0f), new GradientStop(c, 1f) }, new Point(0, 0), new Point(0, 1));
 
-    // ב-test אין צללים: מסגרת דקה מפרידה בין כרטיס לרקע
-    public static Shadow? CardShadow => Test ? null : Dark
-        ? new() { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.35f, Radius = 20, Offset = new Point(0, 8) }
-        : new() { Brush = new SolidColorBrush(C("#0F172A")), Opacity = 0.07f, Radius = 16, Offset = new Point(0, 6) };
-    public static Shadow? HeroShadow => Test ? null : Dark
-        ? new() { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.45f, Radius = 24, Offset = new Point(0, 10) }
-        : HeroOnNavy
-            ? new() { Brush = new SolidColorBrush(C("#1E2A5A")), Opacity = 0.25f, Radius = 20, Offset = new Point(0, 8) }
-            : new() { Brush = new SolidColorBrush(C("#0F172A")), Opacity = 0.08f, Radius = 18, Offset = new Point(0, 6) };
-    public static Shadow? ButtonShadow => Test ? null : new() { Brush = new SolidColorBrush(C(Dark ? "#6366F1" : "#3B82F6")), Opacity = Dark ? 0.4f : 0.3f, Radius = 14, Offset = new Point(0, 6) };
-    /// <summary>פינות: ב-test גודל אחד (12) לכרטיסים, לכרטיס הבולט ולכפתורים.</summary>
-    private static double CardRadius => Test ? 12 : Radius;
+    /// <summary>רקע כל המסכים: אוף וייט (בהיר) או גרפיט (כהה).</summary>
+    public static LinearGradientBrush PageBrush => Flat(C(Dark ? "#131417" : "#F6F6F3"));
+
+    /// <summary>הרקע של הכרטיס הבולט: כחול לילה אטום (בכהה קצת בהיר יותר, כדי שיבלוט על הגרפיט).</summary>
+    public static Brush HeroCardBrush => new SolidColorBrush(Dark ? C("#283866") : Navy);
+
+    /// <summary>הכפתור / הבחירה הראשית: כחול לילה (בהיר) או כחול (כהה), עם טקסט לבן.</summary>
+    public static LinearGradientBrush HeroBrush => Flat(Dark ? C("#3D5291") : Navy);
+
+    // אין צללים: מסגרת דקה מפרידה בין כרטיס לרקע
+    public static Shadow? CardShadow => null;
+    public static Shadow? HeroShadow => null;
+    public static Shadow? ButtonShadow => null;
+    /// <summary>פינות: 12 לכרטיסים ולכרטיס הבולט, 8 לכפתורים.</summary>
+    private const double CardRadius = 12;
+    private const double ButtonRadius = 8;
     // ---------------- גדלים ----------------
     public const double FontBody = 16;
     public const double FontSmall = 14;
@@ -232,94 +181,50 @@ public static class Theme
 
     // ---------------- רכיבים ----------------
 
-    /// <summary>כרטיס "זכוכית": לבן שקוף למחצה, מסגרת לבנה דקה, פינות מעוגלות וצל רך.</summary>
+    /// <summary>כרטיס: משטח אטום עם מסגרת דקה ופינות 12, בלי צל.</summary>
     public static Border Card(View content, Thickness? padding = null) => new()
     {
-        BackgroundColor = Test ? Surface : Glass,
+        BackgroundColor = Surface,
         Stroke = GlassStroke,
         StrokeThickness = 1,
         StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
-        Shadow = CardShadow,
         Padding = padding ?? new Thickness(16),
         Content = content
     };
 
-    /// <summary>כרטיס בולט (השיעור הבא): הדרגה אינדיגו-סגול, טקסט לבן, צל סגול.</summary>
+    /// <summary>כרטיס בולט (השיעור הבא): כחול לילה אטום, טקסט לבן. בכהה - מסגרת תכלת דקה, כדי שיבלוט על הגרפיט.</summary>
     public static Border HeroCard(View content, Thickness? padding = null) => new()
     {
-        // זכוכית (לבנה בבהיר, כהה בכהה) עם מסגרת דקה; ההדרגה כחול-סגול בכפתור הראשי
         Background = HeroCardBrush,
-        // כחול 2 כהה: מסגרת תכלת דקה, כדי שהכחול יבלוט על הגרפיט
-        Stroke = Graphite ? A(159, 178, 230, 0.25f) : HeroOnNavy ? Colors.Transparent : GlassStroke,
-        StrokeThickness = HeroOnNavy && !Graphite ? 0 : 1,
-        StrokeShape = new RoundRectangle { CornerRadius = Test ? 12 : 18 },
-        Shadow = HeroShadow,
+        Stroke = Dark ? A(159, 178, 230, 0.25f) : Colors.Transparent,
+        StrokeThickness = Dark ? 1 : 0,
+        StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
         Padding = padding ?? new Thickness(18, 16),
         Content = content
     };
 
-    /// <summary>כפתור קטן בכרטיס הבולט: לבן מלא (ראשי) או לבן שקוף עם מסגרת לבנה.</summary>
+    /// <summary>כפתור קטן בכרטיס הבולט: ראשי מלא (אוף וייט בבהיר, תכלת בכהה), משני רק מסגרת לבנה דקה.</summary>
     public static Border HeroButton(string text, string icon, bool primary, Action onTap)
     {
-        // ראשי: הדרגה כחול-סגול (בהיר / כהה), כחול מלא (כחול 1), אוף וייט (כחול 2). משני: אפור בהיר / זכוכית / מסגרת לבנה על הכחול
-        bool outline = !primary && (Dark || HeroOnNavy);
-        Color fg = primary ? (HeroOnNavy ? C("#1F2D5C") : Colors.White) : (Dark || HeroOnNavy) ? Colors.White : C("#334155");
-        var b = new Border
+        Color fg = primary ? (Dark ? C("#101114") : Navy) : Colors.White;
+        return new Border
         {
-            Background = primary
-                ? Blue switch { 1 => new SolidColorBrush(C("#2F6BFF")), 2 => new SolidColorBrush(C("#F8F8F6")), _ => HeroBrush }
-                : new SolidColorBrush(Dark ? Color.FromRgba(255, 255, 255, 0.08) : HeroOnNavy ? Colors.Transparent : C("#F1F5F9")),
-            Stroke = outline ? Color.FromRgba(255, 255, 255, Dark ? 0.16 : 0.35) : Colors.Transparent,
-            StrokeThickness = outline ? 1 : 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 12 },
+            Background = new SolidColorBrush(primary ? (Dark ? DarkAccent : C("#F8F8F6")) : Colors.Transparent),
+            Stroke = primary ? Colors.Transparent : A(255, 255, 255, Dark ? 0.25f : 0.35f),
+            StrokeThickness = primary ? 0 : 1,
+            StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
             Padding = new Thickness(8, 9),
             Content = new HorizontalStackLayout
             {
                 Spacing = 5, HorizontalOptions = LayoutOptions.Center,
                 Children = { Icon(icon, fg, 17), new Label { Text = text, FontSize = FontSmall, TextColor = fg, VerticalOptions = LayoutOptions.Center } }
             }
-        };
-        if (Graphite && primary)
-        {
-            // כחול 2 כהה: ראשי בתכלת מלא עם טקסט כהה
-            b.Background = new SolidColorBrush(C("#9FB2E6"));
-            if (b.Content is HorizontalStackLayout row)
-                foreach (var child in row.Children)
-                {
-                    if (child is Label l) l.TextColor = C("#101114");
-                    else if (child is Image img) img.Source = IconSource(icon, C("#101114"));
-                }
-        }
-        else if (Test)
-        {
-            // test: ראשי אוף וייט מלא בלי טבעת וצל; משני רק מסגרת לבנה דקה, בלי רקע שקוף
-            b.StrokeShape = new RoundRectangle { CornerRadius = 8 };
-            b.Background = new SolidColorBrush(primary ? C("#F8F8F6") : Colors.Transparent);
-            b.Stroke = primary ? Colors.Transparent : A(255, 255, 255, 0.35f);
-            b.StrokeThickness = primary ? 0 : 1;
-        }
-        else if (HeroOnNavy)
-        {
-            // כחול 2 - "זכוכית": ראשי לבן כמעט אטום עם טבעת לבנה עדינה וצל; משני לבן שקוף עם מסגרת
-            if (primary)
-            {
-                b.Background = new SolidColorBrush(A(255, 255, 255, 0.9f));
-                b.Stroke = A(255, 255, 255, 0.18f);
-                b.StrokeThickness = 3;
-                b.Shadow = new Shadow { Brush = new SolidColorBrush(Colors.Black), Opacity = 0.25f, Radius = 14, Offset = new Point(0, 6) };
-            }
-            else
-            {
-                b.Background = new SolidColorBrush(A(255, 255, 255, 0.12f));
-                b.Stroke = A(255, 255, 255, 0.25f);
-            }
-        }
-        return b.OnTap(onTap);
+        }.OnTap(onTap);
     }
 
     /// <summary>
-    /// הסרגל העליון: ברוחב מלא, צמוד למעלה, בהדרגה רכה שמתחילה בצבע של שורת המצב (MainActivity) וקו דק מתחת.
-    /// start / end - אריחים קטנים (☰, אייקון הפרופיל).
+    /// הסרגל העליון: ברוחב מלא, צמוד למעלה, בצבע של שורת המצב (MainActivity) וקו דק מתחת.
+    /// start / end - כפתור התפריט ואייקון הפרופיל.
     /// </summary>
     public static Border FloatingBar(View? start, string title, View? end)
     {
@@ -340,35 +245,29 @@ public static class Theme
         };
     }
 
-    private static (string Top, string Bottom, string Line) BarColors => Graphite ? ("#17191D", "#16181B", "#26292F") : Dark ? ("#16234A", "#121C3B", "#26335A") : Blue switch
-    {
-        1 => ("#DCE7FB", "#E8EFFB", "#CCDAF3"),
-        2 => ("#FAFAF8", "#F6F6F3", "#E7E5E0"),
-        _ => ("#E3EDFF", "#EEF3FF", "#D3E0FA")
-    };
-    /// <summary>רקע הסרגל העליון (גם ביומן): מצבע שורת המצב לגוון קצת בהיר יותר.</summary>
-    public static LinearGradientBrush BarBrush => Test ? Flat(C("#FAFAF8")) : new(new GradientStopCollection { new GradientStop(C(BarColors.Top), 0f), new GradientStop(C(BarColors.Bottom), 1f) }, new Point(0, 0), new Point(0, 1));
+    /// <summary>רקע הסרגל העליון (גם ביומן): בצבע של שורת המצב.</summary>
+    public static LinearGradientBrush BarBrush => Flat(C(Dark ? "#17191D" : "#FAFAF8"));
     /// <summary>הקו הדק מתחת לסרגל העליון.</summary>
-    public static Color BarLine => C(BarColors.Line);
+    public static Color BarLine => C(Dark ? "#26292F" : "#E7E5E0");
 
-    /// <summary>אריח 36x36 בסרגל העליון: אייקון אינדיגו על רקע אינדיגו בהיר.</summary>
+    /// <summary>כפתור 36x36 בסרגל העליון: אייקון בצבע ההדגשה, בלי ריבוע מאחוריו.</summary>
     public static Border BarTile(string icon) => new()
     {
         WidthRequest = 36, HeightRequest = 36,
-        BackgroundColor = Test ? Colors.Transparent : TabSelected, StrokeThickness = 0,
-        StrokeShape = new RoundRectangle { CornerRadius = 11 },
+        BackgroundColor = Colors.Transparent, StrokeThickness = 0,
+        StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
         HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center,
-        Content = Icon(icon, Graphite ? C("#9FB2E6") : Dark ? C("#93C5FD") : Primary, 22)
+        Content = Icon(icon, Accent, 22)
     };
 
-    /// <summary>אייקון פרופיל (אדם) בעיגול, בצד שמאל של הסרגל העליון.</summary>
+    /// <summary>אייקון פרופיל (אדם) בצד שמאל של הסרגל העליון.</summary>
     public static Border Avatar() => new()
     {
         WidthRequest = 36, HeightRequest = 36,
-        BackgroundColor = Test ? Colors.Transparent : TabSelected, StrokeThickness = 0,
+        BackgroundColor = Colors.Transparent, StrokeThickness = 0,
         StrokeShape = new Ellipse(),
         HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Center,
-        Content = Icon("person", Graphite ? C("#9FB2E6") : Dark ? C("#93C5FD") : Primary, 22)
+        Content = Icon("person", Accent, 22)
     };
 
     /// <summary>תגית קטנה על הכרטיס הבולט ("בעוד יומיים").</summary>
@@ -376,7 +275,7 @@ public static class Theme
     {
         BackgroundColor = HeroOnNavy ? A(255, 255, 255, 0.16f) : Dark ? A(56, 189, 248, 0.16f) : Blue == 1 ? C("#DCE7FF") : C("#E0F2FE"),
         StrokeThickness = 0,
-        StrokeShape = new RoundRectangle { CornerRadius = 10 },
+        StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
         Padding = new Thickness(9, 3),
         HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center,
         Content = new Label { Text = text, FontSize = FontCaption, TextColor = HeroOnNavy ? C("#F8F8F6") : Dark ? C("#7DD3FC") : Blue == 1 ? C("#1E2A5A") : C("#0284C7") }
@@ -430,7 +329,7 @@ public static class Theme
         {
             BackgroundColor = soft ?? PrimarySoft,
             StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
             Content = grid
         };
     }
@@ -443,7 +342,7 @@ public static class Theme
             BackgroundColor = selected ? Primary : free ? Surface : TakenBg,
             Stroke = selected ? Primary : free ? ChipBorder : TakenBg,
             StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
             Padding = new Thickness(11, 7),
             Margin = new Thickness(0, 0, 6, 6),
             Content = new Label
@@ -462,7 +361,7 @@ public static class Theme
         Text = text,
         BackgroundColor = Primary,
         TextColor = Colors.White,
-        CornerRadius = 12,
+        CornerRadius = (int)ButtonRadius,
         FontSize = FontBody,
         FontAttributes = FontAttributes.None,
         HeightRequest = 50
@@ -474,9 +373,9 @@ public static class Theme
         Text = text,
         BackgroundColor = Colors.Transparent,
         TextColor = ButtonText,
-        BorderColor = Dark ? C("#475BB5") : C("#A5B4FC"),   // מסגרת (כמו "ביטול" / "סגור" בחלונות)
+        BorderColor = Dark ? C("#4A5263") : Navy,   // מסגרת (כמו "ביטול" / "סגור" בחלונות)
         BorderWidth = 1.5,
-        CornerRadius = 12,
+        CornerRadius = (int)ButtonRadius,
         FontSize = FontBody,
         HeightRequest = 50
     };
@@ -491,7 +390,7 @@ public static class Theme
         {
             BackgroundColor = soft,
             StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
             Padding = new Thickness(12, 10),
             Margin = new Thickness(0, 0, 0, 10),
             Content = row
@@ -527,7 +426,7 @@ public static class Theme
         {
             WidthRequest = 38, HeightRequest = 38, StrokeThickness = 0,
             BackgroundColor = PrimarySoft,
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
             Content = Icon(FileIcon(file), Primary, 20)
         }, 0, 0);
         grid.Add(new VerticalStackLayout
@@ -546,7 +445,7 @@ public static class Theme
             {
                 WidthRequest = 34, HeightRequest = 34, StrokeThickness = 0,
                 BackgroundColor = DangerSoft,
-                StrokeShape = new RoundRectangle { CornerRadius = 10 },
+                StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
                 Content = Icon("close", Danger, 18)
             };
             remove.OnTap(onRemove);
@@ -562,7 +461,7 @@ public static class Theme
             BackgroundColor = Surface,
             Stroke = Line,
             StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 12 },
+            StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
             Padding = new Thickness(10, 8),
             Content = grid
         };

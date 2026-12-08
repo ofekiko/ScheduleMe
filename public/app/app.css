@@ -588,7 +588,7 @@ html.dark .spinner, html.dark .spinner.small { background: conic-gradient(from 0
 /* בחירת המראה בתפריט הצד */
 .appearance { padding: 6px 18px 10px; }
 .appearance-label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
 .seg button { padding: 8px 0; border-radius: 9px; font-size: 13px; color: var(--primary-dark); }
 .seg button.on { background: var(--hero); color: #fff; box-shadow: var(--btn-shadow); }
 
@@ -761,80 +761,93 @@ html.graphite .lesson-card { background: #1D2025; border-color: #2A2E35; border-
 html.graphite .lesson-card.past { border-inline-start-color: var(--faint); }
 html.graphite .seg button.on { background: #9FB2E6; color: #101114; box-shadow: none; }
 
-/* ================= test: בהיר שטוח לבדיקה. על <html> יש blue2 + test - כל מה שלא נכתב כאן נשאר כמו בבהיר =================
-   בלי צללים, בלי טשטוש זכוכית, בלי הדרגות ובלי טבעות זוהר. משטחים לבנים אטומים עם מסגרת דקה.
-   פינות בשני גדלים בלבד: 12 לכרטיסים / חלונות, 8 לכפתורים / שדות / שעות. צבע הדגשה אחד: כחול לילה #1F2D5C. */
-html.test {
-    --radius: 12px;
-    --glass: #FFFFFF; --glass-bar: #FFFFFF; --glass-strong: #FFFFFF; --glass-stroke: #E7E5E0; --soft-stroke: #E7E5E0;
-    --card-shadow: none; --hero-shadow: none; --btn-shadow: none; --pop-shadow: none;
+/* ================= שטוח: חל על בהיר (blue2) ועל כהה (graphite). theme.js מוסיף flat ל-<html> =================
+   בלי צללים, בלי טשטוש זכוכית, בלי הדרגות ובלי טבעות זוהר. משטחים אטומים עם מסגרת דקה.
+   פינות בשני גדלים בלבד: 12 לכרטיסים / חלונות, 8 לכפתורים / שדות / שעות.
+   צבע הדגשה אחד לכל מצב: --f-accent (כפתורים ובחירה, טקסט לבן) ו---f-accent-ink (אייקונים וטקסט בצבע ההדגשה). */
+html.flat.blue2 {
+    --f-surface: #FFFFFF; --f-bar: #FAFAF8; --f-accent: #1F2D5C; --f-accent-ink: #1F2D5C;
+    --f-overlay: rgba(28, 37, 65, .4); --f-toast: #1C2541; --f-danger-line: #FECACA; --f-soft: var(--primary-soft);
     --hero: #1F2D5C; --hero-card: #1F2D5C; --hero-main-bg: #F8F8F6; --hero-sec-bg: transparent; --hero-sec-border: rgba(255, 255, 255, .35);
-    --violet: #1F2D5C;
 }
-html.test body { background: var(--page); }
-html.test *, html.test *::before, html.test *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.flat.graphite {
+    --f-surface: #1D2025; --f-bar: #17191D; --f-accent: #3D5291; --f-accent-ink: #9FB2E6;
+    --f-overlay: rgba(0, 0, 0, .55); --f-toast: #2A2E35; --f-danger-line: rgba(248, 113, 113, .3); --f-soft: rgba(159, 178, 230, .1);
+    --hero: #3D5291; --hero-card: #283866; --hero-main-bg: #9FB2E6; --hero-sec-bg: transparent; --hero-sec-border: rgba(255, 255, 255, .25);
+}
+html.flat {
+    --radius: 12px;
+    --glass: var(--f-surface); --glass-bar: var(--f-surface); --glass-strong: var(--f-surface);
+    --card-shadow: none; --hero-shadow: none; --btn-shadow: none; --pop-shadow: none;
+    --violet: var(--f-accent-ink);
+}
+html.flat body { background: var(--page); }
+html.flat *, html.flat *::before, html.flat *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 /* סרגלים */
-html.test .tabs-inner { background: #fff; border-color: var(--line); box-shadow: none; border-radius: 12px; }
-html.test .topbar, html.test .top-stack { background: #FAFAF8; }
-html.test .menu-btn, html.test .topbar .back, html.test .top-avatar { background: transparent; }
-html.test .menu-btn:hover, html.test .topbar .back:hover { background: var(--tab-selected); }
+html.flat .tabs-inner { background: var(--f-surface); border-color: var(--line); box-shadow: none; border-radius: 12px; }
+html.flat .topbar, html.flat .top-stack { background: var(--f-bar); box-shadow: none; }
+html.flat .menu-btn, html.flat .topbar .back, html.flat .top-avatar { background: transparent; color: var(--f-accent-ink); box-shadow: none; }
+html.flat .menu-btn:hover, html.flat .topbar .back:hover { background: var(--tab-selected); }
 
 /* כרטיסים */
-html.test .card, html.test .lesson-card, html.test .vac-card, html.test .push-banner, html.test .detail-list,
-html.test .box.hw, html.test .box.mine, html.test .file-row, html.test .kid, html.test .slot-col { background: #fff; box-shadow: none; border-radius: 12px; }
-html.test .hero-card { border-radius: 12px; box-shadow: none; }
-html.test .hero-btn { border-radius: 8px; }
-html.test .hero-btn.main { box-shadow: none; }
-html.test .lc-btn, html.test .lc-btn.main { border-radius: 8px; box-shadow: none; }
-html.test .lc-btn.main { background: var(--tab-selected); }
+html.flat .card, html.flat .lesson-card, html.flat .vac-card, html.flat .push-banner, html.flat .detail-list,
+html.flat .box.hw, html.flat .box.mine, html.flat .file-row, html.flat .kid, html.flat .slot-col { background: var(--f-surface); box-shadow: none; border-radius: 12px; }
+html.flat .hero-card { background: var(--hero-card); border: 0; border-radius: 12px; box-shadow: none; color: #fff; }
+html.flat.graphite .hero-card { border: 1px solid rgba(159, 178, 230, .25); }
+html.flat .hero-btn { border-radius: 8px; background: var(--hero-sec-bg); border-color: var(--hero-sec-border); }
+html.flat .hero-btn.main { background: var(--hero-main-bg); box-shadow: none; }
+html.flat .lc-btn, html.flat .lc-btn.main { border-radius: 8px; box-shadow: none; }
+html.flat .lc-btn.main { background: var(--tab-selected); }
 
 /* כפתורים ושדות */
-html.test .btn, html.test .btn.small, html.test .push-on { border-radius: 8px; box-shadow: none; }
-html.test .btn.primary, html.test .push-on { background: #1F2D5C; }
-html.test .btn.secondary { background: transparent; border: 1px solid #1F2D5C; }
-html.test .btn.quiet { background: transparent; border: 1px solid var(--line); }
-html.test .btn.danger { background: var(--danger); }
-html.test .field-input { background: #fff; border: 1px solid var(--line); border-radius: 8px; }
-html.test .field-input:focus { border-color: #1F2D5C; box-shadow: none; }
-html.test .choice, html.test .chip, html.test .slot, html.test .slot-wrap .slot { border-radius: 8px; background: #fff; }
-html.test .booking-form .choice.on, html.test .slot.here, html.test .slot-col .slot.here { background: #1F2D5C; box-shadow: none; }
-html.test .slot-wrap .slot.sel { box-shadow: none; }
-html.test .slot-cta { background: #1F2D5C; border-radius: 8px; box-shadow: none; }
-html.test .seg button.on { background: #1F2D5C; box-shadow: none; }
+html.flat .btn, html.flat .btn.small, html.flat .push-on { border-radius: 8px; box-shadow: none; }
+html.flat .btn.primary, html.flat .push-on { background: var(--f-accent); color: #fff; }
+html.flat .btn.secondary { background: transparent; color: var(--f-accent-ink); border: 1px solid var(--f-accent-ink); }
+html.flat .btn.quiet { background: transparent; border: 1px solid var(--line); }
+html.flat .btn.danger { background: var(--danger); }
+html.flat .field-input { background: var(--f-surface); border: 1px solid var(--line); border-radius: 8px; }
+html.flat .field-input:focus { border-color: var(--f-accent-ink); box-shadow: none; background: var(--f-surface); }
+html.flat .choice, html.flat .chip, html.flat .slot, html.flat .slot-wrap .slot, html.flat .slot-col .slot { border-radius: 8px; background: var(--f-surface); }
+html.flat .booking-form .choice.on, html.flat .slot.here, html.flat .slot-col .slot.here,
+html.flat .slot-wrap .slot.sel { background: var(--f-accent); border-color: var(--f-accent); color: #fff; box-shadow: none; }
+html.flat .slot-cta { background: var(--f-accent); border-radius: 8px; box-shadow: none; }
+html.flat .seg button.on { background: var(--f-accent); color: #fff; box-shadow: none; }
 
 /* יומן: ימים בלי מסגרות וצללים, חלקי היום בלי מסגרת משלהם (רק כותרת), אייקונים בצבע אחד */
-html.test .day { border: 0; box-shadow: none; border-radius: 8px; }
-html.test .day.sel, html.test .day.sel.past, html.test .mp-day.sel { background: #1F2D5C; box-shadow: none; }
-html.test .slot-frame { background: transparent; border: 0; box-shadow: none; padding: 0; }
-html.test .slot-secs > .slot-frame .icon, html.test .slot-col .slot-col-title > :first-child { color: var(--muted) !important; }
+html.flat .day { border: 0; box-shadow: none; border-radius: 8px; }
+html.flat .day.sel, html.flat .day.sel.past, html.flat .mp-day.sel { background: var(--f-accent); color: #fff; box-shadow: none; }
+html.flat .slot-frame { background: transparent; border: 0; box-shadow: none; padding: 0; }
+html.flat .slot-secs > .slot-frame .icon, html.flat .slot-col .slot-col-title > :first-child { color: var(--muted) !important; }
 
 /* חלונות, גיליונות, תפריט צד */
-html.test .overlay, html.test .busy, html.test .drawer-shade.open { background: rgba(28, 37, 65, .4); }
-html.test .dialog, html.test .busy-card { background: #fff; border: 0; border-radius: 12px; box-shadow: none; }
-html.test .sheet { background: #fff; border: 0; border-radius: 12px 12px 0 0; box-shadow: none; }
-html.test .handle { background: var(--line); }
-html.test .sheet-row .sheet-btn { background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
-html.test .sheet-row.danger .sheet-btn { background: #fff; border-color: #FECACA; }
-html.test .sheet-row .sheet-icon:not(:empty), html.test .sheet-row.danger .sheet-icon:not(:empty) { background: transparent; }
-html.test .sheet-cancel { border-radius: 8px; }
-html.test .toast { background: #1C2541; border-radius: 8px; box-shadow: none; }
-html.test .drawer { background: #fff; box-shadow: none; border-inline-end: 1px solid var(--line); }
-html.test .drawer-head { background: transparent; color: var(--text); box-shadow: none; border-radius: 0; margin: env(safe-area-inset-top) 0 0; padding: 24px 18px 12px; }
-html.test .drawer-avatar { background: var(--tab-selected); color: #1F2D5C; border: 0; }
-html.test .drawer-name { color: var(--text); }
-html.test .drawer-mail { color: var(--muted); }
-html.test .drawer-line, html.test .divider { background: var(--line); }
-html.test .menu-item { border-radius: 8px; }
-html.test .menu-item .icon, html.test .menu-item.danger .icon { background: transparent; color: var(--muted); }
-html.test .menu-item.danger .icon { color: var(--danger); }
-html.test .menu-item:hover { background: var(--tab-selected); }
+html.flat .overlay, html.flat .busy, html.flat .drawer-shade.open { background: var(--f-overlay); }
+html.flat .dialog, html.flat .busy-card { background: var(--f-surface); border: 0; border-radius: 12px; box-shadow: none; }
+html.flat .sheet { background: var(--f-surface); border: 0; border-radius: 12px 12px 0 0; box-shadow: none; }
+html.flat .handle { background: var(--line); }
+html.flat .sheet-row .sheet-btn { background: var(--f-surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
+html.flat .sheet-row.danger .sheet-btn { background: var(--f-surface); border-color: var(--f-danger-line); }
+html.flat .sheet-row .sheet-icon:not(:empty), html.flat .sheet-row.danger .sheet-icon:not(:empty) { background: transparent; }
+html.flat .sheet-row .sheet-icon .icon { color: var(--f-accent-ink); }
+html.flat .sheet-row.danger .sheet-icon .icon { color: var(--danger); }
+html.flat .sheet-cancel { border-radius: 8px; }
+html.flat .toast { background: var(--f-toast); border: 0; border-radius: 8px; box-shadow: none; }
+html.flat .drawer { background: var(--f-surface); box-shadow: none; border-inline-end: 1px solid var(--line); }
+html.flat .drawer-head { background: transparent; color: var(--text); box-shadow: none; border-radius: 0; margin: env(safe-area-inset-top) 0 0; padding: 24px 18px 12px; }
+html.flat .drawer-avatar { background: var(--tab-selected); color: var(--f-accent-ink); border: 0; }
+html.flat .drawer-name { color: var(--text); }
+html.flat .drawer-mail { color: var(--muted); }
+html.flat .drawer-line, html.flat .divider { background: var(--line); }
+html.flat .menu-item { border-radius: 8px; }
+html.flat .menu-item .icon { background: transparent; color: var(--muted); }
+html.flat .menu-item.danger .icon { background: transparent; color: var(--danger); }
+html.flat .menu-item:hover { background: var(--tab-selected); }
 
 /* הודעות, באנרים, סמלים */
-html.test .msg.teacher { background: var(--primary-soft); border-color: var(--line); }
-html.test .banner, html.test .box { border-radius: 8px; }
-html.test .push-icon { background: var(--tab-selected); color: #1F2D5C; }
-html.test .vac-emoji .icon, html.test .empty .icon { color: var(--faint); }
-html.test .logo { background: #1F2D5C; box-shadow: none; border-radius: 12px; }
-html.test .avatar { background: var(--tab-selected); color: #1F2D5C; box-shadow: none; }
-html.test .spinner, html.test .spinner.small { background: none; -webkit-mask: none; mask: none; border: 3px solid var(--line); border-top-color: #1F2D5C; }
+html.flat .msg.teacher { background: var(--f-soft); border-color: var(--line); }
+html.flat .banner, html.flat .box { border-radius: 8px; }
+html.flat .push-icon { background: var(--tab-selected); color: var(--f-accent-ink); }
+html.flat .vac-emoji .icon, html.flat .empty .icon { color: var(--faint); }
+html.flat .logo { background: var(--f-accent); box-shadow: none; border-radius: 12px; }
+html.flat .avatar { background: var(--tab-selected); color: var(--f-accent-ink); box-shadow: none; }
+html.flat .spinner, html.flat .spinner.small { background: none; -webkit-mask: none; mask: none; border: 3px solid var(--line); border-top-color: var(--f-accent-ink); }

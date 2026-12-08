@@ -98,36 +98,21 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     }
 
     /// <summary>
-    /// סרגל הטאבים "צף": מלבן לבן מעוגל עם צל, מרווח מהקצוות, הטאב הנבחר על רקע אינדיגו בהיר,
-    /// והטקסט בפונט של האפליקציה. מאחורי הסרגל - אותה הדרגה כמו בתחתית המסכים.
+    /// סרגל הטאבים: מלבן אטום עם מסגרת דקה ופינות 12 (כמו הכרטיסים), בלי צל, מרווח מהקצוות.
+    /// הטאב הנבחר בצבע ההדגשה (כחול לילה בבהיר, תכלת בכהה), והטקסט בפונט של האפליקציה.
     /// </summary>
     private static void FloatingBar(Google.Android.Material.BottomNavigation.BottomNavigationView bar)
     {
         float d = bar.Context?.Resources?.DisplayMetrics?.Density ?? 3f;
         int Px(double dp) => (int)Math.Round(dp * d);
 
-        var bg = new Android.Graphics.Drawables.GradientDrawable();
         bool dark = Theme.Dark;
-        int blue = Theme.Blue;
-        bool graphite = Theme.Graphite;
-        bg.SetColor(graphite ? Android.Graphics.Color.Argb(245, 26, 28, 32) : dark ? Android.Graphics.Color.Argb(235, 15, 23, 42) : blue >= 2 ? Android.Graphics.Color.Argb(245, 255, 255, 255) : Android.Graphics.Color.Argb(240, 255, 255, 255));
-        bg.SetCornerRadius(Px(18));
-        bg.SetStroke(Px(1), dark ? Android.Graphics.Color.Argb(38, 255, 255, 255) : Android.Graphics.Color.Argb(255, 255, 255, 255));
+        var bg = new Android.Graphics.Drawables.GradientDrawable();
+        bg.SetColor(Android.Graphics.Color.ParseColor(dark ? "#1D2025" : "#FFFFFF"));
+        bg.SetCornerRadius(Px(12));
+        bg.SetStroke(Px(1), Android.Graphics.Color.ParseColor(dark ? "#2A2E35" : "#E7E5E0"));
         bar.Background = bg;
-        bar.Elevation = Px(8);
-        if (OperatingSystem.IsAndroidVersionAtLeast(28))
-        {
-            bar.SetOutlineSpotShadowColor(dark ? Android.Graphics.Color.Argb(200, 0, 0, 0) : Android.Graphics.Color.Argb(70, 15, 23, 42));
-            bar.SetOutlineAmbientShadowColor(dark ? Android.Graphics.Color.Argb(120, 0, 0, 0) : Android.Graphics.Color.Argb(40, 15, 23, 42));
-        }
-        if (Theme.Test)
-        {
-            // test: סרגל לבן אטום עם מסגרת דקה, בלי צל, פינות 12 כמו הכרטיסים
-            bg.SetColor(Android.Graphics.Color.White);
-            bg.SetCornerRadius(Px(12));
-            bg.SetStroke(Px(1), Android.Graphics.Color.ParseColor("#E7E5E0"));
-            bar.Elevation = 0;
-        }
+        bar.Elevation = 0;
 
         if (bar.LayoutParameters is Android.Views.ViewGroup.MarginLayoutParams lp && lp.LeftMargin != Px(12))
         {
@@ -136,23 +121,15 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         }
 
         bar.ItemActiveIndicatorEnabled = true;
-        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(graphite ? "#9FB2E6" : dark ? "#1F3358" : blue == 1 ? "#DCE7FF" : blue >= 2 ? "#1F2D5C" : "#E0EAFF"));
+        bar.ItemActiveIndicatorColor = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.ParseColor(dark ? "#9FB2E6" : "#1F2D5C"));
         bar.ItemActiveIndicatorWidth = Px(60);
         bar.ItemActiveIndicatorHeight = Px(32);
         bar.ItemActiveIndicatorShapeAppearance = Google.Android.Material.Shape.ShapeAppearanceModel.InvokeBuilder()
             .SetAllCornerSizes(Px(16)).Build();
 
+        // מאחורי הסרגל: צבע אחד, כמו שורת הניווט של הטלפון (MainActivity)
         if (bar.Parent is Android.Views.View parent)
-            parent.Background = new Android.Graphics.Drawables.GradientDrawable(
-                Android.Graphics.Drawables.GradientDrawable.Orientation.RightLeft!,
-                graphite
-                    ? new int[] { Android.Graphics.Color.ParseColor("#121316"), Android.Graphics.Color.ParseColor("#101114") }
-                    : dark
-                    ? new int[] { Android.Graphics.Color.ParseColor("#0F1A33"), Android.Graphics.Color.ParseColor("#22163F") }
-                    : blue == 1 ? new int[] { Android.Graphics.Color.ParseColor("#F7FAFE"), Android.Graphics.Color.ParseColor("#FFFFFF") }
-                    : Theme.Test ? new int[] { Android.Graphics.Color.ParseColor("#F1F1EE"), Android.Graphics.Color.ParseColor("#F1F1EE") }
-                    : blue >= 2 ? new int[] { Android.Graphics.Color.ParseColor("#F3F3F0"), Android.Graphics.Color.ParseColor("#F1F1EE") }
-                    : new int[] { Android.Graphics.Color.ParseColor("#F1F5FD"), Android.Graphics.Color.ParseColor("#F1EEFD") });
+            parent.SetBackgroundColor(Android.Graphics.Color.ParseColor(dark ? "#101114" : "#F1F1EE"));
 
         // הטקסט של הטאב הנבחר באותו גודל כמו של השאר: אחרת אנדרואיד מגדיל אותו ומזיז את הטאב קצת למטה כשלוחצים
         bar.LabelVisibilityMode = Google.Android.Material.Navigation.NavigationBarView.LabelVisibilityLabeled;

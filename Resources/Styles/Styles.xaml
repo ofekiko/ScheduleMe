@@ -400,18 +400,11 @@
     </Style>
     -->
 
-    <!-- רקע כל המסכים: הדרגת לבנדר (כמו Theme.PageBrush). גובר על BackgroundColor שמוגדר בדפים עצמם. -->
+    <!-- רקע כל המסכים: צבע אחד, כמו Theme.PageBrush (בהיר אוף וייט, כהה גרפיט). גובר על BackgroundColor שמוגדר בדפים עצמם. -->
     <Style TargetType="Page" ApplyToDerivedTypes="True">
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F6F8FC, Dark=#0B1222}" />
-        <Setter Property="Background">
-            <!-- כהה: כחול עמוק למעלה, כחול לילה באמצע, סגול כהה למטה -->
-            <LinearGradientBrush StartPoint="1,0" EndPoint="0,1">
-                <GradientStop Color="{AppThemeBinding Light=#DBEAFE, Dark=#1B2C5E}" Offset="0" />
-                <GradientStop Color="{AppThemeBinding Light=#F6F8FC, Dark=#0B1222}" Offset="0.45" />
-                <GradientStop Color="{AppThemeBinding Light=#EDE9FE, Dark=#2A1650}" Offset="1" />
-            </LinearGradientBrush>
-        </Setter>
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#F6F6F3, Dark=#131417}" />
+        <Setter Property="Background" Value="{AppThemeBinding Light=#F6F6F3, Dark=#131417}" />
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
