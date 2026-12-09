@@ -138,7 +138,8 @@ function nextCard(l) {
         l.KidId && l.StudentName ? h("span", { class: "meta" }, icon("person"), l.StudentName) : null,
         h("span", { class: "meta" }, icon("schedule"), h("bdi", { dir: "ltr" }, range(l))),
         h("span", { class: "meta" }, icon(l.IsOnline ? "videocam" : "home"), l.IsOnline ? "אונליין" : "פרונטלי"),
-        l.IsRecurring ? h("span", { class: "meta" }, icon("repeat"), "קבוע") : null,
+        l.IsRecurring ? h("span", { class: "meta" }, icon("repeat"), "קבוע")
+            : l.RecurringRequested ? h("span", { class: "meta" }, icon("hourglass_top"), "בקשה לשיעור קבוע") : null,
         (l.Files || []).length ? h("span", { class: "meta" }, icon("attach_file"), `${l.Files.length} קבצים`) : null
     ];
     const join = l.IsOnline && l.OnlineLink && l.DateString === today

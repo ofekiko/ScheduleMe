@@ -489,6 +489,14 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
         });
     }
 
+    // שיעורים שהתלמיד ביקש להפוך לקבועים (מחכים לאישור של המורה)
+    if (!isAdmin) {
+        const requests = (await admin.database().ref("RecurringRequests").once("value")).val() || {};
+        for (const list of Object.values(days)) {
+            for (const e of list) if (e.IsMine && e.Id && requests[e.Id]) e.RecurringRequested = true;
+        }
+    }
+
     const result = { today: now.date, nowMinutes: now.minutes, cancelMinHours: RULES.cancelMinHours, rules: publicRules(), days };
     // מחירים לתלמיד: לפי משך, עם המחיר המיוחד שלו אם יש (רק אם המורה הגדיר מחירים)
     if (!isAdmin) {
@@ -875,6 +883,12 @@ exports.cancelLesson = regional.https.onCall(async (data, context) => {
         deleteNoteFiles(key),
         db.ref().update({ [`LessonNotes/${key}`]: null, [`Payments/${key}`]: null })
     ]);
+    // רישום הביטול לסיכום החודשי של המורה: כמה זמן לפני השיעור בוטל, ומי ביטל
+    await db.ref("CancelLog").push({
+        Date: date, Start: item.start, Kind: kind, ByTeacher: byTeacher,
+        MinutesBefore: minutesUntilLesson(date, item.start, now),
+        StudentEmail: item.email || "", StudentName: item.name || "", Subject: item.subject || "", At: Date.now()
+    }).catch(e => console.error("CancelLog failed:", e.message));
     if (kind === "lesson") {
         await db.ref(`Lessons/${id}`).remove();
     } else {

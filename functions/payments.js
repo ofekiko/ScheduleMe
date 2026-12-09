@@ -266,4 +266,5 @@ exports.buildPaymentRows = buildPaymentRows;
 exports.buildEarningsArchive = buildEarningsArchive;
 exports.earningsUpdatePaths = earningsUpdatePaths;
 exports.loadStudentsWithUid = loadStudentsWithUid;
+exports.loadArchive = loadArchive;
 exports._internal = { paymentKey, defaultPrice, buildPaymentRows, buildEarningsArchive, buildYearSummary, toArchiveMonth };

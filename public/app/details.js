@@ -19,7 +19,8 @@ export function detailRows(l, { withNote = true } = {}) {
         // "19:30–21:00 (שעה וחצי)" - המשך בסוגריים בצבע בהיר יותר, כפרט משני
         row("schedule", "שעה", h("span", {}, h("bdi", { dir: "ltr" }, timeRange(l)), " ", h("span", { class: "detail-sub" }, `(${lengthText(l.DurationMinutes)})`))),
         row(l.IsOnline ? "videocam" : "home", "מיקום", l.IsOnline ? "אונליין · Google Meet" : "פרונטלי"),
-        l.IsRecurring ? row("repeat", "תדירות", "שיעור קבוע, כל שבוע") : null,
+        l.IsRecurring ? row("repeat", "תדירות", "שיעור קבוע, כל שבוע")
+            : l.RecurringRequested ? row("hourglass_top", "תדירות", "כל שבוע באותה שעה (בקשה לאופק)") : null,
         withNote && l.StudentNotes ? row("notes", "הערה", l.StudentNotes) : null,
         withNote && files ? row("attach_file", "קבצים", files === 1 ? "קובץ אחד מצורף" : `${files} קבצים מצורפים`) : null);
 }

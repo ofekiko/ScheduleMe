@@ -388,6 +388,7 @@ export function lessonCard(l, onclick, past = false) {
     const meta = [h("span", { class: "meta" }, icon("schedule"), lengthText(l.DurationMinutes))];
     if (l.Pending) meta.unshift(h("span", { class: "meta warn" }, icon("hourglass_top"), l.MoveFrom ? `העברה מ-${l.MoveFrom} · ממתין לאישור` : "ממתין לאישור של אופק"));
     if (l.IsRecurring) meta.push(h("span", { class: "meta" }, icon("repeat"), "קבוע"));
+    else if (l.RecurringRequested) meta.push(h("span", { class: "meta" }, icon("hourglass_top"), "בקשה לשיעור קבוע"));
     if (l.IsOnline) meta.push(h("span", { class: "meta" }, icon("videocam"), "אונליין"));
     if (l.Files && l.Files.length) meta.push(h("span", { class: "meta" }, icon("attach_file"), l.Files.length));
     // נקבע עכשיו: אפשר לבטל/לשנות בלי מגבלה עוד כמה דקות (נרשם בטעות)
@@ -431,7 +432,7 @@ function choiceRow(options, get, set) {
 }
 
 /** מסך 1 של הקביעה: ילד (בחשבון משפחתי), משך, מקצוע ופרונטלי/אונליין - בחלון אחד. null אם ביטלו. */
-async function bookingOptions(date, time, kids, lengths, current, { title = "קביעת שיעור", showOnline = state.rules.onlineEnabled } = {}) {
+async function bookingOptions(date, time, kids, lengths, current, { title = "קביעת שיעור", showOnline = state.rules.onlineEnabled, showWeekly = false } = {}) {
     const c = { ...current };
     const label = t => h("div", { class: "section-label" }, t);
     const content = h("div", { class: "booking-form" },
@@ -443,9 +444,12 @@ async function bookingOptions(date, time, kids, lengths, current, { title = "ק�
         label("מקצוע"),
         choiceRow(SUBJECTS.map(s => ({ text: s, value: s, icon: s === "מדעי המחשב" ? "code" : "functions" })), () => c.subject, v => { c.subject = v; }),
         showOnline ? label("איפה") : null,
-        showOnline ? choiceRow([{ text: "פרונטלי", value: false, icon: "home" }, { text: "אונליין", value: true, icon: "videocam" }], () => c.online, v => { c.online = v; }) : null);
+        showOnline ? choiceRow([{ text: "פרונטלי", value: false, icon: "home" }, { text: "אונליין", value: true, icon: "videocam" }], () => c.online, v => { c.online = v; }) : null,
+        showWeekly ? label("תדירות") : null,
+        showWeekly ? choiceRow([{ text: "פעם אחת", value: false, icon: "event" }, { text: "כל שבוע באותה שעה", value: true, icon: "event_repeat" }], () => !!c.weekly, v => { c.weekly = v; }) : null);
     if (!await formSheet(title, content, "המשך")) return null;
     c.online = !!(showOnline && c.online);
+    c.weekly = !!(showWeekly && c.weekly);
     c.kidName = c.kidId ? (Object.fromEntries(kids)[c.kidId] || {}).FullName || null : null;
     return c;
 }
@@ -463,6 +467,7 @@ function bookingSummary(date, time, c, extras, { title = "סיכום קביעת 
             row("event", "תאריך", `יום ${HEB_DAYS[dayOfWeek(date)]}, ${dm(date)}`),
             row("schedule", "שעה", h("span", {}, h("bdi", { dir: "ltr" }, `${time}–${end}`), " ", h("span", { class: "detail-sub" }, `(${lengthText(c.duration)})`))),
             row(c.online ? "videocam" : "home", "מיקום", c.online ? "אונליין · Google Meet" : "פרונטלי"),
+            c.weekly ? row("event_repeat", "תדירות", "כל שבוע באותה שעה (בקשה לאופק)") : null,
             extras.note ? row("notes", "הערה", extras.note) : null,
             n ? row("attach_file", "קבצים", n === 1 ? names[0] : `${n} קבצים מצורפים`) : null));
     return formSheet(title, content, accept, "חזרה");
@@ -492,7 +497,7 @@ async function onFreeSlot(time) {
 
     let extras = null;
     options: for (;;) {
-        const picked = await bookingOptions(date, time, kids, lengths, choice);
+        const picked = await bookingOptions(date, time, kids, lengths, choice, { showWeekly: date !== israelNow().date });
         if (!picked) return;
         choice = picked;
         // בדיקה מוקדמת מול השרת בזמן שממלאים הערות
@@ -513,7 +518,7 @@ async function onFreeSlot(time) {
     const { duration, subject, online } = choice;
     const kid = { kidId: choice.kidId, kidName: choice.kidName };
 
-    let filesFailed = false;
+    let filesFailed = false, weeklySent = false;
     // מסך טעינה עד שהשיעור נקבע, הקבצים עלו והיומן מתעדכן (אי אפשר ללחוץ על משהו אחר בינתיים)
     const done = busy(extras.added.length ? "קובע את השיעור ומעלה קבצים..." : "קובע את השיעור...");
     try {
@@ -522,6 +527,10 @@ async function onFreeSlot(time) {
         if (extras.added.length && id) {
             try { await saveLessonFiles({ DateString: date, StartTimeString: time, Id: id, KidId: kid.kidId }, [], extras.added); }
             catch { filesFailed = true; }
+        }
+        // "כל שבוע באותה שעה": השיעור הזה נקבע כרגיל, וההמשך נשלח לאופק כבקשה לשיעור קבוע
+        if (choice.weekly && id) {
+            try { await api.requestRecurring(id); weeklySent = true; } catch { /* מופיע בהודעה למטה */ }
         }
     } catch (e) {
         await reload(); done();
@@ -543,6 +552,8 @@ async function onFreeSlot(time) {
     if (filesFailed) sent = (hasNote ? "\nההערה נשלחה לאופק." : "") + "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ב\"קביעת שיעור\" ← \"הערות וקבצים\".";
     else if (hasNote || n) sent = "\n" + (hasNote ? "ההערה" : "") + (hasNote && n ? " ו" : "") +
         (n === 1 ? "הקובץ" : n ? `${n} הקבצים` : "") + (hasNote && !n ? " נשלחה" : " נשלחו") + " לאופק.";
+    if (choice.weekly) sent += weeklySent ? "\nביקשת שהשעה הזו תהיה שיעור קבוע כל שבוע. תקבלו הודעה כשאופק יאשר."
+        : "\nהבקשה לשיעור קבוע לא נשלחה. אפשר לשלוח אותה שוב מהשיעור.";
     const lastBooking = { Duration: duration, Subject: subject, Online: online };
     if (state.profile) state.profile.LastBooking = lastBooking;
     saveLastBooking(lastBooking).catch(() => {});
@@ -670,6 +681,10 @@ export async function onLessonTapped(l) {
     opts.push({ text: "העברה לזמן אחר", icon: "swap_horiz", value: "move" });
     opts.push({ text: l.IsRecurring ? "שינוי פרטי השיעור לשבוע הזה" : "שינוי פרטי השיעור", icon: "edit", value: "edit" });
     opts.push({ text: "הוספה ליומן שלי", icon: "event", value: "add" });
+    // שיעור רגיל: בקשה להפוך אותו לשיעור קבוע כל שבוע (או ביטול בקשה שכבר נשלחה)
+    if (!l.IsRecurring && l.Id) opts.push(l.RecurringRequested
+        ? { text: "ביטול הבקשה לשיעור קבוע", icon: "event_busy", value: "weekly" }
+        : { text: "בקשה לשיעור קבוע", icon: "event_repeat", value: "weekly" });
     opts.push({ text: l.IsRecurring ? "ביטול השיעור לשבוע הזה" : "ביטול השיעור", icon: "close", danger: true, value: "cancel" });
 
     // "פרטי השיעור" - אותה תצוגה כמו במסך הבית, והפעולות מתחת
@@ -683,11 +698,23 @@ export async function onLessonTapped(l) {
             break;
         case "edit": return editDetails(l);
         case "add": return addToCalendar(l);
+        case "weekly": return toggleRecurringRequest(l);
         case "cancel":
             if (tooLate(l)) return alertBox("מועד הביטול חלף", `ניתן לבטל שיעור עד ${cal.cancelMinHours} שעות לפני תחילתו. לביטול שיעור לאחר מועד זה, יש לפנות לאופק.
 ביטול מאוחר (דרך אופק) כרוך בתשלום לפי התקנון: פחות מ-6 שעות לפני השיעור - 50 ₪, פחות משעתיים לפני השיעור - 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.`, "הבנתי");
             return cancelLesson(l);
     }
+}
+
+/** שולח (או מבטל) בקשה להפוך את השיעור לשיעור קבוע כל שבוע באותה שעה. */
+async function toggleRecurringRequest(l) {
+    const when = `כל יום ${HEB_DAYS[dayOfWeek(l.DateString)]} בשעה ${l.StartTimeString}`;
+    const cancel = !!l.RecurringRequested;
+    if (!cancel && !await confirmBox("בקשה לשיעור קבוע", `לבקש מאופק לשמור לך את השעה הזו ${when}, החל מהשבוע הבא? השיעור הזה נשאר כמו שהוא.`, "שליחת בקשה", "ביטול")) return;
+    try {
+        await withBusy(cancel ? "מבטל את הבקשה..." : "שולח את הבקשה...", async () => { await api.requestRecurring(l.Id, cancel); await reload(); });
+        await alertBox(cancel ? "הבקשה בוטלה" : "הבקשה נשלחה", cancel ? "השיעור נשאר שיעור רגיל." : `ביקשת שיעור קבוע ${when}. תקבלו הודעה כשאופק יאשר.`);
+    } catch (e) { await alertBox("הבקשה לא נשלחה", e.message); }
 }
 
 /** הערה למורה וקבצים לשיעור - בחלון אחד. שומר רק את מה שהשתנה. */

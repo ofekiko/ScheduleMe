@@ -16,3 +16,4 @@ exports.stampOnBlock = regional.database.ref("/RecurringBlocks/{id}").onWrite(to
 exports.stampOnCancelledRecurring = regional.database.ref("/CancelledRecurringLessons/{id}").onWrite(touch);
 exports.stampOnHold = regional.database.ref("/WaitlistHolds/{date}").onWrite(touch);
 exports.stampOnRules = regional.database.ref("/Settings/Rules").onWrite(touch);
+exports.stampOnRecurringRequest = regional.database.ref("/RecurringRequests/{id}").onWrite(touch); // התגית "בקשה לשיעור קבוע"

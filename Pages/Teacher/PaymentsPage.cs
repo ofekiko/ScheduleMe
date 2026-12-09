@@ -76,7 +76,9 @@ public partial class PaymentsPage : ContentPage
 
         // הסרגל העליון: ☰ (תפריט הצד של המורה) והכותרת
         var page = new Grid { RowDefinitions = { new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Auto), new(GridLength.Star) } };
-        page.Add(Theme.FloatingBar(TeacherMenu.Burger(this), "תשלומים", null), 0, 0);
+        // סיכום חודשי (של החודש שמוצג)
+        var summary = Theme.BarTile("insights").OnTap(() => _ = Navigation.PushAsync(new MonthlySummaryPage(_month)));
+        page.Add(Theme.FloatingBar(TeacherMenu.Burger(this), "תשלומים", summary), 0, 0);
         page.Add(header, 0, 1);
         page.Add(new BoxView { HeightRequest = 1, Color = Theme.Line }, 0, 2);
         page.Add(new ScrollView { Content = new VerticalStackLayout { Padding = new Thickness(16, 14, 16, 24), Spacing = 10, Children = { _summary, _list } } }, 0, 3);

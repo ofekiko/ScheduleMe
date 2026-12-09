@@ -88,6 +88,8 @@ public class TeacherHomePage : ContentPage
         public decimal? DebtSum { get; set; }
         public int DebtLessons { get; set; }
         public List<SignupRow> Signups { get; set; } = new();
+        public List<RecurringRequest> Requests { get; set; } = new();
+        public MonthSummaryResult? Month { get; set; }
     }
 
     public static string SnapshotKey(string uid) => $"teacher_home_{uid}";
@@ -134,6 +136,8 @@ public class TeacherHomePage : ContentPage
         var scheduleTask = CloudFunctions.GetSchedule(weekStart, weekStart.AddDays(6));
         var debtTask = LoadDebt();
         var signupsTask = LoadSignups();
+        var requestsTask = Safe("Requests", CloudFunctions.AdminRecurringRequests);
+        var monthTask = Safe("Month", () => CloudFunctions.AdminMonthSummary());
 
         List<ScheduleEntry>? week = null;
         try
@@ -155,15 +159,26 @@ public class TeacherHomePage : ContentPage
         }
 
         // היומן מגיע ראשון ומוצג מיד; החוב והנרשמים (איטיים יותר) מתעדכנים כשהם מגיעים
-        var snap = new Snapshot { Week = week, DebtSum = _shown?.DebtSum, DebtLessons = _shown?.DebtLessons ?? 0, Signups = _shown?.Signups ?? new() };
+        var snap = new Snapshot { Week = week, DebtSum = _shown?.DebtSum, DebtLessons = _shown?.DebtLessons ?? 0, Signups = _shown?.Signups ?? new(),
+                                  Requests = _shown?.Requests ?? new(), Month = _shown?.Month };
         Paint(snap, debtLoading: true);
 
         var debt = await debtTask;
         var signups = await signupsTask;
         if (debt is { } d) { snap.DebtSum = d.Sum; snap.DebtLessons = d.Lessons; }
         if (signups != null) snap.Signups = signups.Select(ToRow).ToList();
+        var requests = await requestsTask;
+        var month = await monthTask;
+        if (requests != null) snap.Requests = requests;
+        if (month != null) snap.Month = month;
         Paint(snap, debtLoading: false);
-        if (debt != null && signups != null) SaveSnapshot(snap);
+        if (debt != null && signups != null && requests != null && month != null) SaveSnapshot(snap);
+    }
+
+    private static async Task<T?> Safe<T>(string what, Func<Task<T>> load) where T : class
+    {
+        try { return await load(); }
+        catch (Exception ex) { AppLog.Error($"TeacherHome.{what}", ex); return null; }
     }
 
     private void Paint(Snapshot snap, bool debtLoading)
@@ -181,6 +196,7 @@ public class TeacherHomePage : ContentPage
 
         var todays = week.Where(l => l.DateString == todayKey).ToList();
         var next = week.FirstOrDefault(l => End(l) > IsraelTime.Now);
+        foreach (var r in snap.Requests) _cards.Children.Add(RequestCard(r));
         _cards.Children.Add(next != null ? NextLessonCard(next) : MessageCard("השיעור הבא", "אין עוד שיעורים השבוע."));
         _cards.Children.Add(TodayCard(todays));
 
@@ -189,7 +205,69 @@ public class TeacherHomePage : ContentPage
         stats.Add(WeekCard(week), 1, 0);
         _cards.Children.Add(stats);
 
+        if (snap.Month != null) _cards.Children.Add(MonthCard(snap.Month));
         if (snap.Signups.Count > 0) _cards.Children.Add(SignupsCard(snap.Signups));
+    }
+
+    private static readonly string[] HebrewDays = { "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת" };
+
+    /// <summary>בקשה של תלמיד לשיעור קבוע: מתי, ממתי, אילו שבועות כבר תפוסים, ואישור / דחייה.</summary>
+    private View RequestCard(RecurringRequest r)
+    {
+        string from = DateTime.Parse(r.FromDate).ToString("d/M");
+        var stack = new VerticalStackLayout
+        {
+            Spacing = 4,
+            Children =
+            {
+                CardHead("event_repeat", "בקשה לשיעור קבוע"),
+                new Label { Text = r.StudentName, FontSize = Theme.FontBody, TextColor = Theme.Text, Margin = new Thickness(0, 6, 0, 0) },
+                Small($"כל יום {HebrewDays[r.DayOfWeek % 7]} · {r.StartTime} · {StudentCalendarPage.DurationText(r.DurationMinutes)}" + (r.Subject.Length > 0 ? $" · {r.Subject}" : "")),
+                Small($"מתחיל מ-{from}")
+            }
+        };
+        if (r.Blocked != null)
+            stack.Children.Add(Theme.Banner("block", $"אי אפשר לאשר: {r.Blocked}.", Theme.DangerSoft, Theme.DangerText).Also(b => b.Margin = new Thickness(0, 6, 0, 0)));
+        else if (r.SkipDates.Count > 0)
+        {
+            string dates = string.Join(", ", r.SkipDates.Select(d => DateTime.Parse(d).ToString("d/M")));
+            string text = r.SkipDates.Count == 1
+                ? $"ב-{dates} השעה הזו כבר תפוסה. השיעור הקבוע לא ייקבע בשבוע הזה."
+                : $"ב-{dates} השעה הזו כבר תפוסה. השיעור הקבוע לא ייקבע בשבועות האלה.";
+            stack.Children.Add(Theme.Banner("info", text, Theme.WarningSoft, Theme.Warning).Also(b => b.Margin = new Thickness(0, 6, 0, 0)));
+        }
+        var buttons = new Grid { ColumnDefinitions = { new(GridLength.Star), new(new GridLength(1.4, GridUnitType.Star)) }, ColumnSpacing = 8, Margin = new Thickness(0, 8, 0, 0) };
+        buttons.Add(SmallButton("דחייה", Theme.ButtonBg, Theme.ButtonText, () => Respond(r, false)), 0, 0);
+        var approve = SmallButton("אישור", Theme.Primary, Theme.OnPrimary, () => Respond(r, true));
+        if (r.Blocked != null) { approve.IsEnabled = false; approve.Opacity = 0.45; }
+        buttons.Add(approve, 1, 0);
+        stack.Children.Add(buttons);
+        return Theme.Card(stack, new Thickness(16, 12));
+    }
+
+    private async Task Respond(RecurringRequest r, bool approve)
+    {
+        if (!approve && !await _popups.ShowConfirm("דחיית הבקשה", $"{r.StudentName} יקבל/תקבל הודעה שהשיעור הקבוע לא אושר. השיעור שכבר נקבע נשאר.", "דחייה", "ביטול"))
+            return;
+        try
+        {
+            using (_popups.Busy(approve ? "מאשר..." : "דוחה...")) await CloudFunctions.AdminRespondRecurring(r.Id, approve);
+            if (approve) await _popups.ShowAlert("השיעור הקבוע נקבע", $"{r.StudentName}, כל יום {HebrewDays[r.DayOfWeek % 7]} בשעה {r.StartTime}, החל מ-{DateTime.Parse(r.FromDate):d/M}. נשלחה הודעה.", "הבנתי");
+        }
+        catch (CloudFunctionException ex) { await _popups.ShowAlert("לא הצלחנו", ex.Message, "סגירה"); }
+        await Load();
+    }
+
+    /// <summary>"החודש": שש משבצות עם השוואה לחודש הקודם. לחיצה פותחת את הסיכום המלא.</summary>
+    private View MonthCard(MonthSummaryResult m)
+    {
+        string title = m.Ongoing ? $"{m.Current.Title.Split(' ')[0]} עד עכשיו" : m.Current.Title;
+        var stack = new VerticalStackLayout
+        {
+            Spacing = 10,
+            Children = { CardHead("insights", title, "לתשלומים", () => Tabs?.ShowPayments()), MonthlySummaryPage.Tiles(m) }
+        };
+        return Theme.Card(stack, new Thickness(12, 12)).OnTap(() => _ = Navigation.PushAsync(new MonthlySummaryPage(null, m)));
     }
 
     private static SignupRow ToRow(Signup s)

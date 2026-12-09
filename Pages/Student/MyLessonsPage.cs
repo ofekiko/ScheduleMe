@@ -287,6 +287,7 @@ public class MyLessonsPage : ContentPage
             Theme.Meta("schedule", $"{lesson.DurationMinutes} דקות", Theme.CardMeta)
         };
         if (lesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
+        else if (lesson.RecurringRequested) meta.Add(Theme.Meta("hourglass_top", "בקשה לשיעור קבוע", Theme.CardMeta));
         if (lesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
         if (past && lesson.HasNote) meta.Add(Theme.Meta("menu_book", "יש סיכום", Theme.CardMeta));
         if (lesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", $"{lesson.FileCount}", Theme.CardMeta));

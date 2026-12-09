@@ -38,6 +38,7 @@ public static class LessonDetailsView
         rows.Add(Row("schedule", "שעה", time));
         rows.Add(Row(l.IsOnline ? "videocam" : "home", "מיקום", l.IsOnline ? "אונליין · Google Meet" : "פרונטלי"));
         if (l.IsRecurring) rows.Add(Row("repeat", "תדירות", "שיעור קבוע, כל שבוע"));
+        else if (l.RecurringRequested) rows.Add(Row("hourglass_top", "תדירות", "כל שבוע באותה שעה (בקשה לאופק)"));
         if (withNote && !string.IsNullOrWhiteSpace(l.StudentNotes)) rows.Add(Row("notes", "הערה", l.StudentNotes!));
         int files = fileNames?.Count ?? l.Files?.Count ?? l.FileCount;
         if (withNote && files > 0)

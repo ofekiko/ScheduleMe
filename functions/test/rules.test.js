@@ -175,3 +175,72 @@ test.describe("תחזוקה", () => {
         assert.doesNotMatch(text, /בשרת/);
     });
 });
+
+test.describe("בקשה לשיעור קבוע", () => {
+    const R = require("../recurringRequests")._internal;
+    // נתוני יומן בצורה של loadScheduleData
+    const data = (lessons = {}, recurring = {}, blocks = {}) => ({ lessons, recurring, blocks, cancelled: {}, holds: null });
+    const req = { dayOfWeek: 1, start: "17:00", duration: 60, fromDate: "2027-01-11" };
+
+    test("שעה פנויה כל השבועות - אין התנגשויות", () => {
+        assert.deepEqual(R.recurringConflicts(req, data(), RULES), { every: null, dates: [] });
+    });
+    test("שבוע אחד תפוס בשיעור רגיל - מדלגים רק עליו", () => {
+        const lessons = { a: { DateString: "2027-01-25", StartTimeString: "17:30", DurationMinutes: 60, StudentEmail: OTHER } };
+        assert.deepEqual(R.recurringConflicts(req, data(lessons), RULES).dates, ["2027-01-25"]);
+    });
+    test("שיעור קבוע אחר באותה שעה - אי אפשר לאשר", () => {
+        const recurring = { r: { DayOfWeek: 1, StartTime: "16:30", DurationMinutes: 60, StudentEmail: OTHER, ValidFromDateString: "2026-01-01" } };
+        assert.match(R.recurringConflicts(req, data({}, recurring), RULES).every, /שיעור קבוע אחר/);
+    });
+    test("חסימה קבועה - אי אפשר לאשר", () => {
+        const blocks = { b: { DayOfWeek: 1, StartTime: "16:00", EndTime: "20:00", ValidFromDateString: "2026-01-01" } };
+        assert.match(R.recurringConflicts(req, data({}, {}, blocks), RULES).every, /חסומה/);
+    });
+    test("הבקשה מתחילה שבוע אחרי השיעור", () => {
+        const r = R.requestFromLesson("L1", { DateString: "2027-01-06", StartTimeString: "17:00", DurationMinutes: 90, StudentEmail: "A@B.com", StudentName: "דנה", Subject: "מתמטיקה" }, MONDAY);
+        assert.equal(r.FromDate, "2027-01-13");
+        assert.equal(r.DayOfWeek, 3);
+        assert.equal(r.StudentEmail, "a@b.com");
+    });
+});
+
+test.describe("סיכום חודשי", () => {
+    const M = require("../summary")._internal;
+    const row = (name, price, paid, subject = "מתמטיקה", duration = 60) => ({ StudentName: name, Price: price, Paid: paid, Subject: subject, DurationMinutes: duration });
+
+    test("הכנסה, לא שולם, תלמידים ומקצועות", () => {
+        const s = M.summarizeMonth("2027-01", [row("דנה", 150, true), row("דנה", 150, false), row("יואב", 220, true, "פיזיקה", 90)], null, [], 1);
+        assert.equal(s.Lessons, 3);
+        assert.equal(s.Minutes, 210);
+        assert.equal(s.Income, 520);
+        assert.equal(s.Unpaid, 150);
+        assert.deepEqual(s.UnpaidStudents, ["דנה"]);
+        assert.equal(s.ActiveStudents, 2);
+        assert.equal(s.NewStudents, 1);
+        assert.deepEqual(s.BySubject[0], { Subject: "מתמטיקה", Lessons: 2 });
+        assert.equal(s.ByStudent[0].Name, "דנה");
+    });
+    test("ביטולים מאוחרים ודמי ביטול", () => {
+        const s = M.summarizeMonth("2027-01", [], null, [{ MinutesBefore: 600 }, { MinutesBefore: 300 }, { MinutesBefore: 60, ByTeacher: true }], 0);
+        assert.equal(s.Cancellations, 3);
+        assert.equal(s.LateCancellations, 2);
+        assert.equal(s.LateFees, 150);
+        assert.equal(s.TeacherCancellations, 1);
+    });
+    test("חודש מהארכיון נכנס לסכומים", () => {
+        const archive = { Lessons: 4, Minutes: 240, Received: 600, Students: [{ Name: "דנה", Lessons: 4, Received: 600 }] };
+        const s = M.summarizeMonth("2026-08", [], archive, [], 0);
+        assert.equal(s.Lessons, 4);
+        assert.equal(s.Income, 600);
+        assert.equal(s.Partial, true);
+    });
+    test("חודש קודם וסוף חודש", () => {
+        assert.equal(M.prevMonth("2027-01"), "2026-12");
+        assert.equal(M.monthEnd("2028-02"), "2028-02-29");
+    });
+    test("טקסט ההתראה", () => {
+        const s = M.summarizeMonth("2027-01", [row("דנה", 150, false)], null, [], 0);
+        assert.match(M.reportText(s).short, /1 שיעורים · 150 ₪ · 150 ₪ עוד לא שולם/);
+    });
+});

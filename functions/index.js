@@ -32,6 +32,10 @@ const maintenance = require("./maintenance");
 exports.dailyBackup = maintenance.dailyBackup;
 exports.dailyErrorDigest = maintenance.dailyErrorDigest;
 
+// בקשות לשיעור קבוע וסיכום חודשי למורה
+Object.assign(exports, (({ requestRecurring, adminRecurringRequests, adminRespondRecurring }) => ({ requestRecurring, adminRecurringRequests, adminRespondRecurring }))(require("./recurringRequests")));
+Object.assign(exports, (({ adminMonthSummary, monthlyReport }) => ({ adminMonthSummary, monthlyReport }))(require("./summary")));
+
 // "היומן השתנה" - האפליקציה והאתר מתרעננים לבד
 const scheduleStamp = require("./scheduleStamp");
 Object.assign(exports, scheduleStamp);
@@ -269,6 +273,14 @@ exports.removeLessonFromCalendar = regional.database.ref('/Lessons/{lessonId}')
 // ==========================================
 // פונקציה 3: שיעורים קבועים
 // ==========================================
+/** שבועות שדולגו כשהשיעור הקבוע נוצר מבקשה (השעה הייתה תפוסה): לא מופיעים ביומן גוגל. */
+function skipDatesRule(rLesson) {
+    const dates = Array.isArray(rLesson.SkipDates) ? rLesson.SkipDates : [];
+    if (!dates.length) return [];
+    const time = rLesson.StartTime.replace(':', '') + '00';
+    return [`EXDATE;TZID=Asia/Jerusalem:${dates.map(d => d.replace(/-/g, '') + 'T' + time).join(',')}`];
+}
+
 exports.addRecurringLessonToCalendar = regional.database.ref('/RecurringLessons/{lessonId}')
     .onCreate(async (snapshot, context) => {
         const rLesson = snapshot.val();
@@ -283,7 +295,7 @@ exports.addRecurringLessonToCalendar = regional.database.ref('/RecurringLessons/
             location: await lessonLocation(rLesson),
             start: { dateTime: `${rLesson.ValidFromDateString}T${String(startHour).padStart(2, '0')}:${String(startMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
             end: { dateTime: `${rLesson.ValidFromDateString}T${String(endHour).padStart(2, '0')}:${String(endMin).padStart(2, '0')}:00`, timeZone: 'Asia/Jerusalem' },
-            recurrence: ['RRULE:FREQ=WEEKLY']
+            recurrence: ['RRULE:FREQ=WEEKLY', ...skipDatesRule(rLesson)]
         };
 
         try {

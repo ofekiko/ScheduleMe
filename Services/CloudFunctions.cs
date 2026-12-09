@@ -92,6 +92,22 @@ public static class CloudFunctions
         return Call<JsonNode>("setLessonOnline", new { date = lesson.DateString, kind, id, online, link });
     }
 
+    /// <summary>תלמיד: בקשה להפוך שיעור רגיל שלו לשיעור קבוע כל שבוע (cancel=true מבטל את הבקשה).</summary>
+    public static Task RequestRecurring(string lessonId, bool cancel = false) =>
+        Call<JsonNode>("requestRecurring", new { lessonId, cancel });
+
+    /// <summary>המורה: הבקשות לשיעור קבוע שמחכות, עם השבועות שבהם השעה כבר תפוסה.</summary>
+    public static async Task<List<RecurringRequest>> AdminRecurringRequests() =>
+        (await Call<RecurringRequestsResult>("adminRecurringRequests", new { }))?.Requests ?? new();
+
+    /// <summary>המורה מאשר או דוחה בקשה לשיעור קבוע. מחזיר את התאריכים שדולגו.</summary>
+    public static Task AdminRespondRecurring(string id, bool approve) =>
+        Call<JsonNode>("adminRespondRecurring", new { id, approve });
+
+    /// <summary>המורה: סיכום החודש (עד היום) והחודש הקודם להשוואה.</summary>
+    public static Task<MonthSummaryResult?> AdminMonthSummary(string? month = null) =>
+        Call<MonthSummaryResult>("adminMonthSummary", new { month });
+
     /// <summary>המורה מאשר (approve) או דוחה בקשה של תלמיד לשיעור באותו יום.</summary>
     public static Task AdminRespondPending(string id, bool approve) =>
         Call<JsonNode>("adminRespondPending", new { id, approve });

@@ -615,6 +615,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 var meta = new List<View> { Theme.Meta("schedule", $"{lesson.DurationMinutes} דקות", Theme.CardMeta) };
                 if (lesson.Pending) meta.Insert(0, Theme.Meta("hourglass_top", lesson.MoveFrom != null ? $"העברה מ-{lesson.MoveFrom} · ממתין לאישור" : "ממתין לאישור של אופק", Theme.Warning));
                 if (lesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
+                else if (lesson.RecurringRequested) meta.Add(Theme.Meta("hourglass_top", "בקשה לשיעור קבוע", Theme.CardMeta));
                 if (lesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
                 if (lesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", lesson.FileCount.ToString(), Theme.CardMeta));
                 // נקבע עכשיו בתוך חלון "אי אפשר לבטל": אפשר בכל זאת לבטל/לשנות עוד כמה דקות (נרשם בטעות).
@@ -905,7 +906,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         {
             DateString = date.ToString("yyyy-MM-dd"), StartTimeString = time, DurationMinutes = c.Duration,
             Subject = c.Subject, IsOnline = c.Online, KidId = c.KidId, StudentName = c.KidName,
-            StudentNotes = string.IsNullOrWhiteSpace(extras.Note) ? null : extras.Note
+            StudentNotes = string.IsNullOrWhiteSpace(extras.Note) ? null : extras.Note, RecurringRequested = c.Weekly
         };
         var names = extras.Kept.Select(f => f.Name ?? "").Concat(extras.Added.Select(f => f.FileName)).ToList();
         var card = LessonDetailsView.Card(preview, withSubject: true, fileNames: names);
@@ -934,7 +935,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         while (true)
         {
             // מסך 1: ילד, משך, מקצוע, פרונטלי/אונליין
-            var picked = await AskBookingOptions(targetDate, slotTimeStr, kids, lengths, choice);
+            var picked = await AskBookingOptions(targetDate, slotTimeStr, kids, lengths, choice, showWeekly: targetDate != IsraelTime.Today);
             if (picked == null) return;
             choice = picked;
 
@@ -969,7 +970,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         bool online = choice.Online;
 
         string? newLessonId;
-        bool filesFailed = false;
+        bool filesFailed = false, weeklySent = false;
         // מסך טעינה עד שהשיעור נקבע, הקבצים עלו והיומן מתעדכן (אי אפשר ללחוץ על משהו אחר בינתיים)
         using (Popups.Busy(extras.Added.Count > 0 ? "קובע את השיעור ומעלה קבצים..." : "קובע את השיעור..."))
         {
@@ -995,9 +996,17 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 };
                 filesFailed = !await SaveLessonFiles(booked, new List<LessonFile>(), extras.Added);
             }
+            if (choice.Weekly && newLessonId != null)
+            {
+                try { await CloudFunctions.RequestRecurring(newLessonId); weeklySent = true; }
+                catch (Exception ex) { AppLog.Error("Booking.RequestRecurring", ex); }
+            }
             await ReloadSchedule();
         }
 
+        string weeklyLine = !choice.Weekly ? "" : weeklySent
+            ? $"\nביקשת שהשעה הזו תהיה שיעור קבוע כל שבוע. תקבל/י הודעה כשאופק יאשר."
+            : "\nהבקשה לשיעור קבוע לא נשלחה. אפשר לשלוח אותה שוב מהשיעור.";
         string whose = kidName != null ? $"של {kidName} " : "";
         if (targetDate == IsraelTime.Today)
         {
@@ -1027,7 +1036,32 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             Subject = subjectAction, KidId = kidId, StudentName = kidName, IsOnline = online,
             OnlineLink = online ? EntriesFor(targetDate).FirstOrDefault(l => l.Id == newLessonId)?.OnlineLink : null
         };
-        await ShowBooked(bookedLesson, $"השיעור {whose}נקבע ל{targetDate.ToString("dddd d/M", Hebrew)} בשעה {slotTimeStr}.{sent}");
+        await ShowBooked(bookedLesson, $"השיעור {whose}נקבע ל{targetDate.ToString("dddd d/M", Hebrew)} בשעה {slotTimeStr}.{sent}{weeklyLine}");
+    }
+
+    private const string RecurringRequestAction = "בקשה לשיעור קבוע";
+    private const string CancelRecurringRequestAction = "ביטול הבקשה לשיעור קבוע";
+
+    /// <summary>שולח (או מבטל) בקשה להפוך את השיעור לשיעור קבוע כל שבוע באותה שעה.</summary>
+    private async Task ToggleRecurringRequest(ScheduleEntry lesson)
+    {
+        DateTime date = DateTime.Parse(lesson.DateString);
+        string when = $"כל יום {date.ToString("dddd", Hebrew)} בשעה {lesson.StartTimeString}";
+        bool cancel = lesson.RecurringRequested;
+        if (!cancel && !await Popups.ShowConfirm("בקשה לשיעור קבוע",
+                $"לבקש מאופק לשמור לך את השעה הזו {when}, החל מהשבוע הבא? השיעור הזה נשאר כמו שהוא.", "שליחת בקשה", "ביטול"))
+            return;
+        try
+        {
+            using (Popups.Busy(cancel ? "מבטל את הבקשה..." : "שולח את הבקשה..."))
+            {
+                await CloudFunctions.RequestRecurring(lesson.Id!, cancel);
+                await ReloadSchedule();
+            }
+            await Popups.ShowAlert(cancel ? "הבקשה בוטלה" : "הבקשה נשלחה",
+                cancel ? "השיעור נשאר שיעור רגיל." : $"ביקשת שיעור קבוע {when}. תקבל/י הודעה כשאופק יאשר.", "הבנתי");
+        }
+        catch (CloudFunctionException ex) { await Popups.ShowAlert("הבקשה לא נשלחה", ex.Message, "סגירה"); }
     }
 
     /// <summary>מעלה את הקבצים החדשים ושומר את רשימת הקבצים המלאה של השיעור. false אם משהו נכשל.</summary>
@@ -1141,9 +1175,18 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         string editAction = lesson.IsRecurring ? "שינוי פרטי השיעור לשבוע הזה" : "שינוי פרטי השיעור";
         actions.Add(new PopupAction(editAction, Icon: "edit"));
         actions.Add(new PopupAction(addToCalendar, Icon: "event"));
+        // שיעור רגיל: בקשה להפוך אותו לשיעור קבוע כל שבוע (או ביטול בקשה שכבר נשלחה)
+        string? recurringAction = lesson.IsRecurring || lesson.Id == null ? null
+            : lesson.RecurringRequested ? CancelRecurringRequestAction : RecurringRequestAction;
+        if (recurringAction != null) actions.Add(new PopupAction(recurringAction, Icon: lesson.RecurringRequested ? "event_busy" : "event_repeat"));
         actions.Add(new PopupAction(cancelActionText, Theme.DangerSoft, Theme.Danger, "close"));
         string? action = await Popups.ShowDetailsSheet(LessonDetailsView.Title(lesson), LessonDetailsView.Card(lesson), "סגירה", actions.ToArray());
 
+        if (action != null && action == recurringAction)
+        {
+            await ToggleRecurringRequest(lesson);
+            return;
+        }
         if (action == addToCalendar)
         {
             try { await CalendarExport.Add(lesson); }
