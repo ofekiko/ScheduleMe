@@ -332,6 +332,13 @@ function toAdminEntry(dateStr, item, students) {
     };
     if (item.pending) entry.Pending = true;
     if (item.moveFrom) entry.MoveFrom = moveFromText(item.moveFrom);
+    if (item.kind === "hold") {
+        // שעה ששמורה למי שקיבל הודעה מרשימת ההמתנה
+        entry.StudentName = item.name || item.holdEmail || "";
+        entry.StudentEmail = item.holdEmail || "";
+        entry.HoldUntil = israelClock(item.until);
+        return entry;
+    }
     if (isBlock) {
         entry.EndTime = item.endTime || fromMinutes(toMinutes(item.start) + item.durationMinutes + RULES.breakMinutes);
     } else {
@@ -472,7 +479,7 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
         const dateStr = addDays(from, i);
         // שעה ששמורה מרשימת ההמתנה: המורה רואה אותה ברשימת ההמתנה של היום, ומי שהיא שמורה לו - כפנויה
         days[dateStr] = buildDay(dateStr, scheduleData)
-            .filter(item => item.kind !== "hold" || (!isAdmin && !sameEmail(item.holdEmail, email)))
+            .filter(item => item.kind !== "hold" || isAdmin || !sameEmail(item.holdEmail, email))
             .map(item => {
             const entry = isAdmin ? toAdminEntry(dateStr, item, students) : toStudentEntry(dateStr, item, email);
             const record = (item.kind === "lesson" || item.kind === "recurring") && (isAdmin || entry.IsMine)

@@ -270,7 +270,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         }
 
         // שורת סיכום: התאריך, כמה שיעורים וכמה שעות
-        var realLessons = todaysLessons.Where(l => !l.IsBlock).ToList();
+        var realLessons = todaysLessons.Where(l => !l.IsBlock && !l.IsHold).ToList();
         double hours = realLessons.Sum(l => l.DurationMinutes) / 60.0;
         var summary = new Grid { ColumnDefinitions = { new(GridLength.Star), new(GridLength.Auto) }, Margin = new Thickness(4, 6, 4, 8) };
         summary.Add(new Label { Text = _currentSelectedDate.ToString("dddd, d/M", Hebrew), FontSize = Theme.FontSmall, TextColor = Theme.TextMuted }, 0, 0);
@@ -306,7 +306,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             View row;
             if (currentLesson != null)
             {
-                row = currentLesson.IsBlock ? BlockRow(currentLesson) : LessonRow(currentLesson);
+                row = currentLesson.IsBlock || currentLesson.IsHold ? BlockRow(currentLesson) : LessonRow(currentLesson);
                 var lessonForTap = currentLesson;
                 row.OnTap(() => OnLessonTapped(lessonForTap));
                 startTime = startTime.Add(TimeSpan.FromMinutes(currentLesson.TotalBlockedMinutes));
@@ -409,9 +409,10 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     {
         var row = RowGrid(Theme.TakenBg, 11);
         row.Add(TimeLabel(l.StartTimeString, Theme.TextMuted).Also(x => x.VerticalOptions = LayoutOptions.Center), 0, 0);
-        string text = (l.Kind == "recurringBlock" ? "חסימה קבועה" : "חסום") + (string.IsNullOrEmpty(l.EndTime) ? "" : $" עד {l.EndTime}");
+        string text = l.IsHold ? $"שמור ל{l.StudentName} עד {l.HoldUntil} (רשימת המתנה)"
+            : (l.Kind == "recurringBlock" ? "חסימה קבועה" : "חסום") + (string.IsNullOrEmpty(l.EndTime) ? "" : $" עד {l.EndTime}");
         row.Add(new Label { Text = text, FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
-        row.Add(Theme.Icon(l.Kind == "recurringBlock" ? "repeat" : "lock", Theme.TextFaint, 18), 2, 0);
+        row.Add(Theme.Icon(l.IsHold ? "hourglass_top" : l.Kind == "recurringBlock" ? "repeat" : "lock", Theme.TextFaint, 18), 2, 0);
         return row;
     }
 
@@ -617,6 +618,9 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                             await LoadLessonsFromCloud();
                         }
                     }
+                    break;
+                case "hold":
+                    await Popups.ShowAlert("שעה שמורה", $"השעה התפנתה, ו{lesson.StudentName} קיבל/ה הודעה כי נרשם/ה ראשון/ה לרשימת ההמתנה. היא שמורה לו/ה עד {lesson.HoldUntil}, ואם לא יקבע/תקבע - היא עוברת לבא בתור.", "הבנתי");
                     break;
                 case "block":
                     if (await Popups.ShowConfirm("שחרור חסימה", "לפנות את השעה הזו?", "כן, שחרר", "ביטול"))

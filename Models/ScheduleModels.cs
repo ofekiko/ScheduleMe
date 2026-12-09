@@ -61,6 +61,10 @@ public class ScheduleEntry
 
     public bool IsBlock => Kind == "block" || Kind == "recurringBlock";
 
+    /// <summary>מורה: שעה ששמורה למי שקיבל הודעה מרשימת ההמתנה (Kind = "hold"), עד השעה הזאת.</summary>
+    public string? HoldUntil { get; set; }
+    public bool IsHold => Kind == "hold";
+
     /// <summary>קבצים שהתלמיד צירף לשיעור (המורה רואה בכל שיעור; התלמיד - בשיעורים שלו).</summary>
     public List<LessonFile>? Files { get; set; }
     public int FileCount => Files?.Count ?? 0;

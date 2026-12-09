@@ -64,11 +64,27 @@ function blockedConflict(w, dayItems, rules) {
         dayItems.filter(i => i.kind === "block" || i.kind === "recurringBlock"));
 }
 
-/** עד מתי השעה שמורה (מילישניות): שעה מעכשיו, ולא אחרי שהשיעור אמור להתחיל. */
+/** בלילה (22:00-08:00) השעה נספרת רק מ-08:00, כדי שמי שישן לא יפספס. */
+const NIGHT_FROM = 22 * 60, NIGHT_UNTIL = 8 * 60;
+
+/** כמה דקות מעכשיו עד שהשמירה מתחילה להיספר (0 ביום, עד 08:00 בלילה). */
+function minutesUntilMorning(nowMinutes) {
+    if (nowMinutes >= NIGHT_FROM) return 24 * 60 - nowMinutes + NIGHT_UNTIL;
+    if (nowMinutes < NIGHT_UNTIL) return NIGHT_UNTIL - nowMinutes;
+    return 0;
+}
+
+/** עד מתי השעה שמורה (מילישניות): שעה (מ-08:00 אם עכשיו לילה), ולא אחרי שהשיעור אמור להתחיל. */
 function holdUntil(date, start, now, nowMs = Date.now()) {
-    let minutes = HOLD_MINUTES;
-    if (date === now.date) minutes = Math.min(minutes, scheduling.toMinutes(start) - now.minutes);
+    const toStart = scheduling.daysBetween(now.date, date) * 24 * 60 + scheduling.toMinutes(start) - now.minutes;
+    const minutes = Math.min(minutesUntilMorning(now.minutes) + HOLD_MINUTES, toStart);
     return nowMs + Math.max(1, minutes) * 60000;
+}
+
+/** "17:05" / "מחר ב-09:00" - עד מתי השעה שמורה. */
+function holdUntilText(until, now, nowMs = Date.now()) {
+    const minutes = Math.round((until - nowMs) / 60000);
+    return (now.minutes + minutes >= 24 * 60 ? "מחר ב-" : "") + scheduling.israelClock(until);
 }
 
 /** הימים (מהיום והלאה) שהתלמיד כבר רשום אליהם. waitlist = כל /Waitlist. */
@@ -140,7 +156,7 @@ async function notifyWaitlist(date, start, exceptEmail) {
     await Promise.all(targets.map(([, w, hold]) => {
         if (hold) {
             const what = `השעה ${w.Start} (${scheduling.durationText(w.Duration)})`;
-            const until = scheduling.israelClock(hold.Until);
+            const until = holdUntilText(hold.Until, now);
             return notify.notifyStudent(w.Email, {
                 pushTitle: "השעה שחיכית לה התפנתה",
                 pushBody: name => `היי ${name}, התפנתה ${what} ב${day}. היא שמורה לך עד ${until}, ואחרי זה עוברת לבא בתור.`,
@@ -257,4 +273,4 @@ exports.waitlistOnRecurringCancelled = regional.database.ref("/CancelledRecurrin
 });
 
 exports.notifyWaitlist = notifyWaitlist;
-exports._internal = { validateWaitlistDate, validateWaitTime, activeDaysFor, shouldNotify, waitSlotFree, entriesToNotify, blockedConflict, holdUntil };
+exports._internal = { validateWaitlistDate, validateWaitTime, activeDaysFor, shouldNotify, waitSlotFree, entriesToNotify, blockedConflict, holdUntil, holdUntilText };

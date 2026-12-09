@@ -132,6 +132,7 @@ function dateLine(date) {
 function nextCard(l) {
     const today = israelNow().date;
     const metas = [
+        l.Pending ? h("span", { class: "meta" }, icon("hourglass_top"), l.MoveFrom ? "העברה ממתינה לאישור" : "ממתין לאישור של אופק") : null,
         l.KidId && l.StudentName ? h("span", { class: "meta" }, icon("person"), l.StudentName) : null,
         h("span", { class: "meta" }, icon("schedule"), h("bdi", { dir: "ltr" }, range(l))),
         h("span", { class: "meta" }, icon(l.IsOnline ? "videocam" : "home"), l.IsOnline ? "אונליין" : "פרונטלי"),

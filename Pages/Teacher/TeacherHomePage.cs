@@ -130,7 +130,7 @@ public class TeacherHomePage : ContentPage
         try
         {
             var result = await scheduleTask;
-            week = result.Days.Values.SelectMany(d => d).Where(l => !l.IsBlock)
+            week = result.Days.Values.SelectMany(d => d).Where(l => !l.IsBlock && !l.IsHold)
                 .OrderBy(l => l.DateString + l.StartTimeString).ToList();
         }
         catch (Exception ex) { AppLog.Error("TeacherHome.Schedule", ex); }

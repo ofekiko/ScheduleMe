@@ -235,6 +235,7 @@ public class StudentHomePage : ContentPage
 
         var meta = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
         void AddMeta(string icon, string text) { var m = Theme.Meta(icon, text, faded); m.Margin = new Thickness(0, 0, 12, 2); meta.Children.Add(m); }
+        if (l.Pending) AddMeta("hourglass_top", l.MoveFrom != null ? "העברה ממתינה לאישור" : "ממתין לאישור של אופק");
         if (l.KidId != null && !string.IsNullOrEmpty(l.StudentName)) AddMeta("person", l.StudentName!);
         AddMeta("schedule", TimeRange(l));
         if (meta.Children.LastOrDefault() is HorizontalStackLayout timeMeta)   // השעה בתכלת במצב כהה
