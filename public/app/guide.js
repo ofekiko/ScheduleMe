@@ -1,9 +1,10 @@
 // ==========================================
-// "איך זה עובד": מה יש באפליקציה ועוד שלושה מסכים קצרים בחלון מלמטה - קביעת שיעור, עריכת שיעור, רשימת המתנה והתראות.
+// "איך זה עובד": חלון אחד מלמטה עם ארבעה שלבים - מה יש באפליקציה, קביעת שיעור, עריכת שיעור,
+// רשימת המתנה והתראות. החלון נשאר פתוח והתוכן מחליק בין השלבים (בלי שהחלון קופץ מחדש).
 // מופיע פעם אחת בכניסה הראשונה (לכל חשבון, בכל דפדפן), ואפשר לפתוח שוב מהתפריט.
 // אותו טקסט כמו באפליקציה (Controls/StudentGuide.cs).
 // ==========================================
-import { h, icon, formSheet } from "./ui.js";
+import { h, icon, openPanel } from "./ui.js";
 import { state } from "./state.js";
 import { enablePush, pushState } from "./push.js";
 import { worksheetsTitle } from "./worksheets.js";
@@ -17,44 +18,103 @@ export function showGuideIfFirstTime() {
     showGuide();
 }
 
-/** המסך הראשון: כל עמוד בשורה אחת, עם האייקון שלו בסרגל. */
-function overview() {
-    const pages = [
-        ["home", "בית", "השיעור הבא, שיעורי הבית והסיכום האחרון."],
-        ["calendar_month", "קביעת שיעור", "השעות הפנויות - קובעים, מעבירים ומצטרפים לרשימת המתנה."],
-        ["list_alt", "לוח שיעורים", "השיעורים הקרובים והקודמים, עם הסיכומים והקבצים."],
-        ["folder_open", worksheetsTitle(), "דפי עבודה ותרגול שאופק העלה."],
-        ["menu", "התפריט", "הודעות, פרופיל, צור קשר, תקנון והתנתקות."]
+/** השלבים: כותרת, אייקון גדול (לא חובה), טקסט או שורות של אייקון + כותרת קטנה + הסבר. */
+function steps() {
+    const hours = state.rules.cancelMinHours;
+    return [
+        {
+            title: "מה יש באפליקציה", rows: [
+                ["home", "בית", "השיעור הבא, שיעורי הבית והסיכום האחרון."],
+                ["calendar_month", "קביעת שיעור", "השעות הפנויות - קובעים, מעבירים ומצטרפים לרשימת המתנה."],
+                ["list_alt", "לוח שיעורים", "השיעורים הקרובים והקודמים, עם הסיכומים והקבצים."],
+                ["folder_open", worksheetsTitle(), "דפי עבודה ותרגול שאופק העלה."],
+                ["menu", "התפריט", "הודעות, פרופיל, צור קשר, תקנון והתנתקות."]
+            ]
+        },
+        {
+            title: "קביעת שיעור", art: "event_available",
+            text: "ב\"קביעת שיעור\" בוחרים יום ושעה פנויה, ואז אורך, מקצוע ומקום. המחיר מופיע ליד כל אורך. שיעור לאותו יום נשלח לאישור של אופק."
+        },
+        {
+            title: "עריכת שיעור", art: "edit_calendar", rows: [
+                ["touch_app", "העברה או ביטול", "לוחצים על השיעור ובוחרים את הפעולה המתאימה."],
+                ["event_available", "ללא עלות", `עד ${hours} שעות לפני תחילת השיעור.`],
+                ["payments", "ביטול מאוחר", "דרך אופק. פחות מ-6 שעות לפני: 50 ₪. פחות משעתיים לפני: 100 ₪."]
+            ]
+        },
+        {
+            title: "רשימת המתנה והתראות", art: "notifications_active", rows: [
+                ["group_add", "שעה תפוסה", "אפשר להצטרף לרשימת ההמתנה של אותה שעה."],
+                ["schedule", "כשהשעה מתפנה", "הראשון ברשימה מקבל הודעה, והשעה שמורה לו למשך שעה."],
+                ["notifications", "התראות", "מומלץ להפעיל התראות כדי לקבל את ההודעה בזמן."]
+            ]
+        }
     ];
-    return h("div", { class: "guide-pages" }, pages.map(([ic, name, text]) =>
-        h("div", { class: "guide-page" }, h("span", { class: "guide-badge" }, icon(ic)),
-            h("div", {}, h("div", { class: "guide-name" }, name), h("div", { class: "guide-sub" }, text)))));
 }
 
-export async function showGuide() {
-    const hours = state.rules.cancelMinHours;
-    const steps = [
-        [null, "מה יש באפליקציה", null], // רשימת העמודים
-        ["event_available", "קביעת שיעור",
-            "ב\"קביעת שיעור\" בוחרים יום ושעה פנויה, ואז אורך, מקצוע ומקום. המחיר מופיע ליד כל אורך. שיעור לאותו יום נשלח לאישור של אופק."],
-        ["edit_calendar", "עריכת שיעור",
-            `לוחצים על השיעור כדי להעביר או לבטל אותו - בלי עלות עד ${hours} שעות לפני. ביטול מאוחר יותר עולה 50 ₪, ופחות משעתיים לפני 100 ₪.`],
-        ["notifications_active", "רשימת המתנה והתראות",
-            "השעה שרציתם תפוסה? הצטרפו לרשימת ההמתנה. כשהיא מתפנה, מי שנרשם ראשון מקבל הודעה והשעה שמורה לו לשעה. כדאי להפעיל התראות כדי לא לפספס."]
-    ];
-    let i = 0;
-    while (i < steps.length) {
-        const [ic, title, text] = steps[i];
-        const last = i === steps.length - 1;
-        const pushOn = pushState() === "on";
-        const next = last ? (pushOn ? "סיום" : "הפעלת התראות") : "הבא";
-        const dots = h("div", { class: "guide-dots" }, steps.map((_, d) => h("i", { class: d === i ? "on" : "" })));
-        const content = i === 0
-            ? h("div", { class: "guide" }, overview(), dots)
-            : h("div", { class: "guide" }, h("div", { class: "guide-art" }, icon(ic)), h("p", { class: "guide-text" }, text), dots);
-        const ok = await formSheet(title, content, next, i === 0 ? "דילוג" : "חזרה");
-        if (!ok) { if (i === 0) return; i--; continue; }
-        if (last) { if (!pushOn) await enablePush(); return; }
-        i++;
+const rowsView = rows => h("div", { class: "guide-pages" }, rows.map(([ic, name, text]) =>
+    h("div", { class: "guide-page" }, h("span", { class: "guide-badge" }, icon(ic)),
+        h("div", {}, h("div", { class: "guide-name" }, name), h("div", { class: "guide-sub" }, text)))));
+
+export function showGuide() {
+    const list = steps();
+    const last = list.length - 1;
+    const pushOn = pushState() === "on";
+    let i = 0, close;
+
+    // כל השלבים יושבים זה על זה באותו תא: הגובה = של השלב הגבוה, כך שהחלון לא משנה גודל במעבר
+    const slides = list.map(s => h("section", { class: "guide-slide" },
+        h("div", { class: "sheet-title guide-title" }, s.title),
+        s.art ? h("div", { class: "guide-art" }, icon(s.art)) : null,
+        s.text ? h("p", { class: "guide-text" }, s.text) : null,
+        s.rows ? rowsView(s.rows) : null));
+    const dots = list.map(() => h("i"));
+    const back = h("button", { class: "btn quiet", onclick: () => i === 0 ? finish() : go(i - 1) });
+    const next = h("button", { class: "btn primary", onclick: () => i < last ? go(i + 1) : finish(true) });
+
+    const handle = h("div", { class: "sheet-grab" }, h("div", { class: "handle" }));
+    const stage = h("div", { class: "guide-stage" }, slides);
+    const panel = h("div", { class: "sheet guide-sheet" }, handle, stage,
+        h("div", { class: "guide-dots" }, dots),
+        h("div", { class: "guide-buttons" }, back, next));
+
+    // השלב הנוכחי במרכז; מה שעבר זז ימינה ומה שעוד לא הגיע מחכה משמאל (קריאה מימין לשמאל)
+    function go(n) {
+        i = n;
+        slides.forEach((s, k) => {
+            s.classList.toggle("on", k === n);
+            s.classList.toggle("before", k < n);
+            s.inert = k !== n;
+        });
+        dots.forEach((d, k) => d.classList.toggle("on", k === n));
+        back.textContent = n === 0 ? "דילוג" : "חזרה";
+        next.textContent = n < last ? "הבא" : (pushOn ? "סיום" : "הפעלת התראות");
     }
+
+    const keys = e => {
+        if (e.key === "ArrowLeft" && i < last) go(i + 1);
+        else if (e.key === "ArrowRight" && i > 0) go(i - 1);
+    };
+
+    async function finish(done = false) {
+        document.removeEventListener("keydown", keys);
+        close();
+        if (done && !pushOn) await enablePush();
+    }
+
+    // החלקה הצידה במגע: ימינה = הבא, שמאלה = חזרה
+    let sx = null, sy = 0;
+    stage.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    stage.addEventListener("touchend", e => {
+        if (sx == null) return;
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        sx = null;
+        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        if (dx > 0 && i < last) go(i + 1);
+        else if (dx < 0 && i > 0) go(i - 1);
+    });
+    document.addEventListener("keydown", keys);
+
+    go(0);
+    close = openPanel(panel, handle, () => document.removeEventListener("keydown", keys));
 }

@@ -204,6 +204,7 @@ public partial class PopupHost : ContentView
         ActionSheetSubtitleLabel.Text = lines.Length > 1 ? lines[1].Trim().TrimEnd(':') : "";
         ActionSheetSubtitleLabel.IsVisible = lines.Length > 1 && !string.IsNullOrWhiteSpace(lines[1]);
         ActionSheetCancelButton.Text = cancel;
+        ActionSheetCancelButton.IsVisible = true; // ShowPanel מסתיר אותו
         ActionSheetButtonsContainer.Children.Clear();
 
         // בחירה קצרה (משך שיעור, מקצוע, ילד) - צ'יפים זה לצד זה במקום רשימה
@@ -247,6 +248,27 @@ public partial class PopupHost : ContentView
         _actionSheetTcs = tcs;
         return tcs.Task;
     }
+
+    /// <summary>
+    /// גיליון עם תוכן חופשי בלבד (בלי כותרת ובלי "ביטול") שנשאר פתוח עד ClosePanel -
+    /// למשל מדריך עם כמה שלבים שמתחלפים בתוך אותו חלון. מסתיים כשנסגר (גם בגרירה / לחיצה על הרקע).
+    /// </summary>
+    public Task<string?> ShowPanel(View content)
+    {
+        var tcs = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        ActionSheetTitleLabel.IsVisible = false;
+        ActionSheetSubtitleLabel.IsVisible = false;
+        ActionSheetCancelButton.IsVisible = false;
+        ActionSheetButtonsContainer.Children.Clear();
+        ActionSheetButtonsContainer.Children.Add(content);
+        FitScrollToScreen();
+        Open(ActionSheetPopup, () => tcs.TrySetResult(null));
+        _actionSheetTcs = tcs;
+        return tcs.Task;
+    }
+
+    /// <summary>סוגר את הגיליון של ShowPanel ומחזיר את result.</summary>
+    public void ClosePanel(string? result) => Close(() => _actionSheetTcs?.TrySetResult(result));
 
     /// <summary>
     /// רשימה ארוכה (למשל בחירת תלמיד) גוללת בתוך הגיליון, כך ש"ביטול" תמיד נשאר על המסך

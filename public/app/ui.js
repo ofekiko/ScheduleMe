@@ -153,6 +153,16 @@ export function formSheet(title, content, accept, cancel = "ביטול") {
 }
 
 /**
+ * גיליון עם תוכן חופשי שנשאר פתוח עד שהקוד סוגר אותו (למשל מדריך עם כמה שלבים).
+ * מחזיר פונקציה שסוגרת. onCancel - כשסוגרים מבחוץ (לחיצה על הרקע, גרירה למטה).
+ */
+export function openPanel(panel, handle, onCancel) {
+    const close = open(panel, onCancel, true);
+    if (handle) enableDragToClose(panel, handle, () => { close(); onCancel(); });
+    return close;
+}
+
+/**
  * גרירה של הגיליון למטה סוגרת אותו (כמו באפליקציה).
  * בעכבר - מהחלק העליון. במגע - מכל מקום על הגיליון: כשהתוכן מתחת לאצבע כבר גלול עד למעלה,
  * גרירה למטה מזיזה את הגיליון (ולא מרעננת את הדף בדפדפן).
