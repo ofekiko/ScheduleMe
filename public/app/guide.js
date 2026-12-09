@@ -67,8 +67,8 @@ export function showGuide() {
 
     // כל השלבים יושבים זה על זה באותו תא: הגובה = של השלב הגבוה, כך שהחלון לא משנה גודל במעבר
     const slides = list.map(s => h("section", { class: "guide-slide" },
-        h("div", { class: "sheet-title guide-title" }, s.title),
         s.art ? h("div", { class: "guide-art" }, icon(s.art)) : null,
+        h("div", { class: "sheet-title guide-title" }, s.title),
         s.text ? h("p", { class: "guide-text" }, s.text) : null,
         s.rows ? rowsView(s.rows) : null));
     const dots = list.map(() => h("i"));

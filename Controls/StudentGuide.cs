@@ -144,21 +144,22 @@ public static class StudentGuide
             await LoginPage.RequestNotificationPermission();
     }
 
-    /// <summary>שלב אחד: כותרת, אייקון גדול (לא חובה), ואז טקסט או שורות.</summary>
+    /// <summary>שלב אחד: אייקון קטן מעל הכותרת (לא חובה), הכותרת, ואז טקסט או שורות.</summary>
     private static View Slide(Step step)
     {
         var stack = new VerticalStackLayout { Spacing = 14 };
-        stack.Children.Add(new Label { Text = step.Title, FontSize = 17, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center });
         if (step.Art != null)
         {
             var art = new Border
             {
-                HeightRequest = 96, StrokeThickness = 0, BackgroundColor = Theme.ButtonBg,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 },
-                Content = Center(Theme.Icon(step.Art, Theme.Primary, 48))
+                WidthRequest = 56, HeightRequest = 56, StrokeThickness = 0, BackgroundColor = Theme.ButtonBg,
+                HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 0, 0, -4),
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
+                Content = Center(Theme.Icon(step.Art, Theme.Primary, 30))
             };
             stack.Children.Add(art);
         }
+        stack.Children.Add(new Label { Text = step.Title, FontSize = 17, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center });
         if (step.Text != null)
             stack.Children.Add(new Label { Text = step.Text, FontSize = Theme.FontBody, TextColor = Theme.TextBody, LineHeight = 1.25, HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.WordWrap });
         if (step.Rows != null)
