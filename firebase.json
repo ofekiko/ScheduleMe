@@ -7,7 +7,7 @@
       "source": "functions",
       "codebase": "default",
       "disallowLegacyRuntimeConfig": true,
-      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" test"],
+      "predeploy": ["npm --prefix functions test"],
       "ignore": [
         "node_modules",
         ".git",
