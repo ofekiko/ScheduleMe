@@ -160,6 +160,7 @@ public class MyLessonsPage : ContentPage
             content.Children.Add(Section("menu_book", "סיכום השיעור", note.Summary, Theme.PrimarySoft, Theme.PrimaryText));
         if (note != null && !string.IsNullOrWhiteSpace(note.Homework))
             content.Children.Add(Section("assignment", "שיעורי בית", note.Homework, Theme.Surface, Theme.Text));
+        if (NoteWorksheets.View(note?.Worksheets) is { } sheets) content.Children.Add(sheets);
         if (note == null)
             content.Children.Add(new Label { Text = "אין סיכום לשיעור הזה.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 4) });
 

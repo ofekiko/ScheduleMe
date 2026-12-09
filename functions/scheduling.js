@@ -1433,9 +1433,28 @@ async function deleteNoteFiles(key, keep = []) {
     }
 }
 
-/** הרשומה שנשמרת (או null = למחוק, כשאין סיכום, שיעורי בית או קבצים). */
-function buildLessonNote(date, item, summary, homework, files = []) {
-    if (!summary && !homework && files.length === 0) return null;
+const MAX_NOTE_WORKSHEETS = 3;
+
+/**
+ * דפי עבודה מהספרייה שהמורה צירף לשיעורי הבית: רשימת מזהים → [{ Id, Title, Level, Url, AnswersUrl }].
+ * נשמר עותק של הפרטים, כדי שהסיכום יישאר תקין גם אם הדף ישתנה בספרייה.
+ */
+async function resolveNoteWorksheets(ids) {
+    if (ids === undefined || ids === null) return [];
+    if (!Array.isArray(ids) || ids.length > MAX_NOTE_WORKSHEETS || ids.some(id => typeof id !== "string" || !id || id.length > 100 || /[.#$\[\]\/]/.test(id))) {
+        throw new HttpsError("invalid-argument", `אפשר לצרף עד ${MAX_NOTE_WORKSHEETS} דפי עבודה.`);
+    }
+    const unique = [...new Set(ids)];
+    return Promise.all(unique.map(async id => {
+        const w = (await admin.database().ref(`Worksheets/Items/${id}`).once("value")).val();
+        if (!w || !w.Url) throw new HttpsError("not-found", "דף העבודה לא נמצא בספרייה.");
+        return { Id: id, Title: w.Title || "", ...(w.Level ? { Level: w.Level } : {}), Url: w.Url, ...(w.AnswersUrl ? { AnswersUrl: w.AnswersUrl } : {}) };
+    }));
+}
+
+/** הרשומה שנשמרת (או null = למחוק, כשאין סיכום, שיעורי בית, קבצים או דפי עבודה). */
+function buildLessonNote(date, item, summary, homework, files = [], worksheets = []) {
+    if (!summary && !homework && files.length === 0 && worksheets.length === 0) return null;
     return {
         DateString: date,
         StartTime: item.start,
@@ -1445,7 +1464,8 @@ function buildLessonNote(date, item, summary, homework, files = []) {
         ...(item.kidId ? { KidId: item.kidId } : {}),
         Summary: summary,
         Homework: homework,
-        ...(files.length ? { Files: files } : {})
+        ...(files.length ? { Files: files } : {}),
+        ...(worksheets.length ? { Worksheets: worksheets } : {})
     };
 }
 
@@ -1463,6 +1483,7 @@ function toStudentNotes(notes, email, limit = 50) {
             Homework: n.Homework || "",
             Files: (Array.isArray(n.Files) ? n.Files : Object.values(n.Files || {}))
                 .map(f => ({ Name: f.Name, Url: f.Url, Size: f.Size || 0, ContentType: f.ContentType || "" })),
+            ...(Array.isArray(n.Worksheets) && n.Worksheets.length ? { Worksheets: n.Worksheets } : {}),
             ...(n.KidId ? { KidId: n.KidId, StudentName: n.StudentName || "" } : {})
         }));
 }
@@ -1504,7 +1525,8 @@ exports.saveLessonNote = regional.https.onCall(async (data, context) => {
     const ref = admin.database().ref(`LessonNotes/${key}`);
     const existing = (await ref.once("value")).val();
     const files = await resolveNoteFiles(requestedFiles);
-    const note = buildLessonNote(date, item, summary, homework, files);
+    const worksheets = await resolveNoteWorksheets(data && data.worksheets);
+    const note = buildLessonNote(date, item, summary, homework, files, worksheets);
 
     // קבצים שהוסרו (או שהועלו ולא נשמרו) נמחקים מ-Storage
     await deleteNoteFiles(key, files.map(f => f.Path));
@@ -1531,6 +1553,7 @@ exports.saveLessonNote = regional.https.onCall(async (data, context) => {
                 "",
                 summary || "-",
                 ...(homework ? ["", "שיעורי בית:", homework] : []),
+                ...(worksheets.length ? ["", `דף עבודה: ${worksheets.map(w => w.Title).join(", ")} - אפשר לפתוח אותו באפליקציה.`] : []),
                 ...filesLine(files),
                 "",
                 "הסיכומים נמצאים גם באפליקציה, בתפריט ← \"סיכומים ושיעורי בית\"."

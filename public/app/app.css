@@ -923,6 +923,24 @@ html.graphite .ws-folder .icon { color: #9FB2E6; }
 .ws-name { font-size: 15px; }
 .ws-count { font-size: 12px; color: var(--muted); }
 .ws-grid3 { grid-template-columns: 1fr 1fr 1fr; }
+.ws-list { display: flex; flex-direction: column; gap: 8px; }
+.ws-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0; text-align: start; width: 100%; }
+.ws-row > .icon:first-child { font-size: 26px; color: var(--primary-text, var(--primary)); }
+.ws-row > .icon:last-child { font-size: 20px; color: var(--muted); }
+.ws-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ws-row .ws-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ws-row.mine { border: 2px solid var(--primary); }
+.ws-field { display: flex; flex-direction: column; gap: 10px; padding: 16px; margin: 0; text-align: start; width: 100%; }
+.ws-field-top { display: flex; align-items: center; gap: 12px; }
+.ws-field-top .icon { font-size: 32px; color: var(--primary-text, var(--primary)); }
+.ws-field .ws-name { font-size: 17px; }
+.ws-preview { font-size: 13px; color: var(--muted); line-height: 1.6; }
+html.graphite .ws-row > .icon:first-child, html.graphite .ws-field-top .icon { color: #9FB2E6; }
+.ws-sheet { flex-wrap: wrap; }
+.ws-ans-row { flex-basis: 100%; display: flex; }
+.ws-ans { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 12px; border: 1px solid var(--chip-border); border-radius: 10px; color: var(--primary-text, var(--primary)); background: var(--surface); text-decoration: none; font-size: 14px; }
+.ws-ans .icon { font-size: 18px; }
+html.graphite .ws-ans { color: #9FB2E6; }
 .ws-folder.mine { border: 2px solid var(--primary); }
 .ws-mine { font-size: 11px; color: var(--primary-text, var(--primary)); background: var(--primary-soft); border-radius: 6px; padding: 1px 6px; }
 .ws-back { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px 8px 12px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text, var(--primary)); border: 1px solid var(--chip-border); font-size: 15px; }

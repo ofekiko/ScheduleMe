@@ -7,7 +7,10 @@ import { screen } from "./main.js";
 
 export const DEFAULT_TITLE = "דפי עבודה";
 const GRADE_ORDER = ["א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ז'", "ח'", "ט'", "י'", 'י"א', 'י"ב'];
-const LEVELS = ["בסיסי", "מתקדם"];
+const LEVELS = ["בסיסי", "בינוני", "מתקדם", "3 יחידות", "4 יחידות", "5 יחידות"];
+/** תיקיית המבחנים מופיעה ראשונה בכל תחום. */
+const EXAMS = "מבחנים";
+const bySubject = (a, b) => ((b === EXAMS) - (a === EXAMS)) || a.localeCompare(b, "he");
 
 /** השם של הטאב (שמור מהפעם הקודמת, מתעדכן בכל טעינה). */
 export const worksheetsTitle = () => { try { return localStorage.getItem("worksheets_title") || DEFAULT_TITLE; } catch { return DEFAULT_TITLE; } };
@@ -76,8 +79,16 @@ function paint(body) {
     // 1. בחירת כיתה
     if (grade === null) {
         const mine = myGrades();
-        body.replaceChildren(h("div", { class: "ws-folders ws-grid3" }, grades.map(g =>
-            folder("folder", gradeLabel(g), null, () => go(g, null, null), mine[g] ? h("span", { class: "ws-mine" }, mine[g]) : null))));
+        const ordered = [...grades.filter(g => mine[g]), ...grades.filter(g => !mine[g])];
+        const counts = g => FIELDS.map(f => [f, items.filter(i => i.Grade === g && fieldOf(i) === f).length]).filter(([, n]) => n)
+            .map(([f, n], k) => k === 0 ? `${f} ${n === 1 ? "דף אחד" : n + " דפים"}` : `${f} ${n}`).join(" · ");
+        body.replaceChildren(h("div", { class: "ws-list" }, ordered.map(g =>
+            h("button", { class: `card ws-row${mine[g] ? " mine" : ""}`, onclick: () => go(g, null, null) },
+                icon("folder"),
+                h("div", { class: "ws-row-text" },
+                    h("div", { class: "ws-name" }, gradeLabel(g), mine[g] ? h("span", { class: "ws-mine" }, mine[g]) : null),
+                    h("div", { class: "ws-count" }, counts(g))),
+                icon("chevron_left")))));
         return;
     }
     const inGrade = items.filter(i => i.Grade === grade);
@@ -89,10 +100,17 @@ function paint(body) {
 
     // 2. מתמטיקה / מדעי המחשב
     if (field === null) {
-        const count = f => new Set(inGrade.filter(i => fieldOf(i) === f).map(i => i.Subject)).size;
         body.replaceChildren(...nav(() => go(null, null, null), worksheetsTitle(), gradeLabel(grade)),
-            h("div", { class: "ws-folders" }, fields.map(f => folder(f === FIELDS[0] ? "functions" : "code", f,
-                count(f) === 1 ? "נושא אחד" : `${count(f)} נושאים`, () => go(grade, f, null)))));
+            h("div", { class: "ws-list" }, fields.map(f => {
+                const own = inGrade.filter(i => fieldOf(i) === f);
+                const subs = [...new Set(own.map(i => i.Subject))].sort(bySubject);
+                const more = subs.length - 4;
+                return h("button", { class: "card ws-field", onclick: () => go(grade, f, null) },
+                    h("div", { class: "ws-field-top" }, icon(f === FIELDS[0] ? "functions" : "code"),
+                        h("div", null, h("div", { class: "ws-name" }, f),
+                            h("div", { class: "ws-count" }, `${subs.length === 1 ? "נושא אחד" : subs.length + " נושאים"} · ${own.length === 1 ? "דף אחד" : own.length + " דפים"}`))),
+                    h("div", { class: "ws-preview" }, subs.slice(0, 4).join(" · ") + (more > 0 ? ` · ועוד ${more}` : "")));
+            })));
         return;
     }
     const inField = inGrade.filter(i => fieldOf(i) === field);
@@ -101,9 +119,11 @@ function paint(body) {
     if (subject === null) {
         const counts = {};
         for (const i of inField) counts[i.Subject] = (counts[i.Subject] || 0) + 1;
-        const subjects = Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0], "he"));
+        const subjects = Object.entries(counts).sort((a, b) => bySubject(a[0], b[0]));
         body.replaceChildren(...nav(() => go(grade, null, null), worksheetsTitle(), gradeLabel(grade), field),
-            h("div", { class: "ws-folders" }, subjects.map(([s, n]) => folder("folder", s, n === 1 ? "דף אחד" : `${n} דפים`, () => go(grade, field, s)))));
+            h("div", { class: "ws-folders" }, subjects.map(([s, n]) => s === EXAMS
+                ? folder("assignment_turned_in", s, n === 1 ? "מבחן אחד" : `${n} מבחנים`, () => go(grade, field, s))
+                : folder("folder", s, n === 1 ? "דף אחד" : `${n} דפים`, () => go(grade, field, s)))));
         return;
     }
 
@@ -118,7 +138,9 @@ function paint(body) {
                 h("span", { class: "ws-title" }, w.Title, w.Level ? h("span", { class: "ws-level" }, w.Level) : null),
                 h("span", { class: "fsize" }, `${kind(w)}${w.Size ? " · " + fileSize(w.Size) : ""}`)),
             h("a", { class: "ws-dl", href: w.Url, download: fileName(w), "aria-label": `הורדה של ${w.Title}` }, icon("download")),
-            h("a", { class: "ws-open", href: w.Url, target: "_blank", rel: "noopener" }, "פתיחה"))));
+            h("a", { class: "ws-open", href: w.Url, target: "_blank", rel: "noopener" }, "פתיחה"),
+            w.AnswersUrl ? h("div", { class: "ws-ans-row" },
+                h("a", { class: "ws-ans", href: w.AnswersUrl, target: "_blank", rel: "noopener" }, icon("check_circle"), "תשובות")) : null)));
 }
 
 /** שם הקובץ בהורדה: שם הדף + הסיומת של הקובץ המקורי. */

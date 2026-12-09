@@ -24,6 +24,8 @@
           "Size": { ".validate": "newData.isNumber()" },
           "ContentType": { ".validate": "newData.isString() && newData.val().length <= 120" },
           "At": { ".validate": "newData.isNumber()" },
+          "AnswersUrl": { ".validate": "newData.isString() && (newData.val().beginsWith('https://firebasestorage.googleapis.com/') || newData.val().beginsWith('https://schedule-me-tutor.web.app/worksheets/')) && newData.val().length <= 600" },
+          "AnswersSize": { ".validate": "newData.isNumber()" },
           "$other": { ".validate": false }
         }
       },

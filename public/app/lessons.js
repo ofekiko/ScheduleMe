@@ -72,6 +72,7 @@ async function showPastLesson(l) {
         l.StudentNotes ? box("mine", "sticky_note_2", "ההערה שלי", l.StudentNotes) : null,
         note && note.Summary ? box("note", "menu_book", "סיכום השיעור", note.Summary) : null,
         note && note.Homework ? box("hw", "assignment", "שיעורי בית", note.Homework) : null,
+        note ? worksheets(note.Worksheets) : null,
         !note ? h("p", { class: "center", style: "color:var(--muted);font-size:14px" }, "אין סיכום לשיעור הזה.") : null,
         files("קבצים מאופק", note && note.Files),
         files("קבצים שצירפתי", l.Files));
@@ -86,6 +87,17 @@ function files(title, list) {
     return h("div", {}, h("div", { class: "section-label" }, title),
         ok.map(f => h("a", { class: "file-row", href: f.Url, target: "_blank", rel: "noopener" },
             icon(fileIcon(f.Name)), h("span", { class: "fname" }, f.Name), f.Size ? h("span", { class: "fsize" }, fileSize(f.Size)) : null)));
+}
+
+/** דפי עבודה מהספרייה שאופק צירף לשיעורי הבית: פתיחה, ותשובות כשיש. */
+function worksheets(list) {
+    if (!list || !list.length) return null;
+    return h("div", {}, h("div", { class: "section-label" }, list.length === 1 ? "דף עבודה לשיעורי הבית" : "דפי עבודה לשיעורי הבית"),
+        list.filter(w => w && w.Url).map(w => h("div", { class: "file-row ws-sheet" },
+            h("a", { class: "ws-text", href: w.Url, target: "_blank", rel: "noopener" },
+                h("span", { class: "ws-title" }, w.Title, w.Level ? h("span", { class: "ws-level" }, w.Level) : null)),
+            w.AnswersUrl ? h("a", { class: "ws-ans", href: w.AnswersUrl, target: "_blank", rel: "noopener" }, "תשובות") : null,
+            h("a", { class: "ws-open", href: w.Url, target: "_blank", rel: "noopener" }, "פתיחה"))));
 }
 
 const fileIcon = n => /\.(png|jpe?g|gif|heic|webp)$/i.test(n || "") ? "image" : /\.pdf$/i.test(n || "") ? "picture_as_pdf" : "description";
@@ -108,6 +120,7 @@ export async function renderNotes() {
         h("div", { style: "color:var(--muted);font-size:13px" }, `${dayName(n.DateString)} · ${n.StartTime}`),
         n.Summary ? h("p", { class: "pre", style: "margin:10px 0 0" }, n.Summary) : null,
         n.Homework ? box("hw", "assignment", "שיעורי בית", n.Homework) : null,
+        worksheets(n.Worksheets),
         files(n.Files && n.Files.length === 1 ? "קובץ מצורף" : "קבצים מצורפים", n.Files))));
 }
 

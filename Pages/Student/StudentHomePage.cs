@@ -144,7 +144,7 @@ public class StudentHomePage : ContentPage
         _cards.Children.Add(scheduleFailed ? ErrorCard() : next == null ? NoLessonCard() : NextLessonCard(next));
 
         // שורה של שני כרטיסים קטנים: שיעורי בית + כמה שיעורים בשבועיים הקרובים
-        var homework = notes.FirstOrDefault(n => !string.IsNullOrWhiteSpace(n.Homework));
+        var homework = notes.FirstOrDefault(n => !string.IsNullOrWhiteSpace(n.HomeworkText));
         if (!scheduleFailed)
         {
             var pair = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 10 };
@@ -322,7 +322,7 @@ public class StudentHomePage : ContentPage
             Children =
             {
                 Theme.Meta("assignment", "שיעורי בית", Theme.Slate),
-                new Label { Text = n.Homework, FontSize = Theme.FontSmall, TextColor = Theme.Text, MaxLines = 3, LineBreakMode = LineBreakMode.TailTruncation },
+                new Label { Text = n.HomeworkText, FontSize = Theme.FontSmall, TextColor = Theme.Text, MaxLines = 3, LineBreakMode = LineBreakMode.TailTruncation },
                 new Label { Text = n.Subject ?? "", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }
             }
         };

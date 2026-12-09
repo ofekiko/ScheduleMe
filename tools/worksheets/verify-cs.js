@@ -23,7 +23,7 @@ function declare(vals) {
             : `int[] ${k} = {${x.join(', ')}};`).join('\n');
 }
 for (const s of sheets.filter(s => s.field)) {
-  s.gen(rng(s.seed)).forEach((q, i) => {
+  s.gen(rng(s.seed)).flatMap(q => q.parts || [q]).forEach((q, i) => {
     if (q.run) runs.push({ where: `${s.id} #${i + 1}`, ...q.run });
     // כתיבת קוד: הפתרון רץ עם כל בדיקה (המשתנים מוגדרים לפני הקוד)
     else if (q.write) q.write.tests.forEach((t, k) => runs.push({ where: `${s.id} #${i + 1} test ${k + 1}`, decl: q.write.decl, body: [declare(t.vals), q.write.body, q.write.call].filter(Boolean).join('\n'), out: t.out }));

@@ -76,10 +76,11 @@ function paintHome(cards, sched, notes) {
     const now = israelNow();
     const parts = [];
     const list = notes.status === "fulfilled" ? notes.value : [];
-    const hw = list.find(n => n.Homework && n.Homework.trim());
+    const hwText = n => (n.Homework && n.Homework.trim()) || (n.Worksheets && n.Worksheets.length ? "דף עבודה: " + n.Worksheets.map(w => w.Title).join(", ") : "");
+    const hw = list.find(hwText);
     const hwCard = hw ? h("button", { class: "card home-hw mini-card", onclick: () => go("notes") },
         h("div", { class: "meta" }, icon("assignment"), "שיעורי בית"),
-        h("div", { class: "clamp3 mini-text" }, hw.Homework),
+        h("div", { class: "clamp3 mini-text" }, hwText(hw)),
         h("div", { class: "mini-sub" }, hw.Subject || "")) : null;
     if (sched.status === "fulfilled") {
         const res = sched.value;

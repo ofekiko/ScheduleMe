@@ -139,11 +139,11 @@ public static class CloudFunctions
     }
 
     /// <summary>המורה: סיכום ושיעורי בית לשיעור שהתחיל (שניהם ריקים = מחיקה). בפעם הראשונה התלמיד מקבל הודעה.</summary>
-    public static Task SaveLessonNote(ScheduleEntry lesson, string summary, string homework, IEnumerable<LessonFile>? files = null)
+    public static Task SaveLessonNote(ScheduleEntry lesson, string summary, string homework, IEnumerable<LessonFile>? files = null, IEnumerable<string>? worksheets = null)
     {
         var (kind, id) = KeyOf(lesson);
         var fileList = (files ?? Enumerable.Empty<LessonFile>()).Select(f => new { path = f.Path, name = f.Name }).ToArray();
-        return Call<JsonNode>("saveLessonNote", new { date = lesson.DateString, kind, id, summary, homework, files = fileList });
+        return Call<JsonNode>("saveLessonNote", new { date = lesson.DateString, kind, id, summary, homework, files = fileList, worksheets = (worksheets ?? Enumerable.Empty<string>()).ToArray() });
     }
 
     private const string StorageBucket = "ofeks-app.firebasestorage.app";

@@ -19,6 +19,11 @@ public class LessonNoteEditorPage : ContentPage
     private readonly Button _attach;
     private readonly VerticalStackLayout _filesList = new() { Spacing = 6 };
     private readonly List<LessonFile> _files = new();
+    private readonly Button _addSheet;
+    private readonly VerticalStackLayout _sheetsList = new() { Spacing = 6 };
+    /// <summary>דפי עבודה מהספרייה שמצורפים לשיעורי הבית (עד 3).</summary>
+    private readonly List<NoteWorksheet> _sheets = new();
+    private const int MaxSheets = 3;
     private bool _exists;
     private bool _uploading;
 
@@ -38,6 +43,10 @@ public class LessonNoteEditorPage : ContentPage
         _attach = Theme.SecondaryButton("+ צרף קובץ");
         _attach.IsEnabled = false;
         _attach.Command = new Command(async () => await Attach());
+
+        _addSheet = Theme.SecondaryButton("+ צירוף דף עבודה");
+        _addSheet.IsEnabled = false;
+        _addSheet.Command = new Command(async () => await PickSheet());
 
         // ראש: התלמיד, המקצוע והמועד
         var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
@@ -69,7 +78,10 @@ public class LessonNoteEditorPage : ContentPage
                 header,
                 _status,
                 Section("notes", "סיכום השיעור", Framed(_summary)),
-                Section("assignment", "שיעורי בית", Framed(_homework)),
+                Section("assignment", "שיעורי בית", Framed(_homework),
+                    new Label { Text = "אפשר לצרף דף עבודה מהספרייה. התלמיד יראה אותו בשיעורי הבית, עם התשובות.", FontSize = 12, TextColor = Theme.TextFaint },
+                    _sheetsList,
+                    _addSheet),
                 Section("attach_file", "קבצים מצורפים",
                     new Label { Text = "PDF, תמונה, Word וכו' - עד 15MB לקובץ, עד 5 קבצים.", FontSize = 12, TextColor = Theme.TextFaint },
                     _filesList,
@@ -131,11 +143,15 @@ public class LessonNoteEditorPage : ContentPage
             _files.Clear();
             if (note?.Files != null) _files.AddRange(note.Files.Where(f => !string.IsNullOrEmpty(f.Path)));
             RenderFiles();
+            _sheets.Clear();
+            if (note?.Worksheets != null) _sheets.AddRange(note.Worksheets.Where(w => !string.IsNullOrEmpty(w.Id)));
+            RenderSheets();
             _status.Text = _exists
                 ? "התלמיד כבר רואה את הסיכום הזה. שינויים יתעדכנו אצלו בלי הודעה נוספת."
                 : "אחרי השמירה התלמיד (או ההורה) יקבל התראה ומייל עם הסיכום.";
             _save.IsEnabled = true;
             _attach.IsEnabled = _files.Count < MaxFiles;
+            _addSheet.IsEnabled = _sheets.Count < MaxSheets;
         }
         catch (Exception ex)
         {
@@ -155,7 +171,7 @@ public class LessonNoteEditorPage : ContentPage
             return;
         }
 
-        if (summary.Length == 0 && homework.Length == 0 && _files.Count == 0)
+        if (summary.Length == 0 && homework.Length == 0 && _files.Count == 0 && _sheets.Count == 0)
         {
             if (!_exists)
             {
@@ -170,7 +186,7 @@ public class LessonNoteEditorPage : ContentPage
         try
         {
             using (_popups.Busy("שומר את הסיכום..."))
-                await CloudFunctions.SaveLessonNote(_lesson, summary, homework, _files);
+                await CloudFunctions.SaveLessonNote(_lesson, summary, homework, _files, _sheets.Select(w => w.Id));
             await Navigation.PopAsync();
         }
         catch (Exception ex)
@@ -179,6 +195,73 @@ public class LessonNoteEditorPage : ContentPage
             await _popups.ShowAlert("לא נשמר", ex is CloudFunctionException ? ex.Message : "לא הצלחנו לשמור. נסה שוב.", "סגירה");
             _save.IsEnabled = true;
         }
+    }
+
+    // ---------------- דפי עבודה ----------------
+
+    private void RenderSheets()
+    {
+        _sheetsList.Children.Clear();
+        foreach (var sheet in _sheets.ToList())
+        {
+            var w = sheet;
+            var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 10 };
+            grid.Add(Theme.Icon("description", Theme.ButtonText, 20), 0, 0);
+            grid.Add(new Label { Text = string.IsNullOrEmpty(w.Level) ? w.Title : $"{w.Title} · {w.Level}", FontSize = Theme.FontBody, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation }, 1, 0);
+            var remove = Theme.Icon("close", Theme.TextMuted, 20);
+            remove.Padding = new Thickness(6);
+            remove.OnTap(() => { _sheets.Remove(w); RenderSheets(); _addSheet.IsEnabled = _sheets.Count < MaxSheets; });
+            SemanticProperties.SetDescription(remove, $"הסרה של {w.Title}");
+            grid.Add(remove, 2, 0);
+            _sheetsList.Children.Add(Theme.Card(grid, new Thickness(12, 8)));
+        }
+    }
+
+    /// <summary>בחירת דף מהספרייה: כיתה, תחום, נושא ואז הדף.</summary>
+    private async Task PickSheet()
+    {
+        if (_sheets.Count >= MaxSheets) { await _popups.ShowAlert("יותר מדי דפים", $"אפשר לצרף עד {MaxSheets} דפי עבודה.", "הבנתי"); return; }
+        List<Worksheet> all;
+        try
+        {
+            using (_popups.Busy("טוען את הדפים..."))
+                all = (await FirebaseService.Db.Child("Worksheets").Child("Items").OnceAsync<Worksheet>())
+                    .Where(i => i.Object != null).Select(i => { i.Object.Id = i.Key; return i.Object; }).ToList();
+        }
+        catch (Exception ex) { AppLog.Error("LessonNoteEditor.Sheets", ex); await _popups.ShowAlert("הדפים לא נטענו", "נסה שוב.", "סגירה"); return; }
+        if (all.Count == 0) { await _popups.ShowAlert("אין דפים", "עוד אין דפי עבודה בספרייה.", "הבנתי"); return; }
+
+        string[] order = { "ז'", "ח'", "ט'", "י'", "י\"א", "י\"ב" };
+        var grades = all.Select(w => w.Grade).Distinct().OrderBy(g => Array.IndexOf(order, g) is int i && i >= 0 ? i : 100).ThenBy(g => g).ToArray();
+        string? grade = await _popups.ShowActionSheet("לאיזו כיתה?", "ביטול", null, grades.Select(g => $"כיתה {g}").ToArray());
+        if (grade == null) return;
+        var inGrade = all.Where(w => $"כיתה {w.Grade}" == grade).ToList();
+
+        string FieldOf(Worksheet w) => string.IsNullOrEmpty(w.Field) ? "מתמטיקה" : w.Field;
+        var fields = inGrade.Select(FieldOf).Distinct().OrderBy(f => f == "מתמטיקה" ? 0 : 1).ToArray();
+        string? field = fields.Length == 1 ? fields[0] : await _popups.ShowActionSheet("איזה תחום?", "ביטול", null, fields);
+        if (field == null) return;
+        var inField = inGrade.Where(w => FieldOf(w) == field).ToList();
+
+        var subjects = inField.Select(w => w.Subject).Distinct().OrderBy(s => s == "מבחנים" ? 0 : 1).ThenBy(s => s).ToArray();
+        string? subject = await _popups.ShowActionSheet("איזה נושא?", "ביטול", null, subjects);
+        if (subject == null) return;
+
+        string[] levels = { "בסיסי", "בינוני", "מתקדם", "3 יחידות", "4 יחידות", "5 יחידות" };
+        var options = inField.Where(w => w.Subject == subject && !_sheets.Any(s => s.Id == w.Id))
+            .OrderBy(w => w.Level == null ? 0 : Array.IndexOf(levels, w.Level) + 1).ThenBy(w => w.Title).ToList();
+        if (options.Count == 0) { await _popups.ShowAlert("כבר צורף", "כל הדפים בנושא הזה כבר מצורפים.", "הבנתי"); return; }
+        string SheetLabel(Worksheet w) => string.IsNullOrEmpty(w.Level) ? w.Title : $"{w.Title} · {w.Level}";
+        var labels = options.Select(SheetLabel).ToList();
+        // שני דפים עם אותו שם ורמה: מספרים אותם כדי שיהיה אפשר להבדיל
+        for (int i = 0; i < labels.Count; i++)
+            if (labels.Count(l => l == labels[i]) > 1) labels[i] += $" ({i + 1})";
+        string? picked = options.Count == 1 ? labels[0] : await _popups.ShowActionSheet("איזה דף?", "ביטול", null, labels.ToArray());
+        if (picked == null) return;
+        var chosen = options[labels.IndexOf(picked)];
+        _sheets.Add(new NoteWorksheet { Id = chosen.Id, Title = chosen.Title, Level = chosen.Level, Url = chosen.Url, AnswersUrl = chosen.AnswersUrl });
+        RenderSheets();
+        _addSheet.IsEnabled = _sheets.Count < MaxSheets;
     }
 
     // ---------------- קבצים ----------------

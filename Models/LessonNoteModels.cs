@@ -11,6 +11,23 @@ public class LessonNote
     public string? KidId { get; set; }
     public string? StudentName { get; set; }
     public List<LessonFile>? Files { get; set; }
+    /// <summary>דפי עבודה מהספרייה שצורפו לשיעורי הבית.</summary>
+    public List<NoteWorksheet>? Worksheets { get; set; }
+
+    /// <summary>הטקסט של שיעורי הבית, או שם הדף כשיש רק דף עבודה.</summary>
+    [Newtonsoft.Json.JsonIgnore]
+    public string HomeworkText => !string.IsNullOrWhiteSpace(Homework) ? Homework
+        : Worksheets is { Count: > 0 } ? "דף עבודה: " + string.Join(", ", Worksheets.Select(w => w.Title)) : "";
+}
+
+/// <summary>דף עבודה שצורף לסיכום (עותק של הפרטים מהספרייה).</summary>
+public class NoteWorksheet
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string? Level { get; set; }
+    public string Url { get; set; } = "";
+    public string? AnswersUrl { get; set; }
 }
 
 /// <summary>קובץ מצורף לסיכום. Path רק אצל המורה (התלמיד מקבל רק Url).</summary>

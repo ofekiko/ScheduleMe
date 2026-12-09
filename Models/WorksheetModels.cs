@@ -21,6 +21,9 @@ public class Worksheet
     public long Size { get; set; }
     public string? ContentType { get; set; }
     public long At { get; set; }
+    /// <summary>קובץ התשובות (לא חובה). מופיע ככפתור "תשובות" מתחת לדף.</summary>
+    public string? AnswersUrl { get; set; }
+    public long? AnswersSize { get; set; }
 
     [JsonIgnore] public LessonFile AsFile => new() { Name = Name, Size = Size, ContentType = ContentType, Url = Url };
 }

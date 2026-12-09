@@ -135,6 +135,8 @@ public class LessonNotesPage : ContentPage
             });
         }
 
+        if (NoteWorksheets.View(note.Worksheets) is { } sheets) stack.Children.Add(sheets);
+
         var files = (note.Files ?? new List<LessonFile>()).Where(f => !string.IsNullOrEmpty(f.Url)).ToList();
         if (files.Count > 0)
         {

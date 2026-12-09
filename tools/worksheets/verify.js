@@ -416,11 +416,11 @@ function check(s, q) {
 
 let bad = 0, total = 0; const noCheck = [];
 for (const s of sheets.filter(s => !s.field)) { // מדעי המחשב נבדק ב-verify-cs.js
-  const qs = s.gen(rng(s.seed));
+  const qs = s.gen(rng(s.seed)).flatMap(q => q.parts || [q]); // מבחן: כל סעיף נבדק לפי הדף שממנו הגיע
   qs.forEach((q, i) => {
     total++;
     let r;
-    try { r = check(s, q); } catch (e) { r = 'ERROR ' + e.message; }
+    try { r = check(q.src ? { id: q.src } : s, q); } catch (e) { r = 'ERROR ' + e.message; }
     if (r !== true) { bad++; if (r === 'NO CHECKER') noCheck.push(`${s.id}#${i + 1}`); else console.log(`${s.id} #${i + 1}: ${r}\n   Q: ${text(q.q)}\n   A: ${text(q.a)}`); }
   });
 }
@@ -431,12 +431,12 @@ if (noCheck.length) console.log(noCheck.slice(0, 40).join(' '));
 if (process.argv.includes('--mutate')) {
   let caught = 0, tried = 0; const missed = {};
   for (const s of sheets.filter(s => !s.field)) {
-    const qs = s.gen(rng(s.seed));
+    const qs = s.gen(rng(s.seed)).flatMap(q => q.parts || [q]); // מבחן: כל סעיף נבדק לפי הדף שממנו הגיע
     for (const q of qs) {
       const a2 = q.a.replace(/(>[^<]*?)(\d)/, (_, pre, d) => pre + ((+d + 3) % 10));
       if (a2 === q.a) continue;
       tried++;
-      let r; try { r = check(s, { q: q.q, a: a2 }); } catch (e) { r = 'err'; }
+      let r; try { r = check(q.src ? { id: q.src } : s, { q: q.q, a: a2 }); } catch (e) { r = 'err'; }
       if (r !== true) caught++; else missed[s.id] = (missed[s.id] || 0) + 1;
     }
   }

@@ -160,6 +160,60 @@ cw('cs12-rec-w', G12, 'רקורסיה', r => W.rec12(r));
 cw('cs12-oop-w', G12, 'מחלקות ועצמים', r => W.oop12(r));
 cw('cs12-eff-w', G12, 'יעילות', r => W.eff12(r));
 
+// ---------------- מבחני סוף שנה ----------------
+// שאלה לכל נושא של הכיתה, מאותם מחוללים של הדפים אבל עם זרע אחר (שאלות חדשות).
+// שאלה יכולה להיות כמה סעיפים (תרגילים קצרים). parts נשמר כדי שהבודקים יבדקו כל סעיף.
+const EXAM = 'מבחנים', BI = 'בינוני', LET = 'אבגדהוזחטי';
+const exam = (id, grade, field, level, minutes, srcs) => add(id, grade, EXAM, 'מבחן סוף שנה', r => {
+  const n = srcs.length, base = Math.floor(100 / n), extra = 100 - base * n;
+  return srcs.map(({ sheet, parts }, k) => {
+    const ps = r.shuffle(sheet.gen(rng(Math.floor(r.next() * 1e9)))).slice(0, parts).map(p => ({ ...p, src: sheet.id }));
+    const one = ps.length === 1;
+    const how = !sheet.field && sheet.intro ? `${sheet.intro} ` : '';
+    return {
+      pts: base + (k >= n - extra ? 1 : 0),
+      cls: ps.some(p => p.write) ? 'exw' : 'ex',
+      q: how + (one ? ps[0].q : ps.map((p, j) => `<div class="part">${LET[j]}. ${p.q}${p.fig || ''}</div>`).join('')),
+      fig: one ? ps[0].fig : undefined,
+      a: one ? ps[0].a : ps.map((p, j) => `<div class="part">${LET[j]}. ${p.a}</div>`).join(''),
+      parts: ps,
+    };
+  });
+}, { field, level, intro: `זמן: ${minutes} דקות · סך הכל 100 נקודות. כתבו את כל שלבי הפתרון.` });
+
+// מתמטיקה ז'-י': נושא אחד לשאלה, בכל רמה הדף המתאים לה
+const mathOf = g => sheets.filter(s => s.grade === g && !s.field && s.subject !== EXAM);
+const bySubject = list => [...new Set(list.map(s => s.subject))].map(sub => list.filter(s => s.subject === sub));
+for (const [g, key] of [[G7, 'g7'], [G8, 'g8'], [G9, 'g9'], [G10, 'g10']]) {
+  const groups = bySubject(mathOf(g));
+  const pickFor = (lv, k) => grp => {
+    const want = lv === BI ? (k % 2 ? A : B) : lv;
+    return grp.find(s => s.level === want) || grp.find(s => !s.level) || grp[0];
+  };
+  for (const [lv, suf] of [[B, 'b'], [BI, 'm'], [A, 'a']]) {
+    const srcs = groups.flatMap((grp, k) => {
+      const main = pickFor(lv, k)(grp);
+      return lv === B ? [main] : [main, ...grp.filter(s => s !== main && !s.level)];
+    }).slice(0, 10)
+      .map(sheet => ({ sheet, parts: sheet.cols === 2 ? (lv === A ? 3 : 2) : 1 }));
+    exam(`exam-${key}-${suf}`, g, null, lv, ['g7', 'g8', 'g9'].includes(key) ? 90 : 120, srcs);
+  }
+}
+// מתמטיקה י"א-י"ב: מבחן לכל רמת יחידות, שאלה מכל דף של הרמה
+for (const [g, key] of [[G11, 'g11'], [G12, 'g12']]) for (const u of [3, 4, 5]) {
+  const srcs = sheets.filter(s => s.id.startsWith(`${key}-${u}-`)).slice(0, 10)
+    .map(sheet => ({ sheet, parts: sheet.cols === 2 ? 2 : 1 }));
+  exam(`exam-${key}-${u}`, g, null, `${u} יחידות`, u === 3 ? 120 : 150, srcs);
+}
+// מדעי המחשב: בסיסי = מה יודפס (2 סעיפים) + כתיבת קוד אחת; מתקדם = מה יודפס + כל דפי הכתיבה
+for (const [g, key] of [[G7, 'cs7'], [G8, 'cs8'], [G9, 'cs9'], [G10, 'cs10'], [G11, 'cs11'], [G12, 'cs12']]) {
+  const own = sheets.filter(s => s.grade === g && s.field === CSF && s.subject !== EXAM);
+  const trace = own.filter(s => !s.id.endsWith('-w')), write = own.filter(s => s.id.endsWith('-w'));
+  const min = ['cs7', 'cs8', 'cs9'].includes(key) ? 90 : 120;
+  exam(`exam-${key}-b`, g, CSF, B, min, [...trace.map(sheet => ({ sheet, parts: 2 })), ...write.slice(0, 1).map(sheet => ({ sheet, parts: 1 }))]);
+  exam(`exam-${key}-a`, g, CSF, A, min, [...trace.map(sheet => ({ sheet, parts: 1 })), ...write.map(sheet => ({ sheet, parts: 1 }))]);
+}
+
 const CSS = `
 @page { size: A4; margin: 14mm 13mm 14mm 13mm; }
 * { box-sizing: border-box; }
@@ -187,8 +241,11 @@ h1 { font-size: 20pt; font-weight: normal; margin: 0; color: #1F2D5C; }
 .fr > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
 .fr > span:last-child { padding: 0 3px; }
 .sys { display: inline-block; border-right: 2px solid #6B7280; padding-right: 8px; line-height: 1.8; }
-.answers { break-before: page; }
-.answers h2 { font-size: 15pt; font-weight: normal; color: #1F2D5C; border-bottom: 2px solid #1F2D5C; padding-bottom: 4px; margin: 0 0 10px; }
+.pts { color: #6B7280; font-size: .85em; }
+.part { margin-top: 4px; }
+.part .fig { display: inline-block; vertical-align: top; }
+.qs .q.ex { min-height: 50mm; }
+.qs .q.exw { min-height: 90mm; }
 .as { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11.5pt; }
 .as.wide { grid-template-columns: 1fr; }
 .a { display: flex; gap: 8px; align-items: baseline; border-bottom: 1px solid #EEF0F4; padding: 3px 0 5px; break-inside: avoid; }
@@ -207,13 +264,21 @@ pre.out { margin: 0; font-family: Consolas, "Courier New", monospace; font-size:
 function html(s, qs) {
   const gradeLabel = `כיתה ${s.grade}`;
   const sub = [gradeLabel, s.subject, s.level].filter(Boolean).join(' · ');
-  const longAns = qs.some(q => q.a.length > 160);
   return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${s.title}</title><style>${CSS}</style></head><body>
 <header><h1>${s.title}</h1><div class="sub">${sub}</div></header>
 <div class="name"><span>שם:</span><span>תאריך:</span></div>
 ${s.intro ? `<p class="intro">${s.intro}</p>` : ''}
-<div class="qs ${s.cols === 2 ? 'c2' : 'c1'}${s.tall ? ' tall' : ''}">${qs.map((q, i) => `<div class="q"><div class="qh"><span class="n">${i + 1}</span><div class="qt">${q.q}</div>${q.fig || ''}</div><div class="work"></div></div>`).join('\n')}</div>
-<section class="answers"><h2>תשובות</h2><div class="as ${longAns ? 'wide' : ''}">${qs.map((q, i) => `<div class="a"><span class="n">${i + 1}</span><div>${q.a}</div></div>`).join('\n')}</div></section>
+<div class="qs ${s.cols === 2 ? 'c2' : 'c1'}${s.tall ? ' tall' : ''}">${qs.map((q, i) => `<div class="q${q.cls ? ' ' + q.cls : ''}"><div class="qh"><span class="n">${i + 1}</span><div class="qt">${q.pts ? `<span class="pts">(${q.pts} נקודות)</span> ` : ''}${q.q}</div>${q.fig || ''}</div><div class="work"></div></div>`).join('\n')}</div>
+</body></html>`;
+}
+
+/** קובץ התשובות: אותה כותרת עם "תשובות", בלי שורת שם ותאריך. */
+function answersHtml(s, qs) {
+  const sub = [`כיתה ${s.grade}`, s.subject, s.level].filter(Boolean).join(' · ');
+  const longAns = qs.some(q => q.a.length > 160);
+  return `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${s.title} - תשובות</title><style>${CSS}</style></head><body>
+<header><h1>${s.title} - תשובות</h1><div class="sub">${sub}</div></header>
+<div class="as ${longAns ? 'wide' : ''}">${qs.map((q, i) => `<div class="a"><span class="n">${i + 1}</span><div>${q.a}</div></div>`).join('\n')}</div>
 </body></html>`;
 }
 
@@ -229,18 +294,20 @@ const htmlOnly = process.argv.includes('--html-only');
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 
 const manifest = [];
+const size = file => { const p = path.join(outDir, file); return fs.existsSync(p) ? fs.statSync(p).size : 0; };
+// HTML → PDF (ה-HTML נשמר תמיד, ה-PDF רק בלי --html-only)
+const print = (name, doc, pdf) => {
+  const hp = path.join(tmpDir, `${name}.html`);
+  fs.writeFileSync(hp, doc);
+  if (pdf) execFileSync(edge, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--user-data-dir=${path.join(tmpDir, 'edge-profile')}`, `--print-to-pdf=${path.join(outDir, name + '.pdf')}`, 'file:///' + hp.replace(/\\/g, '/')], { stdio: 'ignore', timeout: 60000 });
+};
 for (const s of sheets) {
   const qs = s.gen(rng(s.seed));
-  const file = `${s.id}.pdf`;
-  const h = html(s, qs);
-  const hp = path.join(tmpDir, `${s.id}.html`);
-  fs.writeFileSync(hp, h);
-  if (!htmlOnly && (!only || s.id.startsWith(only))) {
-    const pdf = path.join(outDir, file);
-    execFileSync(edge, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--user-data-dir=${path.join(tmpDir, 'edge-profile')}`, `--print-to-pdf=${pdf}`, 'file:///' + hp.replace(/\\/g, '/')], { stdio: 'ignore', timeout: 60000 });
-  }
-  const pdfPath = path.join(outDir, file);
-  manifest.push({ id: s.id, grade: s.grade, field: s.field, subject: s.subject, title: s.title, level: s.level, file, questions: qs.length, size: fs.existsSync(pdfPath) ? fs.statSync(pdfPath).size : 0 });
+  const file = `${s.id}.pdf`, answers = `${s.id}-answers.pdf`;
+  const pdf = !htmlOnly && (!only || s.id.startsWith(only));
+  print(s.id, html(s, qs), pdf);
+  print(`${s.id}-answers`, answersHtml(s, qs), pdf);
+  manifest.push({ id: s.id, grade: s.grade, field: s.field, subject: s.subject, title: s.title, level: s.level, file, answers, questions: qs.length, size: size(file), answersSize: size(answers) });
 }
 fs.writeFileSync(path.join(tmpDir, 'manifest.json'), JSON.stringify(manifest, null, 1));
 console.log(`${manifest.length} sheets, ${manifest.reduce((s, x) => s + x.questions, 0)} questions`);
