@@ -329,7 +329,7 @@ html, body { overflow-x: clip; }
 /* ---------------- קביעת שיעור (מסך 1) ---------------- */
 .booking-form .choice-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .booking-form .choice { flex: 0 1 auto; padding: 9px 16px; }
-.booking-form .choice.on { background: var(--primary); border-color: var(--primary); color: #fff; }.booking-form .section-label { text-align: center; }
+.booking-form .choice.on, .wait-form .choice.on { background: var(--primary); border-color: var(--primary); color: #fff; }.booking-form .section-label { text-align: center; }
 
 /* בלי הדגשה בכלל (גם בכותרות ובתגיות שהדפדפן מדגיש מעצמו) */
 h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400; }
@@ -456,7 +456,7 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
 .mp-nav:hover { background: var(--tab-selected); }
 .choice { background: var(--glass-strong); border: 1px solid var(--soft-stroke); border-radius: 14px; }
 .choice.on { background: var(--tab-selected); border-color: var(--primary); color: var(--primary-dark); }
-.booking-form .choice.on { background: var(--hero); border-color: transparent; color: #fff; box-shadow: var(--btn-shadow); }
+.booking-form .choice.on, .wait-form .choice.on { background: var(--hero); border-color: transparent; color: #fff; box-shadow: var(--btn-shadow); }
 .wait-cta-btn { background: rgba(254, 243, 199, .85); border: 1px solid #FDE68A; }
 .vac-card { background: var(--glass); border: 1px solid var(--glass-stroke); box-shadow: var(--card-shadow); color: var(--muted); }
 .vac-emoji .icon { color: var(--violet); }
@@ -811,7 +811,7 @@ html.flat .btn.danger { background: var(--danger); }
 html.flat .field-input { background: var(--f-surface); border: 1px solid var(--line); border-radius: 8px; }
 html.flat .field-input:focus { border-color: var(--f-accent-ink); box-shadow: none; background: var(--f-surface); }
 html.flat .choice, html.flat .chip, html.flat .slot, html.flat .slot-wrap .slot, html.flat .slot-col .slot { border-radius: 8px; background: var(--f-surface); }
-html.flat .booking-form .choice.on, html.flat .slot.here, html.flat .slot-col .slot.here,
+html.flat .booking-form .choice.on, html.flat .wait-form .choice.on, html.flat .slot.here, html.flat .slot-col .slot.here,
 html.flat .slot-wrap .slot.sel { background: var(--f-accent); border-color: var(--f-accent); color: #fff; box-shadow: none; }
 html.flat .slot-cta { background: var(--f-accent); border-radius: 8px; box-shadow: none; }
 html.flat .seg button.on { background: var(--f-accent); color: #fff; box-shadow: none; }
@@ -887,7 +887,7 @@ html.flat .btn, html.flat .btn.small, html.flat .push-on, html.flat .hero-btn, h
 html.flat .btn.primary, html.flat .push-on { background: var(--sd-cta); box-shadow: var(--sd-press); }
 html.flat .field-input:focus { box-shadow: var(--sd-ring); }
 html.flat .choice, html.flat .chip, html.flat .slot, html.flat .slot-wrap .slot, html.flat .slot-col .slot { border-radius: 12px; box-shadow: var(--sd-card); }
-html.flat .booking-form .choice.on, html.flat .slot-wrap .slot.sel { background: var(--sd-cta); box-shadow: var(--sd-press); }
+html.flat .booking-form .choice.on, html.flat .wait-form .choice.on, html.flat .slot-wrap .slot.sel { background: var(--sd-cta); box-shadow: var(--sd-press); }
 html.flat .slot.here, html.flat .slot-col .slot.here { box-shadow: none; }
 html.flat .slot-cta { background: var(--sd-cta); border-radius: 12px; box-shadow: var(--sd-press); }
 html.flat .seg button.on { background: var(--sd-cta); box-shadow: var(--sd-press); }
