@@ -367,7 +367,7 @@ export function lessonCard(l, onclick, past = false) {
     if (l.IsOnline) meta.push(h("span", { class: "meta" }, icon("videocam"), "אונליין"));
     if (l.Files && l.Files.length) meta.push(h("span", { class: "meta" }, icon("attach_file"), l.Files.length));
     // נקבע עכשיו: אפשר לבטל/לשנות בלי מגבלה עוד כמה דקות (נרשם בטעות)
-    if (!past && graceLeft(l) > 0 && insideNoCancel(l)) meta.push(h("span", { class: "meta" }, icon("undo"), `אפשר לבטל עוד ${graceLeft(l)} דק'`));
+    if (!past && !l.Pending && graceLeft(l) > 0 && insideNoCancel(l)) meta.push(h("span", { class: "meta" }, icon("undo"), `אפשר לבטל עוד ${graceLeft(l)} דק'`));
     return h(onclick ? "button" : "div", { class: `lesson-card${past ? " past" : ""}${onclick ? "" : " static"}`, onclick },
         h("div", { class: "lc-main" }, h("div", { class: "lc-title" }, lessonTitle(l)), h("div", { class: "meta-row" }, meta)),
         h("div", { class: "lc-time" }, l.StartTimeString));

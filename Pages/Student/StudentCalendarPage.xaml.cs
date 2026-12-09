@@ -568,7 +568,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 // נקבע עכשיו בתוך חלון "אי אפשר לבטל": אפשר בכל זאת לבטל/לשנות עוד כמה דקות (נרשם בטעות).
                 // שיעור רחוק יותר - אפשר לבטל ממילא, אז לא מציגים את זה.
                 int graceLeft = GraceMinutesLeft(lesson);
-                if (graceLeft > 0 && InsideNoCancelWindow(lesson)) meta.Add(Theme.Meta("undo", $"אפשר לבטל עוד {graceLeft} דק'", Theme.CardMeta));
+                if (!lesson.Pending && graceLeft > 0 && InsideNoCancelWindow(lesson)) meta.Add(Theme.Meta("undo", $"אפשר לבטל עוד {graceLeft} דק'", Theme.CardMeta));
                 string title = (lesson.KidId != null ? $"{lesson.StudentName} · " : "") + (lesson.Subject ?? "שיעור");
                 var card = Theme.LessonCard(title, lesson.StartTimeString, meta);
                 card.Margin = new Thickness(0, 0, 0, 8);
