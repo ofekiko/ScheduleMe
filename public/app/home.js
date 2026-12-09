@@ -11,6 +11,7 @@ import { whatsApp, refreshUnread } from "./menu.js";
 import { pushBanner } from "./push.js";
 import { addToCalendar } from "./calexport.js";
 import { detailRows, detailTitle } from "./details.js";
+import { showGuideIfFirstTime } from "./guide.js";
 
 const firstName = n => String(n || "").trim().split(/\s+/)[0] || "";
 
@@ -70,6 +71,7 @@ export async function renderHome() {
         } catch { }
     }
     paintHome(cards, sched, notes);
+    showGuideIfFirstTime(); // "איך זה עובד" - פעם אחת, אחרי שהחוקים (שעות הביטול) נטענו
 }
 
 function paintHome(cards, sched, notes) {

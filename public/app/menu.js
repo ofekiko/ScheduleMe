@@ -6,6 +6,7 @@ import { auth, loadMessages, markMessagesSeen, deleteMessage, TEACHER_PHONE } fr
 import { h, icon, confirmBox, sheet, spinner, alertBox } from "./ui.js";
 import { state } from "./state.js";
 import { screen, go, logout } from "./main.js";
+import { showGuide } from "./guide.js";
 
 // ---------------- הודעות שלא נקראו ----------------
 
@@ -82,6 +83,7 @@ export function openMenu() {
         h("div", { class: "drawer-line" }),
         appearancePicker(),
         h("div", { class: "drawer-line" }),
+        item("help", "איך זה עובד", showGuide),
         item("support_agent", "צור קשר", contact),
         isStandalone() ? null : item("install_mobile", "התקנה במסך הבית", installHelp),
         item("gavel", "תקנון", () => window.open("/terms/", "_blank")),

@@ -72,6 +72,7 @@ public static class StudentMenu
                 Children = { new Label { Text = "מראה", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }, Appearance.Picker() }
             },
             Line(),
+            Item("help", "איך זה עובד", () => go(() => StudentGuide.Show(popups))),
             Item("support_agent", "צור קשר", () => go(() => ShowContact(popups))),
             Item("gavel", "תקנון", () => go(() => page.Navigation.PushAsync(new TermsPage()))),
             Item("shield", "פרטיות ואבטחה", () => go(() => page.Navigation.PushAsync(new PrivacyPolicyPage()))),

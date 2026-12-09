@@ -261,7 +261,7 @@ public partial class LoginPage : ContentPage
     }
 
     /// <summary>מאנדרואיד 13 צריך לבקש הרשאה להצגת התראות, אחרת התזכורות נחסמות בשקט.</summary>
-    private static async Task RequestNotificationPermission()
+    internal static async Task RequestNotificationPermission()
     {
 #if ANDROID
         try

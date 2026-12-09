@@ -43,7 +43,8 @@ public class StudentHomePage : ContentPage
         base.OnAppearing();
         PaintGreeting();
         await Load();
-        _watcher.Start(Load); // שינוי ביומן (גם מטלפון אחר) - המסך מתעדכן לבד
+        _watcher.Start(Load);
+        await StudentGuide.ShowIfFirstTime(_popups); // "איך זה עובד" - פעם אחת בכניסה הראשונה // שינוי ביומן (גם מטלפון אחר) - המסך מתעדכן לבד
     }
 
     private readonly ScheduleWatcher _watcher = new();
