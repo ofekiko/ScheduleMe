@@ -185,6 +185,11 @@
       ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       ".write": false
     },
+    // מתי היומן השתנה לאחרונה (רק זמן, בלי פרטים) - כל משתמש מחובר מאזין ומרענן. רק השרת כותב.
+    "ScheduleStamp": {
+      ".read": "auth != null",
+      ".write": false
+    },
     "WaitlistHolds": {
       // שעה ששמורה למי שקיבל הודעה מרשימת ההמתנה - רק השרת כותב
       ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",

@@ -32,6 +32,10 @@ const maintenance = require("./maintenance");
 exports.dailyBackup = maintenance.dailyBackup;
 exports.dailyErrorDigest = maintenance.dailyErrorDigest;
 
+// "היומן השתנה" - האפליקציה והאתר מתרעננים לבד
+const scheduleStamp = require("./scheduleStamp");
+Object.assign(exports, scheduleStamp);
+
 // רשימת המתנה
 const waitlist = require("./waitlist");
 exports.joinWaitlist = waitlist.joinWaitlist;

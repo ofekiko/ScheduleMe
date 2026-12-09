@@ -53,6 +53,17 @@ async function reload() {
     draw();
 }
 
+/** היומן השתנה (גם ממכשיר אחר): טוענים מחדש בשקט, בלי הודעת שגיאה. */
+export async function refreshCalendar() {
+    const [from, to] = rangeFor(cal.selected);
+    try {
+        const result = await api.getSchedule(from, to);
+        cal.days = {}; cal.loadedWeeks.clear(); cal.vacations = {};
+        apply(result, from, to);
+        draw();
+    } catch { }
+}
+
 async function ensureWeek(date) {
     if (cal.loadedWeeks.has(weekStart(date))) return draw();
     draw();
@@ -247,6 +258,11 @@ function draw() {
     drawHeader();
     body.replaceChildren();
     const s = cal.selected, r = state.rules;
+
+    // "חזרה להיום": צף מעל הטאבים, רק כשנבחר יום אחר (ומוסתר כשכפתור הקביעה מוצג)
+    const todayDate = israelNow().date;
+    body.classList.toggle("has-today", s !== todayDate);
+    if (s !== todayDate) body.append(h("button", { class: "today-fab", onclick: () => goTo(todayDate) }, icon("today"), "חזרה להיום"));
 
     if (cal.moving) {
         body.append(h("div", { class: "banner info" }, icon("swap_horiz"),

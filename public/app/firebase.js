@@ -6,7 +6,7 @@ import {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
     sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, get, set, update, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, get, set, update, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { getStorage, ref as storageRef, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
@@ -114,6 +114,19 @@ export async function loadWorksheets() {
 }
 
 /** טוקן התראות של דפדפן (push.js). */
+/**
+ * מאזין ל"היומן השתנה" (/ScheduleStamp/At, השרת מעדכן בכל שינוי) וקורא ל-onChange - לא על הערך הראשון.
+ * מחזיר פונקציה שמפסיקה להאזין.
+ */
+export function watchSchedule(onChange) {
+    let last;
+    return onValue(ref(db, "ScheduleStamp/At"), snap => {
+        const v = snap.val();
+        if (last === undefined) { last = v; return; }
+        if (v !== last) { last = v; onChange(); }
+    }, () => { });
+}
+
 export const savePushToken = (uid, id, data) => set(ref(db, `Students/${uid}/WebPush/${id}`), data);
 export const removePushToken = (uid, id) => remove(ref(db, `Students/${uid}/WebPush/${id}`));
 

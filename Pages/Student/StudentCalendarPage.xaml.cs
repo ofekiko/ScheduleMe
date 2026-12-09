@@ -48,6 +48,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     public StudentCalendarPage(string studentName, string studentEmail)
     {
         InitializeComponent();
+        TodayButton.OnTap(() => OnTodayClicked(null, EventArgs.Empty));
         _studentName = studentName;
         _studentEmail = studentEmail;
 
@@ -83,6 +84,15 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         base.OnAppearing();
         _ = AppLog.FlushPendingCrash(); // קריסה מההפעלה הקודמת, אם הייתה
         await LoadLessonsFromCloud();
+        _watcher.Start(LoadLessonsFromCloud); // שינוי ביומן (גם מטלפון אחר) - המסך מתעדכן לבד
+    }
+
+    private readonly ScheduleWatcher _watcher = new();
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _watcher.Stop();
     }
 
     private static DateTime WeekStart(DateTime date) => date.Date.AddDays(-(int)date.DayOfWeek);
@@ -231,6 +241,20 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private void UpdateWeekDisplay()
     {
         CurrentMonthLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
+        UpdateTodayButton();
+    }
+
+    /// <summary>"חזרה להיום" מופיע רק כשנבחר יום אחר; אז יש גם מקום מתחת לשעה האחרונה, שהכפתור לא יסתיר אותה.</summary>
+    private void UpdateTodayButton()
+    {
+        bool show = _currentSelectedDate.Date != IsraelTime.Today;
+        TodayButton.IsVisible = show;
+        TimeSlotsLayout.Padding = new Thickness(16, 8, 16, show ? 76 : 24);
+        if (!show) return;
+        TodayButton.Background = Theme.HeroBrush;
+        TodayButton.Shadow = Theme.ButtonShadow;
+        TodayButtonIcon.TextColor = Theme.OnPrimary;
+        TodayButtonText.TextColor = Theme.OnPrimary;
     }
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה, שבת = מעומעם.</summary>

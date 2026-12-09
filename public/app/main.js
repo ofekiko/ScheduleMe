@@ -7,7 +7,8 @@
 import { auth, onAuthStateChanged, signOut, login, register, resetPassword, loadProfile, saveProfile, TEACHER_EMAIL } from "./firebase.js";
 import { h, icon, alertBox, confirmBox, dismissAll, spinner, withEye } from "./ui.js";
 import { state, GRADES, UNITS } from "./state.js";
-import { renderCalendar } from "./calendar.js";
+import { renderCalendar, refreshCalendar } from "./calendar.js";
+import { watchSchedule } from "./firebase.js";
 import { renderLessons } from "./lessons.js";
 import { renderDetails, kidsEditor } from "./profile.js";
 import { renderHome } from "./home.js";
@@ -287,13 +288,33 @@ async function startSession() {
     try { localStorage.setItem(cacheKey, JSON.stringify(state.profile)); } catch { }
     state.user = u;
     refreshPush(); // ברקע
+    startScheduleWatch();
     const openHome = launchedFresh && currentRoute() === "calendar";
     launchedFresh = false;
     if (openHome || ["login", "register", ""].includes(currentRoute())) go("home");
     else route();
 }
 
+// ---------------- היומן מתעדכן לבד ----------------
+let stopScheduleWatch = null, scheduleTimer = null;
+
+/** שינוי ביומן (גם מטלפון או ממחשב אחר): מרעננים את המסך הפתוח - אבל לא כשחלון פתוח (באמצע קביעה). */
+function startScheduleWatch() {
+    if (stopScheduleWatch) return;
+    stopScheduleWatch = watchSchedule(() => {
+        clearTimeout(scheduleTimer);
+        scheduleTimer = setTimeout(() => {
+            if (!state.user || document.querySelector(".overlay")) return;
+            const r = currentRoute();
+            if (r === "calendar") refreshCalendar();
+            else if (r === "home" || r === "") renderHome();
+            else if (r === "lessons") renderLessons();
+        }, 1200);
+    });
+}
+
 export async function logout() {
+    if (stopScheduleWatch) { stopScheduleWatch(); stopScheduleWatch = null; }
     // ההתראות ממשיכות להגיע גם אחרי התנתקות (כמו באפליקציה), לכן לא מוחקים את הטוקן
     const uid = auth.currentUser && auth.currentUser.uid;
     if (uid) { localStorage.removeItem("profile_" + uid); localStorage.removeItem("home_snapshot_" + uid); }

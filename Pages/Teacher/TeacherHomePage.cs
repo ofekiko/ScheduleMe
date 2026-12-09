@@ -47,6 +47,15 @@ public class TeacherHomePage : ContentPage
         base.OnAppearing();
         _ = AppLog.FlushPendingCrash(); // קריסה מההפעלה הקודמת, אם הייתה
         await Load();
+        _watcher.Start(Load); // שינוי ביומן (גם מטלפון אחר) - המסך מתעדכן לבד
+    }
+
+    private readonly ScheduleWatcher _watcher = new();
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _watcher.Stop();
     }
 
     private TeacherTabs? Tabs

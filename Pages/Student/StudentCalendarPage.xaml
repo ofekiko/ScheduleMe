@@ -51,6 +51,15 @@
             </ScrollView>
         </Grid>
 
+        <!-- "חזרה להיום": צף מעל סרגל הטאבים, מופיע רק כשנבחר יום אחר (הצבעים נקבעים בקוד, לפי מצב בהיר/כהה) -->
+        <Border x:Name="TodayButton" IsVisible="False" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,16"
+                Padding="18,10" StrokeThickness="0" StrokeShape="RoundRectangle 22">
+            <HorizontalStackLayout Spacing="8">
+                <Label x:Name="TodayButtonIcon" Text="today" FontFamily="MaterialIcons" FontSize="20" VerticalOptions="Center" />
+                <Label x:Name="TodayButtonText" Text="חזרה להיום" FontSize="15" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+        </Border>
+
         <!-- החלונות הקופצים המשותפים (Controls/PopupHost.xaml) -->
         <controls:PopupHost x:Name="Popups" />
     </Grid>

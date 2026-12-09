@@ -53,6 +53,15 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         base.OnAppearing();
         _ = AppLog.FlushPendingCrash(); // קריסה מההפעלה הקודמת, אם הייתה
         await LoadLessonsFromCloud();
+        _watcher.Start(LoadLessonsFromCloud); // שינוי ביומן (גם מטלפון אחר) - המסך מתעדכן לבד
+    }
+
+    private readonly ScheduleWatcher _watcher = new();
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _watcher.Stop();
     }
 
     private static DateTime WeekStart(DateTime date) => date.Date.AddDays(-(int)date.DayOfWeek);

@@ -43,6 +43,15 @@ public class StudentHomePage : ContentPage
         base.OnAppearing();
         PaintGreeting();
         await Load();
+        _watcher.Start(Load); // שינוי ביומן (גם מטלפון אחר) - המסך מתעדכן לבד
+    }
+
+    private readonly ScheduleWatcher _watcher = new();
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _watcher.Stop();
     }
 
     /// <summary>בוקר טוב (5-12) / צהריים טובים (12-17) / ערב טוב, והתאריך.</summary>
