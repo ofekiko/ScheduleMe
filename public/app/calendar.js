@@ -33,6 +33,7 @@ function rangeFor(date) {
 function apply(result, from, to) {
     if (result.rules) Object.assign(state.rules, result.rules);
     cal.cancelMinHours = result.cancelMinHours ?? state.rules.cancelMinHours;
+    if (result.prices) cal.prices = result.prices; // המחיר לכל אורך שיעור (לתלמיד הזה)
     for (const [d, entries] of Object.entries(result.days || {})) { cal.days[d] = entries; cal.waitlist.delete(d); delete cal.waitTimes[d]; }
     for (const d of result.waitlistDates || []) cal.waitlist.add(d);
     Object.assign(cal.waitTimes, result.waitlistTimes || {});
@@ -400,7 +401,8 @@ function availableLengths(date, time) {
 function choiceRow(options, get, set) {
     const row = h("div", { class: "choice-row" });
     const paint = () => [...row.children].forEach((b, i) => b.classList.toggle("on", options[i].value === get()));
-    options.forEach(o => row.append(h("button", { class: "choice", type: "button", onclick: () => { set(o.value); paint(); } }, o.icon ? icon(o.icon) : null, o.text)));
+    options.forEach(o => row.append(h("button", { class: "choice", type: "button", onclick: () => { set(o.value); paint(); } }, o.icon ? icon(o.icon) : null, o.text,
+        o.sub ? h("small", { class: "choice-sub" }, o.sub) : null)));
     paint();
     return row;
 }
@@ -414,7 +416,7 @@ async function bookingOptions(date, time, kids, lengths, current, { title = "ק�
         kids.length ? label("עבור מי השיעור") : null,
         kids.length ? choiceRow(kids.map(([id, k]) => ({ text: k.FullName, value: id })), () => c.kidId, v => { c.kidId = v; }) : null,
         label("משך"),
-        choiceRow(lengths.map(m => ({ text: lengthText(m), value: m })), () => c.duration, v => { c.duration = v; }),
+        choiceRow(lengths.map(m => ({ text: lengthText(m), value: m, sub: cal.prices?.[m] ? `${cal.prices[m]} ₪` : null })), () => c.duration, v => { c.duration = v; }),
         label("מקצוע"),
         choiceRow(SUBJECTS.map(s => ({ text: s, value: s, icon: s === "מדעי המחשב" ? "code" : "functions" })), () => c.subject, v => { c.subject = v; }),
         showOnline ? label("איפה") : null,

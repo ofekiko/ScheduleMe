@@ -20,6 +20,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     // עד כמה שעות לפני השיעור אפשר לבטל - מגיע מהשרת (RULES.cancelMinHours) עם כל טעינת יומן.
     private int _cancelMinHours = 4;
+    // המחיר של כל אורך שיעור לתלמיד הזה (מהשרת). null - המורה לא הגדיר מחירים.
+    private Dictionary<int, decimal>? _prices;
 
     private string _studentName;
     private string _studentEmail;
@@ -140,6 +142,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private void ApplySchedule(ScheduleResult result, DateTime from, DateTime to)
     {
         _cancelMinHours = result.CancelMinHours;
+        if (result.Prices != null) _prices = result.Prices;
         foreach (var (dateStr, entries) in result.Days)
         {
             _days[dateStr] = entries;

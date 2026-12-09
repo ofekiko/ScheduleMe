@@ -329,6 +329,8 @@ html, body { overflow-x: clip; }
 /* ---------------- קביעת שיעור (מסך 1) ---------------- */
 .booking-form .choice-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .booking-form .choice { flex: 0 1 auto; padding: 9px 16px; }
+.choice-sub { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.choice.on .choice-sub { color: inherit; opacity: .8; }
 .booking-form .choice.on { background: var(--primary); border-color: var(--primary); color: #fff; }.booking-form .section-label { text-align: center; }
 
 /* בלי הדגשה בכלל (גם בכותרות ובתגיות שהדפדפן מדגיש מעצמו) */

@@ -121,6 +121,9 @@ public class ScheduleResult
 
     public ScheduleRules? Rules { get; set; }
 
+    /// <summary>תלמיד: המחיר לפי אורך השיעור בדקות (עם מחיר מיוחד אם יש). null אם אין מחירים.</summary>
+    public Dictionary<int, decimal>? Prices { get; set; }
+
     public Dictionary<string, List<ScheduleEntry>> Days { get; set; } = new();
     public List<ScheduleEntry>? History { get; set; }
 

@@ -64,9 +64,11 @@ public partial class StudentCalendarPage
     }
 
     /// <summary>שורת "כפתורי בחירה": אחד מסומן בכחול, לחיצה מחליפה. iconFor - אייקון ליד הטקסט (לא חובה).</summary>
-    internal static View ChoiceRow<T>(IEnumerable<(string Text, T Value)> options, Func<T> get, Action<T> set, Func<T, string>? iconFor = null)
+    internal static View ChoiceRow<T>(IEnumerable<(string Text, T Value)> options, Func<T> get, Action<T> set, Func<T, string>? iconFor = null,
+                                      Func<T, string?>? subFor = null)
     {
         var icons = new List<Label?>();
+        var subs = new List<Label?>();
         var row = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, JustifyContent = Microsoft.Maui.Layouts.FlexJustify.Center };
         var chips = new List<(Border Chip, Label Label, T Value)>();
         void Paint()
@@ -81,19 +83,27 @@ public partial class StudentCalendarPage
             }
             for (int i = 0; i < icons.Count; i++)
                 if (icons[i] is { } ic) ic.TextColor = EqualityComparer<T>.Default.Equals(chips[i].Value, get()) ? Theme.OnPrimary : Theme.Slate;
+            for (int i = 0; i < subs.Count; i++)
+                if (subs[i] is { } sub) sub.TextColor = EqualityComparer<T>.Default.Equals(chips[i].Value, get()) ? Theme.OnPrimary.WithAlpha(0.8f) : Theme.TextMuted;
         }
         foreach (var (text, value) in options)
         {
             var label = new Label { Text = text, FontSize = 15, HorizontalTextAlignment = TextAlignment.Center, VerticalOptions = LayoutOptions.Center };
             Label? iconLabel = iconFor != null ? Theme.Icon(iconFor(value), Theme.Slate, 18) : null;
             icons.Add(iconLabel);
+            // שורה קטנה מתחת לטקסט (למשל המחיר של האורך)
+            string? subText = subFor?.Invoke(value);
+            Label? subLabel = string.IsNullOrEmpty(subText) ? null
+                : new Label { Text = subText, FontSize = Theme.FontSmall, HorizontalTextAlignment = TextAlignment.Center };
+            subs.Add(subLabel);
+            View main = iconLabel == null ? label : new HorizontalStackLayout { Spacing = 6, Children = { iconLabel, label } };
             var chip = new Border
             {
                 StrokeThickness = 1,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                 Padding = new Thickness(14, 9),
                 Margin = new Thickness(4, 0, 4, 8),
-                Content = iconLabel == null ? label : new HorizontalStackLayout { Spacing = 6, Children = { iconLabel, label } }
+                Content = subLabel == null ? main : new VerticalStackLayout { Spacing = 1, Children = { main, subLabel } }
             };
             var v = value;
             chip.OnTap(() => { set(v); Paint(); });
@@ -135,7 +145,8 @@ public partial class StudentCalendarPage
             content.Children.Add(ChoiceRow(kids.Select(k => (k.Value.FullName, (string?)k.Key)), () => kidId, v => kidId = v));
         }
         content.Children.Add(Centered(Theme.SectionLabel("משך")));
-        content.Children.Add(ChoiceRow(lengths.Select(m => (DurationText(m), m)), () => duration, v => duration = v));
+        content.Children.Add(ChoiceRow(lengths.Select(m => (DurationText(m), m)), () => duration, v => duration = v,
+            subFor: m => _prices != null && _prices.TryGetValue(m, out var p) ? $"{p:0.##} ₪" : null));
         content.Children.Add(Centered(Theme.SectionLabel("מקצוע")));
         content.Children.Add(ChoiceRow(Subjects.Select(s => (s, s)), () => subject, v => subject = v, SubjectIcon));
         if (withOnline)
