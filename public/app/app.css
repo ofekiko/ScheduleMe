@@ -965,3 +965,11 @@ html.graphite .ws-dl { color: #9FB2E6; }
 .tab { min-width: 0; padding-inline: 1px; white-space: nowrap; overflow: hidden; }
 @media (max-width: 370px) { .tab { font-size: 11px; } }
 .lesson-card .meta.warn, .meta.warn { color: var(--warning); }
+
+/* לוח השיעורים: כותרת עם אייקון ומספר */
+.board-head { display: flex; align-items: center; gap: 8px; margin: 8px 2px 10px; }
+.board-head.later { margin-top: 22px; }
+.bh-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--tab-selected); color: var(--primary-dark); display: inline-flex; align-items: center; justify-content: center; }
+.bh-icon .icon { font-size: 19px; }
+.bh-title { font-size: 17px; color: var(--primary-dark); flex: 1; }
+.bh-count { font-size: 12px; color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); border-radius: 10px; padding: 2px 9px; }

@@ -30,7 +30,7 @@ export async function renderLessons() {
     }
 
     notesCache = null;
-    list.replaceChildren(h("div", { class: "section-label" }, "השיעורים הקרובים"));
+    list.replaceChildren(sectionHeader("event", "השיעורים הקרובים", upcoming.length || null));
     if (!upcoming.length) list.append(h("p", { style: "color:var(--muted);font-size:14px" }, "אין שיעורים מתוכננים. אפשר לקבוע במסך \"קביעת שיעור\"."));
     // לכל שיעור קרוב: "פרטי שיעור" (כמו במסך הבית) ו"הערות וקבצים"
     for (const l of upcoming) {
@@ -42,7 +42,7 @@ export async function renderLessons() {
     }
 
     if (history.length) {
-        list.append(h("div", { class: "section-label" }, "שיעורים שהתקיימו (3 החודשים האחרונים)"));
+        list.append(sectionHeader("history", "שיעורים שהתקיימו", "3 חודשים", true));
         for (const l of history) {
             const card = lessonCard(l, () => showPastLesson(l), true);
             if (l.HasNote) card.querySelector(".meta-row").append(h("span", { class: "meta" }, icon("menu_book"), "יש סיכום"));
@@ -155,4 +155,11 @@ export async function saveLessonFiles(lesson, kept, added) {
     for (const f of added) all.push(await uploadStudentFile(f));
     const res = await api.setLessonAttachments(lesson, all);
     lesson.Files = res.files || all;
+}
+
+/** כותרת של חלק בלוח: אייקון בריבוע קטן, הכותרת, ומצד שני כמה שיעורים יש (או התקופה). */
+function sectionHeader(ic, title, count, later = false) {
+    return h("div", { class: `board-head${later ? " later" : ""}` },
+        h("span", { class: "bh-icon" }, icon(ic)), h("span", { class: "bh-title" }, title),
+        count ? h("span", { class: "bh-count" }, String(count)) : null);
 }

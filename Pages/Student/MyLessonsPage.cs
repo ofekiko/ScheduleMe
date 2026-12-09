@@ -65,7 +65,7 @@ public class MyLessonsPage : ContentPage
         if (sig == _shownSig) return;
         _shownSig = sig;
         _list.Children.Clear();
-        _list.Children.Add(Theme.SectionLabel("השיעורים הקרובים"));
+        _list.Children.Add(SectionHeader("event", "השיעורים הקרובים", upcoming.Count > 0 ? upcoming.Count.ToString() : null));
         if (upcoming.Count == 0)
             _list.Children.Add(new Label { Text = "אין שיעורים מתוכננים. אפשר לקבוע במסך \"קביעת שיעור\".", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 4, 2, 8) });
         foreach (var lesson in upcoming)
@@ -91,7 +91,7 @@ public class MyLessonsPage : ContentPage
         _notesCache = null; // הסיכומים נטענים מחדש בפעם הבאה שפותחים שיעור שהיה
         if (history.Count > 0)
         {
-            _list.Children.Add(Theme.SectionLabel("שיעורים שהתקיימו (3 החודשים האחרונים)"));
+            _list.Children.Add(SectionHeader("history", "שיעורים שהתקיימו", "3 חודשים", top: 18));
             foreach (var lesson in history)
             {
                 var card = Card(lesson, past: true);
@@ -100,6 +100,33 @@ public class MyLessonsPage : ContentPage
                 _list.Children.Add(card);
             }
         }
+    }
+
+/// <summary>כותרת של חלק בלוח: אייקון בריבוע קטן, הכותרת, ומצד שני כמה שיעורים יש (או התקופה).</summary>
+    private static View SectionHeader(string icon, string title, string? count, double top = 6)
+    {
+        var g = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 8, Margin = new Thickness(2, top, 2, 8)
+        };
+        g.Add(new Border
+        {
+            BackgroundColor = Theme.ButtonBg, StrokeThickness = 0,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+            WidthRequest = 32, HeightRequest = 32,
+            Content = Theme.Icon(icon, Theme.PrimaryText, 19).Also(i => { i.HorizontalOptions = LayoutOptions.Center; i.VerticalOptions = LayoutOptions.Center; })
+        }, 0, 0);
+        g.Add(new Label { Text = title, FontSize = 17, TextColor = Theme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 1, 0);
+        if (count != null)
+            g.Add(new Border
+            {
+                BackgroundColor = Theme.ButtonBg, StrokeThickness = 0,
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+                Padding = new Thickness(9, 2), VerticalOptions = LayoutOptions.Center,
+                Content = new Label { Text = count, FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }
+            }, 2, 0);
+        return g;
     }
 
     private static async void Run(Func<Task> action, string name)
