@@ -32,14 +32,51 @@ async function findStudentByEmail(email) {
 
 const SITE_URL = "https://schedule-me-tutor.web.app";
 
-/** לאן אפשר לשלוח פוש לתלמיד: האפליקציה (FcmToken) וכל דפדפן שהפעיל התראות (WebPush). */
-function pushTargets(uid, student) {
+const MAX_PHONES = 5;
+
+/**
+ * הטלפונים של חשבון: Devices (טוקן לכל טלפון, הכי חדשים קודם, עד MAX_PHONES) + FcmToken הישן.
+ * base = הנתיב של החשבון במסד (Students/{uid} או TeacherDevice).
+ */
+function phoneTargets(base, record) {
     const targets = [];
-    if (student && student.FcmToken) targets.push({ token: student.FcmToken, path: `Students/${uid}/FcmToken` });
+    const devices = Object.entries((record && record.Devices) || {})
+        .filter(([, d]) => d && typeof d.Token === "string" && d.Token)
+        .sort((a, b) => (Number(b[1].At) || 0) - (Number(a[1].At) || 0))
+        .slice(0, MAX_PHONES);
+    for (const [id, d] of devices) targets.push({ token: d.Token, path: `${base}/Devices/${id}` });
+    if (record && typeof record.FcmToken === "string" && record.FcmToken) targets.push({ token: record.FcmToken, path: `${base}/FcmToken` });
+    return targets;
+}
+
+/** בלי אותו טוקן פעמיים (טלפון שעבר מ-FcmToken ל-Devices). */
+function uniqueTargets(targets) {
+    const seen = new Set();
+    return targets.filter(t => !seen.has(t.token) && seen.add(t.token));
+}
+
+const DEAD_TOKEN = new Set(["messaging/registration-token-not-registered", "messaging/invalid-registration-token", "messaging/invalid-argument"]);
+
+/** לאן אפשר לשלוח פוש לתלמיד: כל הטלפונים (האפליקציה) וכל דפדפן שהפעיל התראות (WebPush). */
+function pushTargets(uid, student) {
+    const targets = phoneTargets(`Students/${uid}`, student);
     for (const [id, entry] of Object.entries((student && student.WebPush) || {})) {
         if (entry && typeof entry.Token === "string") targets.push({ token: entry.Token, path: `Students/${uid}/WebPush/${id}` });
     }
-    return targets;
+    return uniqueTargets(targets);
+}
+
+/** מוחק מהמסד (ומהרשומה שבזיכרון) טוקנים שכבר לא תקפים. */
+async function removeDeadTargets(record, dead) {
+    if (!Object.keys(dead).length) return;
+    await admin.database().ref().update(dead);
+    for (const path of Object.keys(dead)) {
+        if (path.endsWith("/FcmToken")) record.FcmToken = null;
+        for (const key of ["Devices", "WebPush"]) {
+            const id = path.split(`/${key}/`)[1];
+            if (id && record[key]) delete record[key][id];
+        }
+    }
 }
 
 /** יש לתלמיד לפחות מכשיר אחד שמקבל פוש (אחרת התזכורת נשלחת במייל). */
@@ -81,18 +118,9 @@ async function sendPush(uid, student, title, body, { log = true, link = "/#/cale
             if (r.success) return;
             const code = r.error && r.error.code;
             console.error(`Push "${title}" to ${student.Email} (${targets[i].path.split("/")[2]}) failed:`, code || (r.error && r.error.message));
-            if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token" || code === "messaging/invalid-argument") {
-                dead[targets[i].path] = null;
-            }
+            if (DEAD_TOKEN.has(code)) dead[targets[i].path] = null;
         });
-        if (Object.keys(dead).length) {
-            await admin.database().ref().update(dead);
-            if (dead[`Students/${uid}/FcmToken`] === null) student.FcmToken = null;
-            for (const path of Object.keys(dead)) {
-                const id = path.split("/WebPush/")[1];
-                if (id && student.WebPush) delete student.WebPush[id];
-            }
-        }
+        await removeDeadTargets(student, dead);
         return res.successCount > 0;
     } catch (e) {
         console.error(`Push "${title}" to ${student.Email} failed:`, e.code || e.message);
@@ -139,23 +167,30 @@ function whose(kidName, recurring = false) {
 }
 
 /**
- * התראה למורה: פוש לטלפון שלו (/TeacherDevice/FcmToken, נשמר בכניסה לאפליקציה) + מייל.
+ * התראה למורה: פוש לכל טלפון שנכנס ממנו (/TeacherDevice, נשמר בכניסה לאפליקציה) + מייל.
  * פוש שנכשל לא מכשיל את הפעולה - המייל נשלח בכל מקרה.
  */
 async function notifyTeacher({ title, body, emailBody }) {
     try {
-        const ref = admin.database().ref("TeacherDevice/FcmToken");
-        const token = (await ref.once("value")).val();
-        if (typeof token === "string" && token) {
+        const record = (await admin.database().ref("TeacherDevice").once("value")).val() || {};
+        const targets = uniqueTargets(phoneTargets("TeacherDevice", record));
+        if (targets.length) {
             try {
-                await admin.messaging().send({
-                    token,
+                const res = await admin.messaging().sendEachForMulticast({
+                    tokens: targets.map(t => t.token),
                     notification: { title, body },
                     android: { priority: "high", notification: { channelId: "default_channel", sound: "default" } }
                 });
+                const dead = {};
+                res.responses.forEach((r, i) => {
+                    if (r.success) return;
+                    const code = r.error && r.error.code;
+                    console.error(`Teacher push "${title}" failed:`, code || (r.error && r.error.message));
+                    if (DEAD_TOKEN.has(code)) dead[targets[i].path] = null;
+                });
+                await removeDeadTargets(record, dead);
             } catch (e) {
                 console.error(`Teacher push "${title}" failed:`, e.code || e.message);
-                if (e.code === "messaging/registration-token-not-registered" || e.code === "messaging/invalid-registration-token") await ref.remove();
             }
         }
         await queueEmail({ subject: title, body: emailBody || body });
@@ -169,4 +204,4 @@ function studentEmail(name, lines) {
     return [`היי${name ? " " + name : ""},`, "", ...lines, "", "אופק"].join("\n");
 }
 
-module.exports = { SITE_URL, logInbox, HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, hasPushTarget, queueEmail, notifyStudent, notifyTeacher, studentEmail, whose };
+module.exports = { _internal: { phoneTargets, uniqueTargets, pushTargets }, SITE_URL, logInbox, HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, hasPushTarget, queueEmail, notifyStudent, notifyTeacher, studentEmail, whose };

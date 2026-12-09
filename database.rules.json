@@ -77,6 +77,15 @@
             "$other": { ".validate": false }
           }
         },
+        // התראות באפליקציה: טוקן לכל טלפון (כמה טלפונים באותו חשבון). FcmToken - הדרך הישנה, טוקן אחד
+        "Devices": {
+          "$deviceId": {
+            ".validate": "$deviceId.length <= 64 && newData.hasChildren(['Token', 'At'])",
+            "Token": { ".validate": "newData.isString() && newData.val().length <= 4096" },
+            "At": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
         // התראות בדפדפן (push.js): טוקן לכל דפדפן
         "WebPush": {
           "$tokenId": {
@@ -186,6 +195,15 @@
       ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       "FcmToken": { ".validate": "newData.isString() && newData.val().length <= 4096" },
+      // טוקן לכל טלפון שהמורה נכנס ממנו
+      "Devices": {
+        "$deviceId": {
+          ".validate": "$deviceId.length <= 64 && newData.hasChildren(['Token', 'At'])",
+          "Token": { ".validate": "newData.isString() && newData.val().length <= 4096" },
+          "At": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      },
       "$other": { ".validate": false }
     },
 

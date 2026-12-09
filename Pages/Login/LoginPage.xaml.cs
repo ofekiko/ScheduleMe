@@ -283,7 +283,8 @@ public partial class LoginPage : ContentPage
             await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
             string fcmToken = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
             if (!string.IsNullOrEmpty(fcmToken))
-                await FirebaseService.Db.Child("Students").Child(uid).PatchAsync(new { FcmToken = fcmToken });
+                await FirebaseService.Db.Child("Students").Child(uid).Child("Devices").Child(PushDeviceId())
+                    .PatchAsync(new { Token = fcmToken, At = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
         }
         catch (Exception ex) { AppLog.Error("push token registration", ex); }
 #else
@@ -291,7 +292,18 @@ public partial class LoginPage : ContentPage
 #endif
     }
 
-    /// <summary>הטלפון של המורה: לשם נשלחות התראות על בקשות לשיעור היום (/TeacherDevice/FcmToken).</summary>
+    /// <summary>
+    /// מזהה קבוע של הטלפון הזה (נשמר במכשיר). לכל טלפון יש טוקן משלו ב-Devices,
+    /// כך שאותו חשבון מקבל התראות בכמה טלפונים בבת אחת.
+    /// </summary>
+    private static string PushDeviceId()
+    {
+        string id = Preferences.Default.Get("push_device_id", "");
+        if (id.Length == 0) { id = Guid.NewGuid().ToString("N"); Preferences.Default.Set("push_device_id", id); }
+        return id;
+    }
+
+    /// <summary>הטלפונים של המורה: לשם נשלחות התראות על בקשות לשיעור היום (/TeacherDevice/Devices).</summary>
     private static async Task RegisterTeacherPushToken()
     {
 #if ANDROID
@@ -300,7 +312,8 @@ public partial class LoginPage : ContentPage
             await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
             string fcmToken = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
             if (!string.IsNullOrEmpty(fcmToken))
-                await FirebaseService.Db.Child("TeacherDevice").PatchAsync(new { FcmToken = fcmToken });
+                await FirebaseService.Db.Child("TeacherDevice").Child("Devices").Child(PushDeviceId())
+                    .PatchAsync(new { Token = fcmToken, At = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
         }
         catch (Exception ex) { AppLog.Error("teacher push token registration", ex); }
 #else
