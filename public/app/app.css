@@ -690,6 +690,10 @@ html.blue2 .slot-cta { background: #1F2D5C; }
 .today-chip .icon { font-size: 17px; }
 .today-chip.is-today { border-color: transparent; background: transparent; cursor: default; }
 .day-words { font-size: 13.5px; color: var(--muted); }
+.today-chip.fade { animation: chip-in .26s ease-out; }
+.today-chip.is-today.fade { animation: chip-out .26s ease-out; }
+@keyframes chip-in { from { border-color: transparent; background: transparent; } }
+@keyframes chip-out { from { border-color: var(--chip-border); background: var(--surface); } }
 .has-cta { padding-bottom: 84px; }
 /* כפתורי בחירה עם אייקון (מקצוע, פרונטלי/אונליין) */
 .choice:has(.icon) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

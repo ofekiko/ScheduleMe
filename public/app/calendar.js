@@ -218,6 +218,8 @@ function onSwipe(el, fn) {
     }, { passive: true });
 }
 
+let lastChipToday = null; // האם בציור הקודם היינו על היום (לדהייה של "היום")
+
 /** תחושה של מעבר יום: התוכן נכנס מהצד שאליו החליקו. */
 function slideIn(next) {
     body.classList.remove("slide-next", "slide-prev");
@@ -264,9 +266,12 @@ function draw() {
     const todayDate = israelNow().date;
     const isToday = s === todayDate;
     const dayWords = `יום ${HEB_DAYS[dayOfWeek(s)]}, ${Number(s.slice(8, 10))} ב${HEB_MONTHS[Number(s.slice(5, 7)) - 1]}`;
+    // המסגרת של "היום" מופיעה / נעלמת בדהייה רק כשהמצב השתנה (ולא בכל ציור מחדש של היומן)
+    const fade = lastChipToday !== null && lastChipToday !== isToday ? " fade" : "";
+    lastChipToday = isToday;
     body.append(h("div", { class: "day-bar" },
-        isToday ? h("span", { class: "today-chip is-today" }, icon("today"), "היום")
-            : h("button", { class: "today-chip", onclick: () => goTo(todayDate) }, icon("today"), "היום"),
+        isToday ? h("span", { class: "today-chip is-today" + fade }, icon("today"), "היום")
+            : h("button", { class: "today-chip" + fade, onclick: () => { slideIn(todayDate > s); goTo(todayDate); } }, icon("today"), "היום"),
         h("span", { class: "day-words" }, dayWords)));
 
     if (cal.moving) {
@@ -362,11 +367,8 @@ function draw() {
         // כל חלק ביום במסגרת לבנה דקה עם פינות מעוגלות
         secs.append(h("div", { class: "slot-frame" }, h("div", { class: "slot-sec" }, icon(ic), n ? title : `${title} · אין שעות פנויות`), n ? wrap : null));
     }
-    if (free) {
-        body.append(h("div", { class: "slot-day" }, h("span", {}, `יום ${HEB_DAYS[dayOfWeek(s)]}, ${Number(s.slice(8, 10))} ב${HEB_MONTHS[Number(s.slice(5, 7)) - 1]}`),
-            h("small", {}, free === 1 ? "שעה פנויה אחת" : `${free} שעות פנויות`)));
-        body.append(secs);
-    }
+    // התאריך כבר מופיע בשורת היום שמעל השעות (day-bar), אז כאן רק השעות עצמן
+    if (free) body.append(secs);
     else body.append(h("div", { class: "banner info", style: "margin-top:12px" }, icon("event_busy"), "אין שעות פנויות ביום הזה."));
     // מתחת לשעות: "אין שעה מתאימה?" + כניסה לרשימת ההמתנה (לא בזמן העברת שיעור)
     if (!cal.moving) body.append(h("div", { class: "wait-cta" },

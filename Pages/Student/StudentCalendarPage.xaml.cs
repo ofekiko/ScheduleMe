@@ -256,11 +256,23 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         bool isToday = d == IsraelTime.Today;
         DayLabel.Text = $"יום {HebrewDays[(int)d.DayOfWeek]}, {d.Day} ב{d.ToString("MMMM", Hebrew)}";
         DayLabel.TextColor = Theme.TextMuted;
-        TodayChip.Stroke = isToday ? Colors.Transparent : Theme.ChipBorder;
-        TodayChip.BackgroundColor = isToday ? Colors.Transparent : Theme.Surface;
         TodayChipIcon.TextColor = Theme.ButtonText;
         TodayChipText.TextColor = Theme.ButtonText;
+
+        // המסגרת של "היום" מופיעה / נעלמת בדהייה כשעוברים מהיום ליום אחר (ולהפך)
+        double target = isToday ? 0 : 1;
+        void Paint(double v)
+        {
+            TodayChip.Stroke = Theme.ChipBorder.WithAlpha((float)(Theme.ChipBorder.Alpha * v));
+            TodayChip.BackgroundColor = Theme.Surface.WithAlpha((float)(Theme.Surface.Alpha * v));
+        }
+        TodayChip.AbortAnimation("chip");
+        if (_chipLevel is double from && from != target)
+            TodayChip.Animate("chip", new Animation(v => { _chipLevel = v; Paint(v); }, from, target, Easing.CubicOut), length: 260);
+        else { _chipLevel = target; Paint(target); }
     }
+
+    private double? _chipLevel; // 1 = כפתור עם מסגרת, 0 = רק סימון (נמצאים על היום)
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה, שבת = מעומעם.</summary>
     // סרגל הימים: באותו שבוע רק צובעים מחדש (בנייה של 7 ימים מחדש בכל החלקה תקעה אותה)
@@ -363,11 +375,19 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     }
 
     /// <summary>כפתור "היום" - חזרה ליום הנוכחי.</summary>
+    /// <summary>"היום": קפיצה ליום של היום, והשעות (וסרגל הימים, אם עוברים שבוע) נכנסים בהחלקה מהכיוון של היום.</summary>
     private async void OnTodayClicked(object? sender, EventArgs e)
     {
-        _currentSelectedDate = IsraelTime.Today;
+        var from = _currentSelectedDate.Date;
+        var today = IsraelTime.Today;
+        if (from == today) return;
+        int dir = today > from ? 1 : -1;
+        bool otherWeek = WeekStart(today) != WeekStart(from);
+        _currentSelectedDate = today;
         UpdateWeekDisplay();
         GenerateDaysBar();
+        if (otherWeek) _ = CalendarSwipe.SoftIn(DaysGrid, dir);
+        _ = CalendarSwipe.SoftIn(SlotsScroll, dir);
         await EnsureWeekLoaded(_currentSelectedDate);
     }
 
@@ -701,14 +721,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             });
         }
 
-        if (freeCount > 0)
-        {
-            var dayLine = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, Margin = new Thickness(2, 10, 2, 0) };
-            dayLine.Add(new Label { Text = date.ToString("dddd, d בMMMM", new System.Globalization.CultureInfo("he-IL")), FontSize = 16, TextColor = Theme.Text }, 0, 0);
-            dayLine.Add(new Label { Text = freeCount == 1 ? "שעה פנויה אחת" : $"{freeCount} שעות פנויות", FontSize = 13, TextColor = Theme.TextMuted, VerticalOptions = LayoutOptions.Center }, 1, 0);
-            target.Children.Add(dayLine);
-            target.Children.Add(sections);
-        }
+        // התאריך כבר מופיע בשורת היום שמעל השעות (DayBar), אז כאן רק השעות עצמן
+        if (freeCount > 0) target.Children.Add(sections);
         else target.Children.Add(Theme.Banner("event_busy", "אין שעות פנויות ביום הזה.", Theme.PrimarySoft, Theme.PrimaryText));
 
         // מתחת לשעות: "אין שעה מתאימה?" + כניסה לרשימת ההמתנה (לא בזמן העברת שיעור)
