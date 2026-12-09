@@ -1,5 +1,6 @@
 // ==========================================
-// ScheduleMe בדפדפן - לתלמידים ולהורים (אייפון, או כל מי שמעדיף בלי להתקין). המורה משתמש באפליקציית האנדרואיד.
+// ScheduleMe בדפדפן - לתלמידים ולהורים (אייפון, או כל מי שמעדיף בלי להתקין). המורה משתמש באפליקציית האנדרואיד,
+// ובדפדפן רואה רק את דפי העבודה (כדי לפתוח אותם בשיעור, מכל מחשב).
 // ניווט לפי ה-hash: #/home, #/calendar, #/lessons, #/messages, #/details, #/login, #/register
 // פרופיל, הודעות, צור קשר והתנתקות - בתפריט הצד (☰ בראש כל מסך, menu.js)
 // ==========================================
@@ -33,15 +34,16 @@ const currentRoute = () => (location.hash.replace(/^#\/?/, "").split("?")[0]) ||
 /** title: טקסט, או אלמנט (ביומן - כפתור החודש). end: מה שבצד השמאלי של הסרגל (ביומן - "היום"). */
 export function screen(title, content, { back = null, tab = null, header = null, end = null } = {}) {
     const bar = h("header", { class: "topbar" },
-        back ? h("button", { class: "back", "aria-label": "חזרה", onclick: back }, icon("arrow_forward")) : (state.user ? menuButton() : h("span")),
+        back ? h("button", { class: "back", "aria-label": "חזרה", onclick: back }, icon("arrow_forward")) : (state.user && !state.teacher ? menuButton() : h("span")),
         typeof title === "string" ? h("h1", {}, title) : title,
         // צד שמאל: אייקון הפרופיל (ביומן - "היום" ולידו הפרופיל); במסך עם חזרה - רק מה שהמסך ביקש
-        state.user && !back ? (end ? h("div", { class: "top-end" }, end, avatarButton()) : avatarButton()) : (end || h("span")));
+        state.teacher ? teacherLogoutButton()
+            : state.user && !back ? (end ? h("div", { class: "top-end" }, end, avatarButton()) : avatarButton()) : (end || h("span")));
     const top = header ? h("div", { class: "top-stack" }, bar, header) : bar;
     const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
         // לחיצה על "דפי עבודה" (גם כשכבר נמצאים שם) חוזרת למסך הפתיחה שלו
         TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => { if (t.route === "worksheets") { resetWorksheets(); if (currentRoute() === t.route) return route(); } go(t.route); } }, icon(t.icon), t.title))));
-    root.replaceChildren(top, h("main", {}, content), tabs);
+    root.replaceChildren(top, h("main", {}, content), ...(state.teacher ? [] : [tabs])); // מורה: רק דפי עבודה, בלי טאבים
     const name = typeof title === "string" ? title : tab === "calendar" ? "קביעת שיעור" : "";
     document.title = name && name !== "ScheduleMe" ? `${name} · ScheduleMe` : "ScheduleMe";
     window.scrollTo(0, 0);
@@ -52,6 +54,11 @@ function avatarButton() {
     return h("button", { class: "top-avatar", "aria-label": "פרופיל", onclick: () => go("details") }, icon("person"));
 }
 
+/** מורה בדפדפן: כפתור התנתקות במקום הפרופיל. */
+function teacherLogoutButton() {
+    return h("button", { class: "top-avatar", "aria-label": "התנתקות", onclick: async () => { if (await confirmBox("התנתקות", "להתנתק?", "כן, התנתק", "ביטול")) logout(); } }, icon("logout"));
+}
+
 async function route() {
     dismissAll(); // מעבר מסך סוגר חלונות פתוחים
     const r = currentRoute();
@@ -59,6 +66,7 @@ async function route() {
         if (r === "register") return renderRegister();
         return renderLogin();
     }
+    if (state.teacher) { if (r !== "worksheets") return go("worksheets"); return renderWorksheets(); }
     switch (r) {
         case "lessons": return renderLessons();
         case "notes": go("lessons"); return; // הדף הוסר: קישורים ישנים מגיעים ללוח השיעורים
@@ -233,8 +241,12 @@ async function startSession() {
     const u = auth.currentUser;
     if (!u) { state.user = null; return route(); }
     if ((u.email || "").toLowerCase() === TEACHER_EMAIL) {
-        await signOut(auth);
-        await alertBox("גרסת הדפדפן היא לתלמידים", "כמורה, השתמש באפליקציית האנדרואיד.");
+        // המורה: רק דפי העבודה (קריאה בלבד; הוספה ועריכה - מהאפליקציה)
+        state.teacher = true;
+        state.profile = {};
+        state.user = u;
+        launchedFresh = false;
+        if (currentRoute() !== "worksheets") go("worksheets"); else route();
         return;
     }
     // כניסה מהירה: הפרופיל השמור מהכניסה הקודמת פותח מיד, והעדכני נטען ברקע
@@ -286,7 +298,7 @@ export async function logout() {
     const uid = auth.currentUser && auth.currentUser.uid;
     if (uid) { localStorage.removeItem("profile_" + uid); localStorage.removeItem("home_snapshot_" + uid); }
     await signOut(auth);
-    state.user = null; state.profile = null;
+    state.user = null; state.profile = null; state.teacher = false;
     go("login");
 }
 
@@ -296,7 +308,7 @@ let first = true;
 onAuthStateChanged(auth, async u => {
     if (registering) return;
     if (u && !state.user) await startSession();
-    else if (!u) { state.user = null; state.profile = null; route(); }
+    else if (!u) { state.user = null; state.profile = null; state.teacher = false; route(); }
     else if (first) route();
     first = false;
 });
