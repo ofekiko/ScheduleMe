@@ -30,23 +30,24 @@ export async function renderLessons() {
     }
 
     notesCache = null;
-    list.replaceChildren(sectionHeader("event", "השיעורים הקרובים", upcoming.length || null));
-    if (!upcoming.length) list.append(h("p", { style: "color:var(--muted);font-size:14px" }, "אין שיעורים מתוכננים. אפשר לקבוע במסך \"קביעת שיעור\"."));
+    list.replaceChildren();
+    const upBody = section(list, "upcoming", "event", "השיעורים הקרובים", upcoming.length || null);
+    if (!upcoming.length) upBody.append(h("p", { style: "color:var(--muted);font-size:14px" }, "אין שיעורים מתוכננים. אפשר לקבוע במסך \"קביעת שיעור\"."));
     // לכל שיעור קרוב: "פרטי שיעור" (כמו במסך הבית) ו"הערות וקבצים"
     for (const l of upcoming) {
         const card = withDate(l, lessonCard(l, null));
         card.querySelector(".lc-main").append(h("div", { class: "lc-actions" },
             h("button", { class: "lc-btn main", onclick: () => details(l) }, icon("info"), "פרטי שיעור"),
             h("button", { class: "lc-btn", onclick: async () => { await editLessonNote(l); renderLessons(); } }, icon("edit_note"), "הערות וקבצים")));
-        list.append(card);
+        upBody.append(card);
     }
 
     if (history.length) {
-        list.append(sectionHeader("history", "שיעורים שהתקיימו", "3 חודשים", true));
+        const pastBody = section(list, "past", "history", "שיעורים שהתקיימו", "3 חודשים", true);
         for (const l of history) {
             const card = lessonCard(l, () => showPastLesson(l), true);
             if (l.HasNote) card.querySelector(".meta-row").append(h("span", { class: "meta" }, icon("menu_book"), "יש סיכום"));
-            list.append(withDate(l, card));
+            pastBody.append(withDate(l, card));
         }
     }
 }
@@ -157,9 +158,26 @@ export async function saveLessonFiles(lesson, kept, added) {
     lesson.Files = res.files || all;
 }
 
-/** כותרת של חלק בלוח: אייקון בריבוע קטן, הכותרת, ומצד שני כמה שיעורים יש (או התקופה). */
-function sectionHeader(ic, title, count, later = false) {
-    return h("div", { class: `board-head${later ? " later" : ""}` },
+/**
+ * חלק בלוח: כותרת (אייקון, כותרת, כמה שיעורים / התקופה, חץ) ומתחתיה מקום לשיעורים (מוחזר).
+ * לחיצה על הכותרת מצמצמת / פותחת, והבחירה נשמרת לפעם הבאה.
+ */
+function section(list, key, ic, title, count, later = false) {
+    const prefKey = `board_collapsed_${key}`;
+    let collapsed = localStorage.getItem(prefKey) === "1";
+    const body = h("div", { class: "board-body", hidden: collapsed });
+    const arrow = icon(collapsed ? "expand_more" : "expand_less");
+    arrow.classList.add("bh-arrow");
+    const head = h("button", { class: `board-head${later ? " later" : ""}`, "aria-expanded": String(!collapsed) },
         h("span", { class: "bh-icon" }, icon(ic)), h("span", { class: "bh-title" }, title),
-        count ? h("span", { class: "bh-count" }, String(count)) : null);
+        count ? h("span", { class: "bh-count" }, String(count)) : null, arrow);
+    head.onclick = () => {
+        collapsed = !collapsed;
+        body.hidden = collapsed;
+        arrow.textContent = collapsed ? "expand_more" : "expand_less";
+        head.setAttribute("aria-expanded", String(!collapsed));
+        localStorage.setItem(prefKey, collapsed ? "1" : "0");
+    };
+    list.append(head, body);
+    return body;
 }

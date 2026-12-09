@@ -65,9 +65,9 @@ public class MyLessonsPage : ContentPage
         if (sig == _shownSig) return;
         _shownSig = sig;
         _list.Children.Clear();
-        _list.Children.Add(SectionHeader("event", "השיעורים הקרובים", upcoming.Count > 0 ? upcoming.Count.ToString() : null));
+        var upBody = AddSection("upcoming", "event", "השיעורים הקרובים", upcoming.Count > 0 ? upcoming.Count.ToString() : null);
         if (upcoming.Count == 0)
-            _list.Children.Add(new Label { Text = "אין שיעורים מתוכננים. אפשר לקבוע במסך \"קביעת שיעור\".", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 4, 2, 8) });
+            upBody.Children.Add(new Label { Text = "אין שיעורים מתוכננים. אפשר לקבוע במסך \"קביעת שיעור\".", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 4, 2, 8) });
         foreach (var lesson in upcoming)
         {
             var card = Card(lesson);
@@ -85,29 +85,52 @@ public class MyLessonsPage : ContentPage
                 await tabs.Calendar.HandleNotesAndFiles(captured, _popups);
                 await Load();
             }
-            _list.Children.Add(card);
+            upBody.Children.Add(card);
         }
 
         _notesCache = null; // הסיכומים נטענים מחדש בפעם הבאה שפותחים שיעור שהיה
         if (history.Count > 0)
         {
-            _list.Children.Add(SectionHeader("history", "שיעורים שהתקיימו", "3 חודשים", top: 18));
+            var pastBody = AddSection("past", "history", "שיעורים שהתקיימו", "3 חודשים", top: 18);
             foreach (var lesson in history)
             {
                 var card = Card(lesson, past: true);
                 var captured = lesson;
                 card.OnTap(async () => await ShowPastLesson(captured));
-                _list.Children.Add(card);
+                pastBody.Children.Add(card);
             }
         }
     }
 
-/// <summary>כותרת של חלק בלוח: אייקון בריבוע קטן, הכותרת, ומצד שני כמה שיעורים יש (או התקופה).</summary>
-    private static View SectionHeader(string icon, string title, string? count, double top = 6)
+/// <summary>
+    /// חלק בלוח: כותרת ומתחתיה מקום לשיעורים (מוחזר). לחיצה על הכותרת מצמצמת / פותחת את החלק,
+    /// והבחירה נשמרת לפעם הבאה.
+    /// </summary>
+    private VerticalStackLayout AddSection(string key, string icon, string title, string? count, double top = 6)
+    {
+        string prefKey = $"board_collapsed_{key}";
+        var body = new VerticalStackLayout { IsVisible = !Preferences.Default.Get(prefKey, false) };
+        var chevron = Theme.Icon(body.IsVisible ? "expand_less" : "expand_more", Theme.TextMuted, 22);
+        chevron.VerticalOptions = LayoutOptions.Center;
+        var header = SectionHeader(icon, title, count, top, chevron);
+        header.OnTap(() =>
+        {
+            body.IsVisible = !body.IsVisible;
+            chevron.Text = body.IsVisible ? "expand_less" : "expand_more";
+            Preferences.Default.Set(prefKey, !body.IsVisible);
+        });
+        _list.Children.Add(header);
+        _list.Children.Add(body);
+        return body;
+    }
+
+    /// <summary>כותרת של חלק בלוח: אייקון בריבוע קטן, הכותרת, כמה שיעורים יש (או התקופה), וחץ צמצום.</summary>
+    private static View SectionHeader(string icon, string title, string? count, double top, Label chevron)
     {
         var g = new Grid
         {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            BackgroundColor = Colors.Transparent, // כל השורה לחיצה, לא רק הטקסט
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) },
             ColumnSpacing = 8, Margin = new Thickness(2, top, 2, 8)
         };
         g.Add(new Border
@@ -126,6 +149,7 @@ public class MyLessonsPage : ContentPage
                 Padding = new Thickness(9, 2), VerticalOptions = LayoutOptions.Center,
                 Content = new Label { Text = count, FontSize = Theme.FontCaption, TextColor = Theme.TextMuted }
             }, 2, 0);
+        g.Add(chevron, 3, 0);
         return g;
     }
 
