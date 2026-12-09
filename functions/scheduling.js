@@ -1556,7 +1556,7 @@ exports.saveLessonNote = regional.https.onCall(async (data, context) => {
                 ...(worksheets.length ? ["", `דף עבודה: ${worksheets.map(w => w.Title).join(", ")} - אפשר לפתוח אותו באפליקציה.`] : []),
                 ...filesLine(files),
                 "",
-                "הסיכומים נמצאים גם באפליקציה, בתפריט ← \"סיכומים ושיעורי בית\"."
+                "הסיכום נמצא גם באפליקציה, בלוח השיעורים, בלחיצה על השיעור."
             ])
         });
     } else if (addedFiles.length) {
@@ -1569,7 +1569,7 @@ exports.saveLessonNote = regional.https.onCall(async (data, context) => {
                 `צירפתי לסיכום השיעור${forWhom} מ${notify.formatDateHe(date, true)}:`,
                 ...addedFiles.map(f => `• ${f.Name}`),
                 "",
-                "אפשר לפתוח את הקבצים באפליקציה, בתפריט ← \"סיכומים ושיעורי בית\"."
+                "אפשר לפתוח את הקבצים באפליקציה, בלוח השיעורים, בלחיצה על השיעור."
             ])
         });
     }

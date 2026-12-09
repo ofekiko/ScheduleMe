@@ -1,5 +1,5 @@
 // ==========================================
-// "השיעורים שלי" (קרובים + 3 חודשים אחורה), "סיכומים", וקבצים שמצרפים לשיעור
+// "השיעורים שלי" (קרובים + 3 חודשים אחורה; בשיעור שעבר: הסיכום ושיעורי הבית), וקבצים שמצרפים לשיעור
 // ==========================================
 import { api, uploadStudentFile, MAX_FILE_BYTES } from "./firebase.js";
 import { h, icon, alertBox, confirmBox, sheet, formSheet, spinner, toast, busy, withBusy, israelNow, addDays, toMinutes, fromMinutes, dayName, lengthText, fileSize } from "./ui.js";
@@ -101,28 +101,6 @@ function worksheets(list) {
 }
 
 const fileIcon = n => /\.(png|jpe?g|gif|heic|webp)$/i.test(n || "") ? "image" : /\.pdf$/i.test(n || "") ? "picture_as_pdf" : "description";
-
-// ---------------- סיכומים ----------------
-
-export async function renderNotes() {
-    const list = h("div", {}, spinner());
-    screen("סיכומים ושיעורי בית", list, { tab: "notes" });
-    let notes;
-    try { notes = await api.myLessonNotes(); }
-    catch (e) { list.replaceChildren(); return alertBox("הסיכומים לא נטענו", e.message || "נסו שוב בעוד רגע."); }
-
-    if (!notes.length) {
-        list.replaceChildren(h("div", { class: "empty" }, icon("menu_book"), h("h2", {}, "עדיין אין סיכומים"), "אחרי שיעור, אופק יכול לכתוב כאן סיכום ושיעורי בית."));
-        return;
-    }
-    list.replaceChildren(...notes.map(n => h("div", { class: "card", style: "margin-bottom:12px" },
-        h("div", { style: "font-weight: 400;font-size:17px" }, (n.KidId && n.StudentName ? `${n.StudentName} · ` : "") + n.Subject),
-        h("div", { style: "color:var(--muted);font-size:13px" }, `${dayName(n.DateString)} · ${n.StartTime}`),
-        n.Summary ? h("p", { class: "pre", style: "margin:10px 0 0" }, n.Summary) : null,
-        n.Homework ? box("hw", "assignment", "שיעורי בית", n.Homework) : null,
-        worksheets(n.Worksheets),
-        files(n.Files && n.Files.length === 1 ? "קובץ מצורף" : "קבצים מצורפים", n.Files))));
-}
 
 // ---------------- הערות וקבצים לשיעור (חלון אחד) ----------------
 

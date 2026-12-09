@@ -1,13 +1,13 @@
 // ==========================================
 // ScheduleMe בדפדפן - לתלמידים ולהורים (אייפון, או כל מי שמעדיף בלי להתקין). המורה משתמש באפליקציית האנדרואיד.
-// ניווט לפי ה-hash: #/home, #/calendar, #/lessons, #/notes, #/messages, #/details, #/login, #/register
+// ניווט לפי ה-hash: #/home, #/calendar, #/lessons, #/messages, #/details, #/login, #/register
 // פרופיל, הודעות, צור קשר והתנתקות - בתפריט הצד (☰ בראש כל מסך, menu.js)
 // ==========================================
 import { auth, onAuthStateChanged, signOut, login, register, resetPassword, loadProfile, saveProfile, TEACHER_EMAIL } from "./firebase.js";
 import { h, icon, alertBox, confirmBox, dismissAll, spinner, withEye } from "./ui.js";
 import { state, GRADES, UNITS } from "./state.js";
 import { renderCalendar } from "./calendar.js";
-import { renderLessons, renderNotes } from "./lessons.js";
+import { renderLessons } from "./lessons.js";
 import { renderDetails, kidsEditor } from "./profile.js";
 import { renderHome } from "./home.js";
 import { renderWorksheets, worksheetsTitle, resetWorksheets } from "./worksheets.js";
@@ -20,7 +20,6 @@ const TABS = [
     { route: "home", title: "בית", icon: "home" },
     { route: "calendar", title: "קביעת שיעור", icon: "calendar_month" },
     { route: "lessons", title: "לוח שיעורים", icon: "list_alt" },
-    { route: "notes", title: "סיכומים", icon: "menu_book" },
     { route: "worksheets", get title() { return worksheetsTitle(); }, icon: "folder_open" }
 ];
 
@@ -62,7 +61,7 @@ async function route() {
     }
     switch (r) {
         case "lessons": return renderLessons();
-        case "notes": return renderNotes();
+        case "notes": go("lessons"); return; // הדף הוסר: קישורים ישנים מגיעים ללוח השיעורים
         case "worksheets": return renderWorksheets();
         case "calendar": return renderCalendar();
         case "messages": return renderMessages();

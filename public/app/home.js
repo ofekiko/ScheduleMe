@@ -78,7 +78,7 @@ function paintHome(cards, sched, notes) {
     const list = notes.status === "fulfilled" ? notes.value : [];
     const hwText = n => (n.Homework && n.Homework.trim()) || (n.Worksheets && n.Worksheets.length ? "דף עבודה: " + n.Worksheets.map(w => w.Title).join(", ") : "");
     const hw = list.find(hwText);
-    const hwCard = hw ? h("button", { class: "card home-hw mini-card", onclick: () => go("notes") },
+    const hwCard = hw ? h("button", { class: "card home-hw mini-card", onclick: () => go("lessons") },
         h("div", { class: "meta" }, icon("assignment"), "שיעורי בית"),
         h("div", { class: "clamp3 mini-text" }, hwText(hw)),
         h("div", { class: "mini-sub" }, hw.Subject || "")) : null;
@@ -102,7 +102,7 @@ function paintHome(cards, sched, notes) {
         if (hwCard) parts.push(hwCard);
     }
     const sum = list.find(n => n.Summary && n.Summary.trim());
-    if (sum) parts.push(h("button", { class: "card summary-card", onclick: () => go("notes") },
+    if (sum) parts.push(h("button", { class: "card summary-card", onclick: () => go("lessons") },
         h("div", { class: "meta" }, icon("menu_book"), `סיכום השיעור האחרון · ${noteWhen(sum)}`),
         h("div", { class: "clamp3" }, sum.Summary),
         h("div", { class: "more" }, "לסיכום המלא")));

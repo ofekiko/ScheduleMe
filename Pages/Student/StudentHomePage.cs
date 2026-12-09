@@ -328,7 +328,7 @@ public class StudentHomePage : ContentPage
         };
         // כרטיס קטן בחצי רוחב; לחיצה פותחת את הסיכומים (שם רואים הכול)
         var card = Theme.Card(stack, new Thickness(14, 12));
-        card.OnTap(() => Tabs?.ShowNotes());
+        card.OnTap(() => Tabs?.ShowMyLessons());
         return card;
     }
 
@@ -345,7 +345,7 @@ public class StudentHomePage : ContentPage
                 more
             }
         }, new Thickness(16, 12));
-        card.OnTap(() => Tabs?.ShowNotes());
+        card.OnTap(() => Tabs?.ShowMyLessons());
         return card;
     }
 

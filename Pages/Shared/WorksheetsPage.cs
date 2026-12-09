@@ -10,7 +10,7 @@ namespace OfekTutor;
 /// מורה: אותו מסך, ועוד הוספת דף, שינוי שם / העברה / מחיקה של דף, ושינוי השם של הטאב כולו.
 /// הנתונים ב-/Worksheets (Title + Items), הקבצים ב-Storage תחת Worksheets/.
 /// </summary>
-public class WorksheetsPage : ContentPage, ITabTap
+public class WorksheetsPage : ContentPage, ITabTap, IBackStep
 {
     public const string DefaultTitle = "דפי עבודה";
     private const string TitleCacheKey = "worksheets_title";
@@ -76,10 +76,10 @@ public class WorksheetsPage : ContentPage, ITabTap
         await Load();
     }
 
-    /// <summary>כפתור "חזור" של הטלפון: שלב אחד אחורה (דפים → נושאים → תחומים → כיתות).</summary>
-    protected override bool OnBackButtonPressed()
+    /// <summary>כפתור "חזור" של הטלפון (Navigation/AppBack): שלב אחד אחורה (דפים → נושאים → תחומים → כיתות).</summary>
+    public bool StepBack()
     {
-        if (_grade == null) return base.OnBackButtonPressed();
+        if (_grade == null) return false;
         Back();
         return true;
     }

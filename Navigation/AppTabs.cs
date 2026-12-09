@@ -308,12 +308,13 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 }
 
 /// <summary>
-/// הטאבים של התלמיד/ההורה: בית · יומן · לוח שיעורים · סיכומים · דפי עבודה.
+/// הטאבים של התלמיד/ההורה: בית · יומן · לוח שיעורים · דפי עבודה.
+/// סיכום ושיעורי בית של שיעור שעבר: בלוח השיעורים, בלחיצה על השיעור.
 /// הפרופיל, ההודעות, צור קשר וההתנתקות - בתפריט הצד (☰ בראש כל מסך, Controls/StudentMenu).
 /// </summary>
 public class StudentTabs : AppTabs
 {
-    private const int CalendarTab = 1, LessonsTab = 2, NotesTab = 3;
+    private const int CalendarTab = 1, LessonsTab = 2;
     public StudentCalendarPage Calendar { get; }
     public string StudentName { get; }
     public string StudentEmail { get; }
@@ -328,7 +329,6 @@ public class StudentTabs : AppTabs
     }
 
     public void ShowCalendar() => CurrentPage = Children[CalendarTab];
-    public void ShowNotes() => CurrentPage = Children[NotesTab];
     public void ShowMyLessons() => CurrentPage = Children[LessonsTab];
 
     public StudentTabs(string studentName, string studentEmail)
@@ -340,7 +340,6 @@ public class StudentTabs : AppTabs
         AddTab(new StudentHomePage(studentName), "בית", "home");
         AddTab(Calendar, "קביעת שיעור", "calendar_month");
         AddTab(new MyLessonsPage(), "לוח שיעורים", "list_alt");
-        AddTab(new LessonNotesPage(), "סיכומים", "menu_book");
         AddTab(new WorksheetsPage(teacher: false), WorksheetsPage.CachedTitle, "folder_open");
         CurrentPage = Children[0]; // האפליקציה נפתחת תמיד על "בית"
     }

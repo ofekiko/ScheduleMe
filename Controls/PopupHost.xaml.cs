@@ -95,6 +95,19 @@ public partial class PopupHost : ContentView
 #endif
     }
 
+    /// <summary>כפתור "חזור" של הטלפון: סוגר חלון פתוח (לא מסך "רגע..." של פעולה שרצה). true אם נסגר חלון.</summary>
+    public static bool DismissOpen()
+    {
+        List<PopupHost> hosts = new();
+        lock (AllHosts)
+        {
+            AllHosts.RemoveAll(w => !w.TryGetTarget(out _));
+            foreach (var w in AllHosts) if (w.TryGetTarget(out var h) && h._cancelCurrent != null) hosts.Add(h);
+        }
+        foreach (var h in hosts) h.Close(null);
+        return hosts.Count > 0;
+    }
+
     /// <summary>סוגר את כל החלונות הפתוחים בכל המסכים (למשל במעבר טאב).</summary>
     public static void DismissAll()
     {

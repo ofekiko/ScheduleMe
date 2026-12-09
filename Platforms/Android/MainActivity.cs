@@ -16,6 +16,9 @@ public class MainActivity : MauiAppCompatActivity
         _current = this;
         ApplySystemBars();
 
+        // כפתור "חזור" של הטלפון: צעד אחד אחורה באפליקציה (Navigation/AppBack), ורק מ"בית" יוצאים
+        OnBackPressedDispatcher.AddCallback(this, new BackCallback(this));
+
         // יצירת ערוץ ההתראות (חובה כדי שאנדרואיד לא יזרוק את ההתראה לפח)
         CreateNotificationChannel();
         
@@ -27,6 +30,18 @@ public class MainActivity : MauiAppCompatActivity
     }
 
     private static MainActivity? _current;
+
+    private sealed class BackCallback(MainActivity activity) : AndroidX.Activity.OnBackPressedCallback(true)
+    {
+        public override void HandleOnBackPressed()
+        {
+            if (AppBack.Handle()) return;
+            // ההתנהגות הרגילה (יציאה מהאפליקציה)
+            Enabled = false;
+            activity.OnBackPressedDispatcher.OnBackPressed();
+            Enabled = true;
+        }
+    }
 
     // הגדרת הכהה / בהיר של הטלפון השתנתה בזמן שהאפליקציה פתוחה
     public override void OnConfigurationChanged(Android.Content.Res.Configuration newConfig)
