@@ -168,7 +168,7 @@ export async function details(l) {
     const opts = [];
     if (l.IsOnline && l.OnlineLink) opts.push({ text: "הצטרפות לשיעור", icon: "videocam", value: "link" });
     opts.push({ text: "הוספה ליומן שלי", icon: "event", value: "add" });
-    opts.push({ text: "ביטול או העברת השיעור", icon: "calendar_month", value: "cal" });
+    opts.push({ text: "עריכת שיעור", icon: "edit", value: "cal" });
     const choice = await sheet(detailTitle(l), opts, "סגירה", detailRows(l));
     if (choice === "cal") openInCalendar(l);
     else if (choice === "add") addToCalendar(l);

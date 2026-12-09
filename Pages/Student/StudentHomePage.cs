@@ -374,12 +374,12 @@ public class StudentHomePage : ContentPage
         var content = LessonDetailsView.Card(l);
 
         const string link = "הצטרפות לשיעור";
-        const string inCalendar = "ביטול או העברת השיעור";
+        const string inCalendar = "עריכת שיעור";
         const string addToCalendar = "הוספה ליומן שלי";
         var actions = new List<PopupAction>();
         if (l.IsOnline && !string.IsNullOrEmpty(l.OnlineLink)) actions.Add(new PopupAction(link, Theme.SuccessSoft, Theme.Success, "videocam"));
         actions.Add(new PopupAction(addToCalendar, Icon: "event"));
-        actions.Add(new PopupAction(inCalendar, Icon: "calendar_month"));
+        actions.Add(new PopupAction(inCalendar, Icon: "edit"));
 
         string? action = await popups.ShowDetailsSheet(LessonDetailsView.Title(l), content, "סגירה", actions.ToArray());
         if (action == inCalendar && tabs != null) await tabs.OpenInCalendar(l);
