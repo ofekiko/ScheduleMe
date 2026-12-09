@@ -2,7 +2,7 @@
 // מסך הפתיחה: תיקייה לכל כיתה, בכל כיתה מתמטיקה ומדעי המחשב, ואז נושאים ודפים. המורה מוסיף דפים מהאפליקציה.
 import { loadWorksheets } from "./firebase.js";
 import { h, icon, spinner, fileSize } from "./ui.js";
-import { state } from "./state.js";
+import { state, kidList } from "./state.js";
 import { screen } from "./main.js";
 
 export const DEFAULT_TITLE = "דפי עבודה";
@@ -47,10 +47,21 @@ export async function renderWorksheets() {
     paint(body);
 }
 
-/** הכיתות של התלמיד (ושל הילדים), כדי לסמן אותן במסך הפתיחה. */
+/** "עידן", "עידן ורועי", "עידן, רועי ונועה" */
+const joinNames = names => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ו${names[names.length - 1]}`;
+/**
+ * הסימון על התיקיות במסך הפתיחה: כיתה → טקסט.
+ * תלמיד: "הכיתה שלך". הורה: "הכיתה של עידן" ליד הכיתה של כל ילד (שני ילדים באותה כיתה: "הכיתה של עידן ורועי").
+ */
 function myGrades() {
     const p = state.profile || {};
-    return [p.Grade, ...Object.values(p.Kids || {}).map(k => k && k.Grade)].filter(Boolean);
+    const marks = {};
+    if (p.IsParent) {
+        const byGrade = {};
+        for (const [, k] of kidList()) if (k.Grade) (byGrade[k.Grade] = byGrade[k.Grade] || []).push(k.FullName.trim().split(" ").filter(Boolean)[0]);
+        for (const [g, names] of Object.entries(byGrade)) marks[g] = `הכיתה של ${joinNames(names)}`;
+    } else if (p.Grade) marks[p.Grade] = "הכיתה שלך";
+    return marks;
 }
 
 const folder = (ic, name, sub, onclick, extra) => h("button", { class: `card ws-folder${extra ? " mine" : ""}`, onclick },
@@ -66,7 +77,7 @@ function paint(body) {
     if (grade === null) {
         const mine = myGrades();
         body.replaceChildren(h("div", { class: "ws-folders ws-grid3" }, grades.map(g =>
-            folder("folder", gradeLabel(g), null, () => go(g, null, null), mine.includes(g) ? h("span", { class: "ws-mine" }, "הכיתה שלך") : null))));
+            folder("folder", gradeLabel(g), null, () => go(g, null, null), mine[g] ? h("span", { class: "ws-mine" }, mine[g]) : null))));
         return;
     }
     const inGrade = items.filter(i => i.Grade === grade);
