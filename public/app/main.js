@@ -129,7 +129,7 @@ function renderLogin() {
 // ---------------- הרשמה ----------------
 
 /** תאריך העדכון של התקנון שמאשרים בהרשמה (כמו TermsPage.LastUpdated באפליקציה). */
-const TERMS_VERSION = "07/12/2026";
+const TERMS_VERSION = "09/12/2026";
 
 function renderRegister() {
     const field = (label, input) => h("div", { class: "field" }, h("label", {}, label), input);

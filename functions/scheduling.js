@@ -490,6 +490,18 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
     }
 
     const result = { today: now.date, nowMinutes: now.minutes, cancelMinHours: RULES.cancelMinHours, rules: publicRules(), days };
+    // מחירים לתלמיד: לפי משך, עם המחיר המיוחד שלו אם יש (רק אם המורה הגדיר מחירים)
+    if (!isAdmin) {
+        const pay = (await admin.database().ref("Settings/Payments").once("value")).val() || {};
+        const special = Number((pay.StudentPrices || {})[uid]) || 0;
+        const { defaultPrice } = require("./payments")._internal;
+        const prices = {};
+        for (const d of RULES.durations) {
+            const p = defaultPrice(d, pay, special);
+            if (p > 0) prices[d] = p;
+        }
+        if (Object.keys(prices).length) result.prices = prices;
+    }
     // חופשות שנוגעות בטווח (גם למורה וגם לתלמיד)
     result.vacations = (RULES.vacations || []).filter(v => v.From <= to && v.To >= from)
         .map(v => ({ From: v.From, To: v.To })); // בלי ההערה - היא רק למורה
