@@ -320,7 +320,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 {
                     StrokeThickness = 0,
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-                    Margin = new Thickness(2, 0),
+                    // מקום מעל ומתחת: הצל של היום לא נחתך בקצה השורה (אחרת נראה כמו קו צמוד לימים)
+                    Margin = new Thickness(2, 8, 2, 10),
                     Content = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 6, 0, 4), Children = { name, num, dot } }
                 };
                 int dayIndex = i;

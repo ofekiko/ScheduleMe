@@ -14,7 +14,7 @@
             <!-- סרגל עליון צף: מלבן לבן מעוגל עם צל (כמו סרגל הטאבים) -->
             <Border Grid.Row="0" Margin="12,10,12,0" BackgroundColor="{AppThemeBinding Light=#CCFFFFFF, Dark=#BF0F172A}" Stroke="{AppThemeBinding Light=#E6FFFFFF, Dark=#26FFFFFF}" StrokeThickness="1" StrokeShape="RoundRectangle 18">
                 <Border.Shadow><Shadow Brush="{AppThemeBinding Light=#1E3A8A, Dark=#000000}" Opacity="0.12" Radius="24" Offset="0,8" /></Border.Shadow>
-            <VerticalStackLayout x:Name="CalendarHeader" BackgroundColor="Transparent" Padding="0,0,0,10" Spacing="6">
+            <VerticalStackLayout x:Name="CalendarHeader" BackgroundColor="Transparent" Padding="0,0,0,10" Spacing="0">
                 <Grid x:Name="TopRow" ColumnDefinitions="64,*,64" Padding="10,6" HeightRequest="52">
                     <HorizontalStackLayout Grid.Column="1" Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
                         <HorizontalStackLayout.GestureRecognizers><TapGestureRecognizer Tapped="OnPickDateTapped" /></HorizontalStackLayout.GestureRecognizers>
