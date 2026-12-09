@@ -7,6 +7,7 @@ const { rng } = require('./lib');
 const { T } = require('./middle');
 const { H } = require('./high');
 const { CS } = require('./cs');
+const { W } = require('./cs-write');
 
 const B = 'בסיסי', A = 'מתקדם';
 const sheets = [];
@@ -14,7 +15,7 @@ let seed = 1000;
 // שאלה שחוזרת פעמיים באותו דף - נשארת רק פעם אחת
 const dedupe = qs => { const seen = new Set(); return qs.filter(q => !seen.has(q.q) && seen.add(q.q)); };
 const add = (id, grade, subject, title, gen, opts = {}) =>
-  sheets.push({ id, grade, subject, title, gen: r => dedupe(gen(r)), level: opts.level || null, field: opts.field || null, cols: opts.cols || 1, intro: opts.intro || '', seed: seed++ });
+  sheets.push({ id, grade, subject, title, gen: r => dedupe(gen(r)), level: opts.level || null, field: opts.field || null, tall: !!opts.tall, cols: opts.cols || 1, intro: opts.intro || '', seed: seed++ });
 
 // כיתה ז'
 const G7 = "ז'";
@@ -138,6 +139,26 @@ cs('cs11-sort', G11, 'מיון וחיפוש', 'מיון וחיפוש', r => CS.s
 cs('cs12-rec', G12, 'רקורסיה', 'רקורסיה', r => CS.recursion(r, A), { level: A });
 cs('cs12-oop', G12, 'מחלקות ועצמים', 'מחלקות ועצמים', r => CS.objects(r));
 cs('cs12-count', G12, 'יעילות', 'ספירת פעולות ויעילות', r => CS.counting(r));
+// כתיבת קוד: דף לכל נושא
+const WRITE = 'כתבו את הקוד. בתשובות יש פתרון לדוגמה ב-Java וב-C# (יש גם דרכים נכונות אחרות).';
+const cw = (id, grade, subject, gen) => cs(id, grade, subject, `${subject} - כתיבת קוד`, gen, { intro: WRITE, tall: true });
+cw('cs7-base-w', G7, 'בסיסי ספירה', r => W.base7(r));
+cw('cs7-vars-w', G7, 'משתנים והשמה', r => W.vars(r));
+cw('cs7-if-w', G7, 'תנאים', r => W.if7(r));
+cw('cs8-base-w', G8, 'בסיסי ספירה', r => W.base8(r));
+cw('cs8-if-w', G8, 'תנאים', r => W.if8(r));
+cw('cs8-for-w', G8, 'לולאת for', r => W.for8(r));
+cw('cs9-while-w', G9, 'לולאת while', r => W.while9(r));
+cw('cs9-nested-w', G9, 'לולאות מקוננות', r => W.nested9(r));
+cw('cs10-arr-w', G10, 'מערכים', r => W.arrays10(r));
+cw('cs10-str-w', G10, 'מחרוזות', r => W.strings10(r));
+cw('cs10-methods-w', G10, 'פעולות', r => W.methods10(r));
+cw('cs11-grid-w', G11, 'מערך דו-ממדי', r => W.grid11(r));
+cw('cs11-rec-w', G11, 'רקורסיה', r => W.rec11(r));
+cw('cs11-sort-w', G11, 'מיון וחיפוש', r => W.sort11(r));
+cw('cs12-rec-w', G12, 'רקורסיה', r => W.rec12(r));
+cw('cs12-oop-w', G12, 'מחלקות ועצמים', r => W.oop12(r));
+cw('cs12-eff-w', G12, 'יעילות', r => W.eff12(r));
 
 const CSS = `
 @page { size: A4; margin: 14mm 13mm 14mm 13mm; }
@@ -154,6 +175,7 @@ h1 { font-size: 20pt; font-weight: normal; margin: 0; color: #1F2D5C; }
 .q { border: 1px solid #D5DAE5; border-radius: 10px; padding: 9px 12px 0; break-inside: avoid; display: flex; flex-direction: column; }
 .qs.c2 .q { min-height: 28mm; }
 .qs.c1 .q { min-height: 38mm; }
+.qs.tall .q { min-height: 80mm; }
 .qh { display: flex; gap: 10px; align-items: flex-start; }
 .n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #1F2D5C; color: #fff; font-size: 10.5pt; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
 .qt { flex: 1; }
@@ -176,6 +198,9 @@ h1 { font-size: 20pt; font-weight: normal; margin: 0; color: #1F2D5C; }
 .code pre { margin: 0; padding: 4px 8px; font-family: Consolas, "Courier New", monospace; font-size: 9pt; line-height: 1.35; white-space: pre; }
 .mono { font-family: Consolas, "Courier New", monospace; direction: ltr; unicode-bidi: isolate; }
 pre.out { margin: 0; font-family: Consolas, "Courier New", monospace; font-size: 10.5pt; direction: ltr; text-align: left; }
+.a > div { flex: 1; min-width: 0; }
+.a .code2 { margin-top: 0; }
+.a .code pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .a .n { width: 20px; height: 20px; font-size: 9pt; background: #EEF1F8; color: #1F2D5C; margin-top: 0; align-self: flex-start; }
 `;
 
@@ -187,7 +212,7 @@ function html(s, qs) {
 <header><h1>${s.title}</h1><div class="sub">${sub}</div></header>
 <div class="name"><span>שם:</span><span>תאריך:</span></div>
 ${s.intro ? `<p class="intro">${s.intro}</p>` : ''}
-<div class="qs ${s.cols === 2 ? 'c2' : 'c1'}">${qs.map((q, i) => `<div class="q"><div class="qh"><span class="n">${i + 1}</span><div class="qt">${q.q}</div>${q.fig || ''}</div><div class="work"></div></div>`).join('\n')}</div>
+<div class="qs ${s.cols === 2 ? 'c2' : 'c1'}${s.tall ? ' tall' : ''}">${qs.map((q, i) => `<div class="q"><div class="qh"><span class="n">${i + 1}</span><div class="qt">${q.q}</div>${q.fig || ''}</div><div class="work"></div></div>`).join('\n')}</div>
 <section class="answers"><h2>תשובות</h2><div class="as ${longAns ? 'wide' : ''}">${qs.map((q, i) => `<div class="a"><span class="n">${i + 1}</span><div>${q.a}</div></div>`).join('\n')}</div></section>
 </body></html>`;
 }

@@ -13,9 +13,20 @@ fs.mkdirSync(dir, { recursive: true });
 const ind = (s, n) => s.split('\n').map(l => (l ? ' '.repeat(n) + l : l)).join('\n');
 
 const runs = []; let problems = 0, baseChecked = 0;
+// הגדרת משתני הבדיקה בתחביר המקוצר
+function declare(vals) {
+  return Object.entries(vals).map(([k, x]) =>
+    typeof x === 'number' ? `int ${k} = ${x};`
+      : typeof x === 'string' ? `@STR ${k} = "${x}";`
+        : x && x.ch ? `char ${k} = '${x.ch}';`
+          : Array.isArray(x[0]) ? `@T2 ${k} = {${x.map(r => `{${r.join(', ')}}`).join(', ')}};`
+            : `int[] ${k} = {${x.join(', ')}};`).join('\n');
+}
 for (const s of sheets.filter(s => s.field)) {
   s.gen(rng(s.seed)).forEach((q, i) => {
     if (q.run) runs.push({ where: `${s.id} #${i + 1}`, ...q.run });
+    // כתיבת קוד: הפתרון רץ עם כל בדיקה (המשתנים מוגדרים לפני הקוד)
+    else if (q.write) q.write.tests.forEach((t, k) => runs.push({ where: `${s.id} #${i + 1} test ${k + 1}`, decl: q.write.decl, body: [declare(t.vals), q.write.body, q.write.call].filter(Boolean).join('\n'), out: t.out }));
     else if (q.base) {
       const b = q.base; baseChecked++;
       const got = b.add ? (parseInt(b.add[0], 2) + parseInt(b.add[1], 2)).toString(2) : parseInt(b.v, b.from).toString(b.to).toUpperCase();

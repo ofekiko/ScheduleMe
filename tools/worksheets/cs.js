@@ -433,4 +433,10 @@ CS.counting = r => rotate(10, r, [
     return prog(WHAT, { body: `int n = ${n}, count = 0;\nfor (int i = 1; i * i <= n; i++)\n    count++;\n@P(count);`, out: c }); },
 ]);
 
-module.exports = { CS, render };
+/** קוד בשתי השפות, זה לצד זה (לשאלות כתיבה ולפתרונות שלהן). */
+const codePair = src => {
+  const show = lang => esc(render(src, lang).trim());
+  return `<div class="code2"><div class="code"><div class="lang">Java</div><pre>${show('java')}</pre></div><div class="code"><div class="lang">C#</div><pre>${show('cs')}</pre></div></div>`;
+};
+
+module.exports = { CS, render, codePair, rotate };
