@@ -33,9 +33,11 @@ function lateFee(minutesBefore) {
  * הסיכום של חודש אחד מתוך: שורות התשלום (buildPaymentRows), הארכיון של החודש (או null), הביטולים והרשמות חדשות.
  * פונקציה טהורה (בלי מסד) - נבדקת בטסטים.
  */
-function summarizeMonth(month, rows, archive, cancels, signups) {
+// trackFrom: מאיזה תאריך עוקבים אחרי תשלומים (startDate בהגדרות) - לפניו שיעור שלא סומן כשולם לא נחשב חוב,
+// כמו בכרטיס "לגבייה".
+function summarizeMonth(month, rows, archive, cancels, signups, trackFrom = null) {
     const byStudent = {}, bySubject = {};
-    let lessons = 0, minutes = 0, received = 0, unpaid = 0;
+    let lessons = 0, minutes = 0, received = 0, unpaid = 0, untracked = 0;
     const unpaidStudents = new Set();
     const add = (name, n, amount) => {
         const s = byStudent[name] || (byStudent[name] = { Name: name, Lessons: 0, Amount: 0 });
@@ -44,7 +46,9 @@ function summarizeMonth(month, rows, archive, cancels, signups) {
     for (const r of rows) {
         const price = Number(r.Price) || 0;
         lessons++; minutes += Number(r.DurationMinutes) || 0;
-        if (r.Paid) received += price; else { unpaid += price; if (price > 0) unpaidStudents.add(r.StudentName); }
+        if (r.Paid) received += price;
+        else if (!trackFrom || !r.Date || r.Date >= trackFrom) { unpaid += price; if (price > 0) unpaidStudents.add(r.StudentName); }
+        else untracked += price;
         add(r.StudentName, 1, price);
         const subject = r.Subject || "אחר";
         bySubject[subject] = (bySubject[subject] || 0) + 1;
@@ -59,7 +63,7 @@ function summarizeMonth(month, rows, archive, cancels, signups) {
         Title: monthName(month),
         Lessons: lessons,
         Minutes: minutes,
-        Income: received + unpaid,
+        Income: received + unpaid + untracked,
         Received: received,
         Unpaid: unpaid,
         UnpaidStudents: [...unpaidStudents].sort(),
@@ -93,7 +97,7 @@ async function loadMonth(month, today, shared, cutoffDay = 31) {
     const cancels = Object.values(cancelSnap.val() || {});
     const startMs = Date.parse(`${from}T00:00:00+02:00`), endMs = Date.parse(`${end}T23:59:59+02:00`);
     const signups = Object.values(shared.signups).filter(t => Number(t) >= startMs && Number(t) <= endMs).length;
-    return summarizeMonth(month, rows, archiveList[0] || null, cancels, signups);
+    return summarizeMonth(month, rows, archiveList[0] || null, cancels, signups, shared.settings.startDate || null);
 }
 
 async function buildSummary(month) {

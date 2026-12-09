@@ -143,8 +143,10 @@ public class MonthlySummaryPage : ContentPage
         string prevName = p.Title.Split(' ')[0];
         double hours = c.Minutes / 60.0, prevHours = p.Minutes / 60.0;
 
+        bool compare = p.Lessons > 0; // בלי שיעורים בחודש הקודם (למשל לפני שהאפליקציה התחילה) - אין למה להשוות
         (string Text, Color Color) Diff(double d, string unit = "")
         {
+            if (!compare) return ("", Theme.TextMuted);
             if (Math.Abs(d) < 0.05) return ($"כמו ב{prevName}", Theme.TextMuted);
             string n = $"{Math.Abs(d):0.#}{unit}";
             return d > 0 ? ($"+{n} מ{prevName}", Theme.Success) : ($"−{n} מ{prevName}", Theme.Warning);

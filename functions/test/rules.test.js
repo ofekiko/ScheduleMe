@@ -235,6 +235,13 @@ test.describe("סיכום חודשי", () => {
         assert.equal(s.Income, 600);
         assert.equal(s.Partial, true);
     });
+    test("לפני תחילת המעקב - לא נחשב חוב, אבל כן הכנסה", () => {
+        const rows = [{ ...row("דנה", 150, false), Date: "2027-01-03" }, { ...row("יואב", 150, false), Date: "2027-01-20" }];
+        const s = M.summarizeMonth("2027-01", rows, null, [], 0, "2027-01-10");
+        assert.equal(s.Unpaid, 150);
+        assert.deepEqual(s.UnpaidStudents, ["יואב"]);
+        assert.equal(s.Income, 300);
+    });
     test("חודש קודם וסוף חודש", () => {
         assert.equal(M.prevMonth("2027-01"), "2026-12");
         assert.equal(M.monthEnd("2028-02"), "2028-02-29");
