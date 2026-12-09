@@ -75,7 +75,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             bar.BackgroundColor = Colors.Transparent;
             bar.Background = Theme.BarBrush;
             CalendarHeader.Padding = 0;
-            CalendarHeader.Children.Add(new BoxView { HeightRequest = 1, Color = Theme.BarLine, Margin = new Thickness(0, 4, 0, 0) });
+            CalendarHeader.Children.Add(new ContentView { HeightRequest = 5 }); // רווח בתחתית (BoxView שקוף נצבע שחור באנדרואיד)
         }
     }
 
