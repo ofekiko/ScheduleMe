@@ -152,10 +152,9 @@ public static class StudentGuide
         {
             var art = new Border
             {
-                WidthRequest = 56, HeightRequest = 56, StrokeThickness = 0, BackgroundColor = Theme.ButtonBg,
-                HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 0, 0, -4),
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 },
-                Content = Center(Theme.Icon(step.Art, Theme.Primary, 30))
+                WidthRequest = 56, HeightRequest = 48, StrokeThickness = 0, BackgroundColor = Colors.Transparent,
+                HorizontalOptions = LayoutOptions.Center, Margin = new Thickness(0, 0, 0, -6),
+                Content = Center(Theme.Icon(step.Art, Theme.Primary, 40))
             };
             stack.Children.Add(art);
         }
@@ -169,9 +168,8 @@ public static class StudentGuide
             {
                 var badge = new Border
                 {
-                    WidthRequest = 38, HeightRequest = 38, StrokeThickness = 0, BackgroundColor = Theme.ButtonBg, VerticalOptions = LayoutOptions.Start,
-                    StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
-                    Content = Center(Theme.Icon(icon, Theme.Primary, 22))
+                    WidthRequest = 30, HeightRequest = 30, StrokeThickness = 0, BackgroundColor = Colors.Transparent, VerticalOptions = LayoutOptions.Start,
+                    Content = Center(Theme.Icon(icon, Theme.Primary, 24))
                 };
                 var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
                 row.Add(badge, 0, 0);
