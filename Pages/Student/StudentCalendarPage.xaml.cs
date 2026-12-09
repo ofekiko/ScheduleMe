@@ -1250,19 +1250,13 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     private static Border ChoiceChip(string text) => new()
     {
-        StrokeThickness = 1.5,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
         Padding = new Thickness(0, 9),
         Content = new Label { Text = text, FontSize = 15, HorizontalTextAlignment = TextAlignment.Center }
     };
 
-    /// <summary>הנבחר: מלא בכחול עם טקסט לבן (כמו בבחירת אורך בקביעת שיעור). Background ולא BackgroundColor - כדי שהשינוי יצויר מיד.</summary>
-    private static void PaintChoice(Border chip, bool on)
-    {
-        chip.Background = new SolidColorBrush(on ? Theme.Primary : Theme.Surface);
-        chip.Stroke = new SolidColorBrush(on ? Theme.Primary : Theme.Line);
-        if (chip.Content is Label label) label.TextColor = on ? Theme.OnPrimary : Theme.Text;
-    }
+    /// <summary>בחירה ברשימת ההמתנה: אותו מילוי כמו השעה שנבחרה ביומן (PaintChip).</summary>
+    private static void PaintChoice(Border chip, bool on) => PaintChip(chip, on);
 
     private async Task LeaveWaitlist(DateTime date)
     {

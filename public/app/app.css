@@ -329,7 +329,7 @@ html, body { overflow-x: clip; }
 /* ---------------- קביעת שיעור (מסך 1) ---------------- */
 .booking-form .choice-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .booking-form .choice { flex: 0 1 auto; padding: 9px 16px; }
-.booking-form .choice.on, .wait-form .choice.on { background: var(--primary); border-color: var(--primary); color: #fff; }.booking-form .section-label { text-align: center; }
+.booking-form .choice.on { background: var(--primary); border-color: var(--primary); color: #fff; }.booking-form .section-label { text-align: center; }
 
 /* בלי הדגשה בכלל (גם בכותרות ובתגיות שהדפדפן מדגיש מעצמו) */
 h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400; }
@@ -456,7 +456,7 @@ h1, h2, h3, h4, h5, h6, b, strong, th, button, label, legend { font-weight: 400;
 .mp-nav:hover { background: var(--tab-selected); }
 .choice { background: var(--glass-strong); border: 1px solid var(--soft-stroke); border-radius: 14px; }
 .choice.on { background: var(--tab-selected); border-color: var(--primary); color: var(--primary-dark); }
-.booking-form .choice.on, .wait-form .choice.on { background: var(--hero); border-color: transparent; color: #fff; box-shadow: var(--btn-shadow); }
+.booking-form .choice.on { background: var(--hero); border-color: transparent; color: #fff; box-shadow: var(--btn-shadow); }
 .wait-cta-btn { background: rgba(254, 243, 199, .85); border: 1px solid #FDE68A; }
 .vac-card { background: var(--glass); border: 1px solid var(--glass-stroke); box-shadow: var(--card-shadow); color: var(--muted); }
 .vac-emoji .icon { color: var(--violet); }
@@ -674,8 +674,8 @@ html.dark .slot-secs > .slot-frame:nth-child(3) .slot-sec .icon { color: #93C5FD
 .slot-wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .slot-wrap .slot { padding: 11px 0; font-size: 16px; background: var(--surface); color: var(--text); border: 1px solid var(--chip-border); border-radius: 13px; }
 html.dark .slot-wrap .slot { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .14); }
-.slot-wrap .slot.sel, html.dark .slot-wrap .slot.sel { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px var(--tab-selected); }
-html.blue2 .slot-wrap .slot.sel { background: #1F2D5C; border-color: #1F2D5C; box-shadow: 0 0 0 3px rgba(31, 45, 92, .15); }
+.slot-wrap .slot.sel, html.dark .slot-wrap .slot.sel, .wait-form .choice.on, html.dark .wait-form .choice.on { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px var(--tab-selected); }
+html.blue2 .slot-wrap .slot.sel, html.blue2 .wait-form .choice.on { background: #1F2D5C; border-color: #1F2D5C; box-shadow: 0 0 0 3px rgba(31, 45, 92, .15); }
 .slot-wrap .slot.here { opacity: .5; background: var(--primary); color: #fff; }
 .slot-cta { position: fixed; bottom: calc(96px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(528px, calc(100% - 32px)); display: flex; align-items: center; justify-content: center; gap: 6px;
     padding: 14px; border-radius: 14px; font-size: 16px; color: #fff; background: var(--hero); box-shadow: 0 8px 20px rgba(31, 45, 92, .3); z-index: 3; }
@@ -744,7 +744,7 @@ html.graphite .hero-btn.main { background: #F8F8F6; color: #1F2D5C; border-color
 html.graphite .meta, html.graphite .next-card .meta-row { color: #9FB2E6; }
 html.graphite .slot.taken { background: #191B1F; color: #555A63; }
 html.graphite .slot-wrap .slot { background: #1D2025; border-color: #30343C; }
-html.graphite .slot-wrap .slot.sel { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 3px rgba(159, 178, 230, .18); }
+html.graphite .slot-wrap .slot.sel, html.graphite .wait-form .choice.on { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 3px rgba(159, 178, 230, .18); }
 html.graphite .slot-col .slot, html.graphite .choice { background: #1D2025; border-color: #2A2E35; }
 html.graphite .slot-frame { background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .08); }
 html.graphite .slot-secs > .slot-frame:nth-child(3) .slot-sec .icon { color: #9FB2E6; }
@@ -811,8 +811,8 @@ html.flat .btn.danger { background: var(--danger); }
 html.flat .field-input { background: var(--f-surface); border: 1px solid var(--line); border-radius: 8px; }
 html.flat .field-input:focus { border-color: var(--f-accent-ink); box-shadow: none; background: var(--f-surface); }
 html.flat .choice, html.flat .chip, html.flat .slot, html.flat .slot-wrap .slot, html.flat .slot-col .slot { border-radius: 8px; background: var(--f-surface); }
-html.flat .booking-form .choice.on, html.flat .wait-form .choice.on, html.flat .slot.here, html.flat .slot-col .slot.here,
-html.flat .slot-wrap .slot.sel { background: var(--f-accent); border-color: var(--f-accent); color: #fff; box-shadow: none; }
+html.flat .booking-form .choice.on, html.flat .slot.here, html.flat .slot-col .slot.here,
+html.flat .slot-wrap .slot.sel, html.flat .wait-form .choice.on { background: var(--f-accent); border-color: var(--f-accent); color: #fff; box-shadow: none; }
 html.flat .slot-cta { background: var(--f-accent); border-radius: 8px; box-shadow: none; }
 html.flat .seg button.on { background: var(--f-accent); color: #fff; box-shadow: none; }
 
@@ -887,7 +887,7 @@ html.flat .btn, html.flat .btn.small, html.flat .push-on, html.flat .hero-btn, h
 html.flat .btn.primary, html.flat .push-on { background: var(--sd-cta); box-shadow: var(--sd-press); }
 html.flat .field-input:focus { box-shadow: var(--sd-ring); }
 html.flat .choice, html.flat .chip, html.flat .slot, html.flat .slot-wrap .slot, html.flat .slot-col .slot { border-radius: 12px; box-shadow: var(--sd-card); }
-html.flat .booking-form .choice.on, html.flat .wait-form .choice.on, html.flat .slot-wrap .slot.sel { background: var(--sd-cta); box-shadow: var(--sd-press); }
+html.flat .booking-form .choice.on, html.flat .slot-wrap .slot.sel, html.flat .wait-form .choice.on { background: var(--sd-cta); box-shadow: var(--sd-press); }
 html.flat .slot.here, html.flat .slot-col .slot.here { box-shadow: none; }
 html.flat .slot-cta { background: var(--sd-cta); border-radius: 12px; box-shadow: var(--sd-press); }
 html.flat .seg button.on { background: var(--sd-cta); box-shadow: var(--sd-press); }
