@@ -253,25 +253,35 @@ public class WorksheetsPage : ContentPage
         string kind = Theme.FileIcon(w.AsFile) switch { "picture_as_pdf" => "PDF", "image" => "תמונה", _ => "מסמך" };
         var grid = new Grid
         {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-            ColumnSpacing = 10
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 8
         };
-        grid.Add(new Border
-        {
-            WidthRequest = 38, HeightRequest = 38, StrokeThickness = 0, BackgroundColor = Theme.PrimarySoft,
-            StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            Content = Theme.Icon(Theme.FileIcon(w.AsFile), Theme.ButtonText, 20)
-        }, 0, 0);
-        grid.Add(new VerticalStackLayout
+        var text = new VerticalStackLayout
         {
             Spacing = 1, VerticalOptions = LayoutOptions.Center,
             Children = { name, new Label { Text = $"{kind} · {w.AsFile.SizeText}", FontSize = 12, TextColor = Theme.TextFaint } }
-        }, 1, 0);
-        grid.Add(Theme.Icon(_teacher ? "more_vert" : "chevron_left", Theme.TextFaint, 20), 2, 0);
+        };
+        // אצל המורה לחיצה על השם פותחת את הפעולות (עריכה, מחיקה), אצל התלמיד את הדף
+        text.OnTap(async () => { if (_teacher) await SheetActions(w); else await Open(w); });
+        grid.Add(text, 0, 0);
 
-        var card = Theme.Card(grid, new Thickness(10));
-        card.OnTap(async () => { if (_teacher) await SheetActions(w); else await Open(w); });
-        return card;
+        var download = new Border
+        {
+            WidthRequest = 44, HeightRequest = 40, StrokeThickness = 1, Stroke = Theme.ChipBorder, BackgroundColor = Theme.Surface,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 }, VerticalOptions = LayoutOptions.Center,
+            Content = Theme.Icon("download", Theme.ButtonText, 20)
+        }.OnTap(async () => await Download(w));
+        SemanticProperties.SetDescription(download, $"הורדה של {w.Title}");
+        grid.Add(download, 1, 0);
+
+        grid.Add(new Border
+        {
+            HeightRequest = 40, StrokeThickness = 0, BackgroundColor = Theme.Primary, Padding = new Thickness(16, 0),
+            StrokeShape = new RoundRectangle { CornerRadius = 10 }, VerticalOptions = LayoutOptions.Center,
+            Content = new Label { Text = "פתיחה", FontSize = Theme.FontSmall, TextColor = Theme.OnPrimary, VerticalOptions = LayoutOptions.Center }
+        }.OnTap(async () => await Open(w)), 2, 0);
+
+        return Theme.Card(grid, new Thickness(12, 10));
     }
 
     private static View Empty(string text) => new Label
@@ -296,6 +306,32 @@ public class WorksheetsPage : ContentPage
     {
         try { await Launcher.OpenAsync(new Uri(w.Url)); }
         catch (Exception ex) { AppLog.Error("Worksheets.Open", ex); await _popups.ShowAlert("הדף לא נפתח", "נסו שוב בעוד רגע.", "סגירה"); }
+    }
+
+    /// <summary>מוריד את הדף לתיקיית ההורדות של הטלפון (עם התראה כשההורדה מסתיימת).</summary>
+    private async Task Download(Worksheet w)
+    {
+        try
+        {
+            string ext = System.IO.Path.GetExtension(w.Name ?? "");
+            if (string.IsNullOrEmpty(ext)) ext = Theme.FileIcon(w.AsFile) == "picture_as_pdf" ? ".pdf" : "";
+            string file = string.Join(" ", (w.Title ?? "דף עבודה").Split(System.IO.Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries)).Trim() + ext;
+#if ANDROID
+            var dm = (Android.App.DownloadManager)Android.App.Application.Context.GetSystemService(Android.Content.Context.DownloadService)!;
+            var req = new Android.App.DownloadManager.Request(Android.Net.Uri.Parse(w.Url));
+            req.SetTitle(file);
+            req.SetNotificationVisibility(Android.App.DownloadVisibility.VisibleNotifyCompleted);
+            if (OperatingSystem.IsAndroidVersionAtLeast(29))
+                req.SetDestinationInExternalPublicDir(Android.OS.Environment.DirectoryDownloads, file);
+            else
+                req.SetDestinationInExternalFilesDir(Android.App.Application.Context, Android.OS.Environment.DirectoryDownloads, file);
+            dm.Enqueue(req);
+            PopupHost.Toast("הדף יורד לתיקיית ההורדות");
+#else
+            await Launcher.OpenAsync(new Uri(w.Url));
+#endif
+        }
+        catch (Exception ex) { AppLog.Error("Worksheets.Download", ex); await _popups.ShowAlert("הדף לא ירד", "נסו שוב בעוד רגע.", "סגירה"); }
     }
 
     // ---------------- המורה ----------------

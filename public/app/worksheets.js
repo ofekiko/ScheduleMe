@@ -75,10 +75,16 @@ function paint(body) {
     body.replaceChildren(
         h("button", { class: "ws-crumb", onclick: () => { subject = null; again(); } },
             icon("arrow_forward"), h("span", {}, gradeLabel(grade)), icon("chevron_left"), h("span", { class: "here" }, subject)),
-        ...sheets.map(w => h("a", { class: "file-row ws-sheet", href: w.Url, target: "_blank", rel: "noopener" },
-            h("span", { class: "ws-ic" }, icon(fileIcon(w))),
-            h("span", { class: "ws-text" },
+        ...sheets.map(w => h("div", { class: "file-row ws-sheet" },
+            h("a", { class: "ws-text", href: w.Url, target: "_blank", rel: "noopener" },
                 h("span", { class: "ws-title" }, w.Title, w.Level ? h("span", { class: "ws-level" }, w.Level) : null),
                 h("span", { class: "fsize" }, `${kind(w)}${w.Size ? " · " + fileSize(w.Size) : ""}`)),
-            icon("chevron_left"))));
+            h("a", { class: "ws-dl", href: w.Url, download: fileName(w), "aria-label": `הורדה של ${w.Title}` }, icon("download")),
+            h("a", { class: "ws-open", href: w.Url, target: "_blank", rel: "noopener" }, "פתיחה"))));
+}
+
+/** שם הקובץ בהורדה: שם הדף + הסיומת של הקובץ המקורי. */
+function fileName(w) {
+    const ext = (/\.[a-z0-9]{2,5}$/i.exec(w.Name || "") || [fileIcon(w) === "picture_as_pdf" ? ".pdf" : ""])[0];
+    return `${(w.Title || "דף עבודה").replace(/[\\/:*?"<>|]+/g, " ").trim()}${ext}`;
 }
