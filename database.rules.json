@@ -17,6 +17,7 @@
           "Grade": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20" },
           "Subject": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
           "Level": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "Field": { ".validate": "newData.isString() && (newData.val() == 'מתמטיקה' || newData.val() == 'מדעי המחשב')" },
           "Name": { ".validate": "newData.isString() && newData.val().length <= 200" },
           "Path": { ".validate": "newData.isString() && newData.val().beginsWith('Worksheets/') && newData.val().length <= 200" },
           "Url": { ".validate": "newData.isString() && (newData.val().beginsWith('https://firebasestorage.googleapis.com/') || newData.val().beginsWith('https://schedule-me-tutor.web.app/worksheets/')) && newData.val().length <= 600" },

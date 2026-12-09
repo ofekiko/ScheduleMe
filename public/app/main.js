@@ -10,7 +10,7 @@ import { renderCalendar } from "./calendar.js";
 import { renderLessons, renderNotes } from "./lessons.js";
 import { renderDetails, kidsEditor } from "./profile.js";
 import { renderHome } from "./home.js";
-import { renderWorksheets, worksheetsTitle } from "./worksheets.js";
+import { renderWorksheets, worksheetsTitle, resetWorksheets } from "./worksheets.js";
 import { renderMessages, menuButton } from "./menu.js";
 import { refreshPush } from "./push.js";
 
@@ -40,7 +40,8 @@ export function screen(title, content, { back = null, tab = null, header = null,
         state.user && !back ? (end ? h("div", { class: "top-end" }, end, avatarButton()) : avatarButton()) : (end || h("span")));
     const top = header ? h("div", { class: "top-stack" }, bar, header) : bar;
     const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
-        TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => go(t.route) }, icon(t.icon), t.title))));
+        // לחיצה על "דפי עבודה" (גם כשכבר נמצאים שם) חוזרת למסך הפתיחה שלו
+        TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => { if (t.route === "worksheets") { resetWorksheets(); if (currentRoute() === t.route) return route(); } go(t.route); } }, icon(t.icon), t.title))));
     root.replaceChildren(top, h("main", {}, content), tabs);
     const name = typeof title === "string" ? title : tab === "calendar" ? "קביעת שיעור" : "";
     document.title = name && name !== "ScheduleMe" ? `${name} · ScheduleMe` : "ScheduleMe";

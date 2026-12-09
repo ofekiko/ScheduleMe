@@ -922,6 +922,13 @@ html.flat.graphite .handle { background: #4A4E57; }
 html.graphite .ws-folder .icon { color: #9FB2E6; }
 .ws-name { font-size: 15px; }
 .ws-count { font-size: 12px; color: var(--muted); }
+.ws-grid3 { grid-template-columns: 1fr 1fr 1fr; }
+.ws-folder.mine { border: 2px solid var(--primary); }
+.ws-mine { font-size: 11px; color: var(--primary-text, var(--primary)); background: var(--primary-soft); border-radius: 6px; padding: 1px 6px; }
+.ws-back { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px 8px 12px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text, var(--primary)); border: 1px solid var(--chip-border); font-size: 15px; }
+.ws-back .icon { font-size: 20px; }
+html.graphite .ws-back, html.graphite .ws-mine { color: #9FB2E6; }
+.ws-path { font-size: 13px; color: var(--muted); margin: 8px 2px 12px; }
 .ws-crumb { display: flex; align-items: center; gap: 4px; font-size: 14px; color: var(--primary); padding: 4px 0 2px; }
 html.graphite .ws-crumb { color: #9FB2E6; }
 .ws-crumb .here { color: var(--text); }

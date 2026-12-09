@@ -415,7 +415,7 @@ function check(s, q) {
 }
 
 let bad = 0, total = 0; const noCheck = [];
-for (const s of sheets) {
+for (const s of sheets.filter(s => !s.field)) { // מדעי המחשב נבדק ב-verify-cs.js
   const qs = s.gen(rng(s.seed));
   qs.forEach((q, i) => {
     total++;
@@ -430,7 +430,7 @@ if (noCheck.length) console.log(noCheck.slice(0, 40).join(' '));
 // בדיקת הבודק: משנים ספרה אחת בכל תשובה, ומוודאים שהבודק תופס את זה
 if (process.argv.includes('--mutate')) {
   let caught = 0, tried = 0; const missed = {};
-  for (const s of sheets) {
+  for (const s of sheets.filter(s => !s.field)) {
     const qs = s.gen(rng(s.seed));
     for (const q of qs) {
       const a2 = q.a.replace(/(>[^<]*?)(\d)/, (_, pre, d) => pre + ((+d + 3) % 10));

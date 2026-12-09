@@ -34,6 +34,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             HideKeyboard();
             if (_previous is NavigationPage prevNav && prevNav.RootPage is ITabLeave leaving) leaving.OnTabLeft();
             _previous = CurrentPage;
+            if (CurrentPage is NavigationPage tapped && tapped.RootPage is ITabTap start) start.OnTabTapped();
             if (CurrentPage is NavigationPage nav && _resetOnReturn.Contains(nav) && nav.Navigation.NavigationStack.Count > 1)
                 await nav.PopToRootAsync(false);
         };
@@ -95,12 +96,33 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
             {
                 v.LayoutDirection = Android.Views.LayoutDirection.Rtl;
                 FloatingBar(bar);
+                WatchReselect(bar);
                 tabBar = bar;
             }
             if (v is Android.Views.ViewGroup g)
                 for (int i = 0; i < g.ChildCount; i++)
                     if (g.GetChildAt(i) is { } child) Walk(child);
         }
+    }
+
+    private Google.Android.Material.BottomNavigation.BottomNavigationView? _reselectBar;
+
+    /// <summary>לחיצה על הטאב שכבר פתוח: מסך שמממש ITabTap חוזר להתחלה.</summary>
+    private void WatchReselect(Google.Android.Material.BottomNavigation.BottomNavigationView bar)
+    {
+        if (_reselectBar == bar) return;
+        _reselectBar = bar;
+        bar.ItemReselected += (s, e) =>
+        {
+            var menu = bar.Menu;
+            if (menu == null) return;
+            for (int i = 0; i < menu.Size() && i < Children.Count; i++)
+                if (menu.GetItem(i) == e.Item && Children[i] is NavigationPage nav && nav.RootPage is ITabTap start)
+                {
+                    if (nav.Navigation.NavigationStack.Count > 1) _ = nav.PopToRootAsync(false);
+                    start.OnTabTapped();
+                }
+        };
     }
 
     /// <summary>
@@ -354,4 +376,10 @@ public class TeacherTabs : AppTabs
 public interface ITabLeave
 {
     void OnTabLeft();
+}
+
+/// <summary>מסך ראשי של טאב שחוזר להתחלה כשלוחצים על הטאב (גם כשכבר נמצאים בו).</summary>
+public interface ITabTap
+{
+    void OnTabTapped();
 }

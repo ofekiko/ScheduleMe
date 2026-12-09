@@ -13,6 +13,8 @@ public class Worksheet
     public string Grade { get; set; } = "";
     public string Subject { get; set; } = "";
     public string? Level { get; set; }
+    /// <summary>"מתמטיקה" או "מדעי המחשב". דפים ישנים בלי תחום הם מתמטיקה.</summary>
+    public string? Field { get; set; }
     public string Name { get; set; } = "";
     public string Path { get; set; } = "";
     public string Url { get; set; } = "";

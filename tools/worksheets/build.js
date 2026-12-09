@@ -6,6 +6,7 @@ const { execFileSync } = require('child_process');
 const { rng } = require('./lib');
 const { T } = require('./middle');
 const { H } = require('./high');
+const { CS } = require('./cs');
 
 const B = 'בסיסי', A = 'מתקדם';
 const sheets = [];
@@ -13,7 +14,7 @@ let seed = 1000;
 // שאלה שחוזרת פעמיים באותו דף - נשארת רק פעם אחת
 const dedupe = qs => { const seen = new Set(); return qs.filter(q => !seen.has(q.q) && seen.add(q.q)); };
 const add = (id, grade, subject, title, gen, opts = {}) =>
-  sheets.push({ id, grade, subject, title, gen: r => dedupe(gen(r)), level: opts.level || null, cols: opts.cols || 1, intro: opts.intro || '', seed: seed++ });
+  sheets.push({ id, grade, subject, title, gen: r => dedupe(gen(r)), level: opts.level || null, field: opts.field || null, cols: opts.cols || 1, intro: opts.intro || '', seed: seed++ });
 
 // כיתה ז'
 const G7 = "ז'";
@@ -113,6 +114,31 @@ add('g12-5-complex', G12, U(5, 'מספרים מרוכבים'), 'מספרים מ�
 add('g12-5-vec', G12, U(5, 'וקטורים'), 'וקטורים במרחב', r => H.vectors(r));
 add('g12-5-growth', G12, U(5, 'גדילה ודעיכה'), 'גדילה ודעיכה', r => H.growth(r, 5));
 
+// מדעי המחשב: כל קטע קוד מופיע ב-Java וב-C#
+const CSF = 'מדעי המחשב';
+const RUN = 'מה יודפס? כל קטע קוד מופיע ב-Java וב-C#, והפלט זהה בשתי השפות.';
+const cs = (id, grade, subject, title, gen, opts = {}) => add(id, grade, subject, title, gen, { field: CSF, intro: RUN, ...opts });
+cs('cs7-base', G7, 'בסיסי ספירה', 'בסיסי ספירה', r => CS.base(r, B), { level: B, cols: 2, intro: 'המירו בין בסיסי הספירה.' });
+cs('cs7-vars', G7, 'משתנים והשמה', 'משתנים, השמה ופעולות חשבון', r => CS.vars(r));
+cs('cs7-if', G7, 'תנאים', 'משפט if', r => CS.ifs(r, B), { level: B });
+cs('cs8-base', G8, 'בסיסי ספירה', 'בסיסים 2, 8 ו-16', r => CS.base(r, A), { level: A, cols: 2, intro: 'המירו בין בסיסי הספירה.' });
+cs('cs8-if', G8, 'תנאים', 'תנאים מורכבים', r => CS.ifs(r, A), { level: A });
+cs('cs8-for-b', G8, 'לולאת for', 'לולאת for', r => CS.forLoop(r, B), { level: B });
+cs('cs8-for-a', G8, 'לולאת for', 'לולאת for', r => CS.forLoop(r, A), { level: A });
+cs('cs9-while-b', G9, 'לולאת while', 'לולאת while', r => CS.whileLoop(r, B), { level: B });
+cs('cs9-while-a', G9, 'לולאת while', 'אלגוריתמים על ספרות ומספרים', r => CS.whileLoop(r, A), { level: A });
+cs('cs9-nested', G9, 'לולאות מקוננות', 'לולאות מקוננות', r => CS.nested(r));
+cs('cs10-arr-b', G10, 'מערכים', 'מערכים', r => CS.arrays(r, B), { level: B });
+cs('cs10-arr-a', G10, 'מערכים', 'אלגוריתמים על מערכים', r => CS.arrays(r, A), { level: A });
+cs('cs10-str', G10, 'מחרוזות', 'מחרוזות', r => CS.strings(r));
+cs('cs10-methods', G10, 'פעולות', 'פעולות (מתודות)', r => CS.methods(r));
+cs('cs11-grid', G11, 'מערך דו-ממדי', 'מערך דו-ממדי', r => CS.grid(r));
+cs('cs11-rec', G11, 'רקורסיה', 'רקורסיה', r => CS.recursion(r, B), { level: B });
+cs('cs11-sort', G11, 'מיון וחיפוש', 'מיון וחיפוש', r => CS.sorting(r));
+cs('cs12-rec', G12, 'רקורסיה', 'רקורסיה', r => CS.recursion(r, A), { level: A });
+cs('cs12-oop', G12, 'מחלקות ועצמים', 'מחלקות ועצמים', r => CS.objects(r));
+cs('cs12-count', G12, 'יעילות', 'ספירת פעולות ויעילות', r => CS.counting(r));
+
 const CSS = `
 @page { size: A4; margin: 14mm 13mm 14mm 13mm; }
 * { box-sizing: border-box; }
@@ -144,6 +170,12 @@ h1 { font-size: 20pt; font-weight: normal; margin: 0; color: #1F2D5C; }
 .as { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11.5pt; }
 .as.wide { grid-template-columns: 1fr; }
 .a { display: flex; gap: 8px; align-items: baseline; border-bottom: 1px solid #EEF0F4; padding: 3px 0 5px; break-inside: avoid; }
+.code2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; direction: ltr; }
+.code { border: 1px solid #D5DAE5; border-radius: 6px; overflow: hidden; }
+.lang { font-size: 8.5pt; color: #1F2D5C; background: #EEF1F8; padding: 1px 8px; }
+.code pre { margin: 0; padding: 4px 8px; font-family: Consolas, "Courier New", monospace; font-size: 9pt; line-height: 1.35; white-space: pre; }
+.mono { font-family: Consolas, "Courier New", monospace; direction: ltr; unicode-bidi: isolate; }
+pre.out { margin: 0; font-family: Consolas, "Courier New", monospace; font-size: 10.5pt; direction: ltr; text-align: left; }
 .a .n { width: 20px; height: 20px; font-size: 9pt; background: #EEF1F8; color: #1F2D5C; margin-top: 0; align-self: flex-start; }
 `;
 
@@ -183,7 +215,7 @@ for (const s of sheets) {
     execFileSync(edge, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--user-data-dir=${path.join(tmpDir, 'edge-profile')}`, `--print-to-pdf=${pdf}`, 'file:///' + hp.replace(/\\/g, '/')], { stdio: 'ignore', timeout: 60000 });
   }
   const pdfPath = path.join(outDir, file);
-  manifest.push({ id: s.id, grade: s.grade, subject: s.subject, title: s.title, level: s.level, file, questions: qs.length, size: fs.existsSync(pdfPath) ? fs.statSync(pdfPath).size : 0 });
+  manifest.push({ id: s.id, grade: s.grade, field: s.field, subject: s.subject, title: s.title, level: s.level, file, questions: qs.length, size: fs.existsSync(pdfPath) ? fs.statSync(pdfPath).size : 0 });
 }
 fs.writeFileSync(path.join(tmpDir, 'manifest.json'), JSON.stringify(manifest, null, 1));
 console.log(`${manifest.length} sheets, ${manifest.reduce((s, x) => s + x.questions, 0)} questions`);

@@ -5,12 +5,12 @@ using OfekTutor.Controls;
 namespace OfekTutor;
 
 /// <summary>
-/// טאב "דפי עבודה" (השם ניתן לשינוי ע"י המורה): ספרייה של דפים מסודרת לפי כיתה ואז נושא.
-/// תלמיד: נפתח על הכיתה שלו, רואה תיקייה לכל נושא, ולחיצה על דף פותחת אותו.
+/// טאב "דפי עבודה" (השם ניתן לשינוי ע"י המורה): תיקייה לכל כיתה, בכל כיתה מתמטיקה ומדעי המחשב,
+/// ואז תיקייה לכל נושא ודפים. לחיצה על הטאב חוזרת למסך הפתיחה (בחירת כיתה).
 /// מורה: אותו מסך, ועוד הוספת דף, שינוי שם / העברה / מחיקה של דף, ושינוי השם של הטאב כולו.
 /// הנתונים ב-/Worksheets (Title + Items), הקבצים ב-Storage תחת Worksheets/.
 /// </summary>
-public class WorksheetsPage : ContentPage
+public class WorksheetsPage : ContentPage, ITabTap
 {
     public const string DefaultTitle = "דפי עבודה";
     private const string TitleCacheKey = "worksheets_title";
@@ -18,6 +18,9 @@ public class WorksheetsPage : ContentPage
     /// <summary>סדר הכיתות (כמו בהרשמה). כיתה שלא ברשימה מופיעה אחריהן.</summary>
     private static readonly string[] GradeOrder = { "א'", "ב'", "ג'", "ד'", "ה'", "ו'", "ז'", "ח'", "ט'", "י'", "י\"א", "י\"ב" };
     private static readonly string[] Levels = { "בסיסי", "מתקדם" };
+    /// <summary>התחומים. דף בלי תחום (כל הדפים הישנים) הוא מתמטיקה.</summary>
+    private static readonly string[] Fields = { "מתמטיקה", "מדעי המחשב" };
+    private static string FieldOf(Worksheet w) => string.IsNullOrEmpty(w.Field) ? Fields[0] : w.Field;
 
     private readonly bool _teacher;
     private readonly PopupHost _popups = new();
@@ -28,7 +31,9 @@ public class WorksheetsPage : ContentPage
     private List<Worksheet> _items = new();
     private string _title;
     private string? _grade;
+    private string? _field;
     private string? _subject;
+    private List<string> _myGrades = new();
     private bool _loaded;
 
     public static string CachedTitle => Preferences.Default.Get(TitleCacheKey, DefaultTitle);
@@ -65,11 +70,28 @@ public class WorksheetsPage : ContentPage
         await Load();
     }
 
-    /// <summary>כפתור "חזור" של הטלפון בתוך נושא: חוזר לרשימת הנושאים.</summary>
+    /// <summary>כפתור "חזור" של הטלפון: שלב אחד אחורה (דפים → נושאים → תחומים → כיתות).</summary>
     protected override bool OnBackButtonPressed()
     {
-        if (_subject != null) { _subject = null; Render(); return true; }
-        return base.OnBackButtonPressed();
+        if (_grade == null) return base.OnBackButtonPressed();
+        Back();
+        return true;
+    }
+
+    /// <summary>לחיצה על הטאב: חזרה למסך הפתיחה.</summary>
+    public void OnTabTapped()
+    {
+        if (_grade == null && _field == null && _subject == null) return;
+        _grade = _field = _subject = null;
+        if (_loaded) Render();
+    }
+
+    private void Back()
+    {
+        if (_subject != null) _subject = null;
+        else if (_field != null) _field = null;
+        else _grade = null;
+        Render();
     }
 
     private void BuildTop()
@@ -118,7 +140,7 @@ public class WorksheetsPage : ContentPage
             _items = fresh;
             if (same) return;
             if ((title ?? DefaultTitle) != _title) SetTitle(title ?? DefaultTitle);
-            if (!_loaded) _grade = await DefaultGrade();
+            if (!_loaded) _myGrades = await MyGrades();
             _loaded = true;
         }
         catch (Exception ex)
@@ -134,23 +156,18 @@ public class WorksheetsPage : ContentPage
         Render();
     }
 
-    /// <summary>תלמיד: הכיתה שלו (או של אחד הילדים) אם יש בה דפים. אחרת - הכיתה הראשונה שיש בה דפים.</summary>
-    private async Task<string?> DefaultGrade()
+    /// <summary>תלמיד: הכיתה שלו ושל הילדים, כדי לסמן אותן במסך הפתיחה.</summary>
+    private async Task<List<string>> MyGrades()
     {
-        var grades = Grades();
-        if (!_teacher && FirebaseService.CurrentUid is { } uid)
+        if (_teacher || FirebaseService.CurrentUid is not { } uid) return new();
+        try
         {
-            try
-            {
-                var me = await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
-                var mine = new List<string?> { me?.Grade };
-                if (me?.Kids != null) mine.AddRange(me.Kids.Values.Select(k => k?.Grade));
-                var match = mine.FirstOrDefault(g => g != null && grades.Contains(g));
-                if (match != null) return match;
-            }
-            catch (Exception ex) { AppLog.Error("Worksheets.MyGrade", ex); }
+            var me = await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
+            var mine = new List<string?> { me?.Grade };
+            if (me?.Kids != null) mine.AddRange(me.Kids.Values.Select(k => k?.Grade));
+            return mine.Where(g => !string.IsNullOrEmpty(g)).Select(g => g!).ToList();
         }
-        return grades.FirstOrDefault();
+        catch (Exception ex) { AppLog.Error("Worksheets.MyGrade", ex); return new(); }
     }
 
     private List<string> Grades() => SortGrades(_items.Select(i => i.Grade));
@@ -170,71 +187,115 @@ public class WorksheetsPage : ContentPage
             _body.Children.Add(Empty(_teacher ? "עוד אין דפי עבודה. לחצו על \"הוספת דף עבודה\" כדי להעלות את הראשון." : "עוד אין כאן דפי עבודה."));
             return;
         }
-        if (_grade == null || !grades.Contains(_grade)) { _grade = grades[0]; _subject = null; }
+        if (_grade != null && !grades.Contains(_grade)) _grade = _field = _subject = null;
+        if (_grade == null) { RenderGrades(grades); return; }
 
-        if (_subject == null) RenderSubjects(grades);
-        else RenderSheets();
+        var inGrade = _items.Where(i => i.Grade == _grade).ToList();
+        var fields = Fields.Where(f => inGrade.Any(i => FieldOf(i) == f)).ToList();
+        if (_field != null && !fields.Contains(_field)) _field = _subject = null;
+        if (_field == null) { RenderFields(inGrade, fields); return; }
+
+        var inField = inGrade.Where(i => FieldOf(i) == _field).ToList();
+        if (_subject != null && !inField.Any(i => i.Subject == _subject)) _subject = null;
+        if (_subject == null) RenderSubjects(inField);
+        else RenderSheets(inField);
     }
 
-    private void RenderSubjects(List<string> grades)
+    /// <summary>כפתור "חזרה" בולט, ומתחתיו איפה נמצאים.</summary>
+    private void AddNav(params string[] path)
     {
-        // הכיתות בשורה אחת שגוללים הצידה
-        var row = new HorizontalStackLayout { Spacing = 6 };
-        foreach (var g in grades)
+        var back = new Border
         {
-            string grade = g;
-            row.Children.Add(Chip(GradeLabel(grade), grade == _grade, () => { _grade = grade; _subject = null; Render(); }));
-        }
-        _body.Children.Add(new ScrollView { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Content = row });
-
-        var subjects = _items.Where(i => i.Grade == _grade).GroupBy(i => i.Subject).OrderBy(g => g.Key).ToList();
-        _body.Children.Add(new Label
-        {
-            Text = $"{GradeLabel(_grade!)} · {(subjects.Count == 1 ? "נושא אחד" : $"{subjects.Count} נושאים")}",
-            FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 4, 2, 0)
-        });
-
-        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 10, RowSpacing = 10 };
-        for (int i = 0; i < subjects.Count; i++)
-        {
-            if (i % 2 == 0) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            string subject = subjects[i].Key;
-            int count = subjects[i].Count();
-            var folder = Theme.Card(new VerticalStackLayout
+            StrokeThickness = 1, Stroke = Theme.ChipBorder, BackgroundColor = Theme.PrimarySoft,
+            StrokeShape = new RoundRectangle { CornerRadius = 20 }, Padding = new Thickness(12, 8, 16, 8),
+            HorizontalOptions = LayoutOptions.Start,
+            Content = new HorizontalStackLayout
             {
-                Spacing = 4,
+                Spacing = 6,
                 Children =
                 {
-                    Theme.Icon("folder", Theme.ButtonText, 26),
-                    new Label { Text = subject, FontSize = Theme.FontBody, TextColor = Theme.Text, LineBreakMode = LineBreakMode.WordWrap },
-                    new Label { Text = count == 1 ? "דף אחד" : $"{count} דפים", FontSize = 12, TextColor = Theme.TextMuted }
+                    Theme.Icon("arrow_forward", Theme.ButtonText, 20),
+                    new Label { Text = "חזרה", FontSize = Theme.FontBody, TextColor = Theme.ButtonText, VerticalOptions = LayoutOptions.Center }
                 }
-            }, new Thickness(12));
-            folder.OnTap(() => { _subject = subject; Render(); });
-            grid.Add(folder, i % 2, i / 2);
-        }
-        _body.Children.Add(grid);
+            }
+        }.OnTap(Back);
+        SemanticProperties.SetDescription(back, "חזרה");
+        _body.Children.Add(back);
+        _body.Children.Add(new Label { Text = string.Join(" › ", path), FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(2, 0, 2, 2) });
     }
 
-    private void RenderSheets()
+    /// <summary>תיקייה: אייקון, שם, ושורה קטנה מתחת (לא חובה). mine = הכיתה של התלמיד.</summary>
+    private static Border Folder(string icon, string name, string? sub, bool mine, Action tap)
     {
-        // שורת מיקום: חזרה לנושאים + שם הנושא
-        var back = new HorizontalStackLayout
+        var stack = new VerticalStackLayout
         {
             Spacing = 4,
             Children =
             {
-                Theme.Icon("arrow_forward", Theme.ButtonText, 20),
-                new Label { Text = GradeLabel(_grade!), FontSize = Theme.FontSmall, TextColor = Theme.ButtonText, VerticalOptions = LayoutOptions.Center },
-                Theme.Icon("chevron_left", Theme.TextFaint, 18),
-                new Label { Text = _subject, FontSize = Theme.FontSmall, TextColor = Theme.Text, VerticalOptions = LayoutOptions.Center }
+                Theme.Icon(icon, Theme.ButtonText, 26),
+                new Label { Text = name, FontSize = Theme.FontBody, TextColor = Theme.Text, LineBreakMode = LineBreakMode.WordWrap }
             }
-        }.OnTap(() => { _subject = null; Render(); });
-        _body.Children.Add(back);
+        };
+        if (sub != null) stack.Children.Add(new Label { Text = sub, FontSize = 12, TextColor = Theme.TextMuted });
+        if (mine)
+            stack.Children.Add(new Border
+            {
+                StrokeThickness = 0, BackgroundColor = Theme.PrimarySoft, Padding = new Thickness(6, 1),
+                StrokeShape = new RoundRectangle { CornerRadius = 6 }, HorizontalOptions = LayoutOptions.Start,
+                Content = new Label { Text = "הכיתה שלך", FontSize = 11, TextColor = Theme.ButtonText }
+            });
+        var card = Theme.Card(stack, new Thickness(12));
+        if (mine) { card.Stroke = Theme.Primary; card.StrokeThickness = 2; }
+        card.OnTap(tap);
+        return card;
+    }
 
-        var sheets = _items.Where(i => i.Grade == _grade && i.Subject == _subject)
+    private void AddGrid(List<View> cells, int cols)
+    {
+        var grid = new Grid { ColumnSpacing = 10, RowSpacing = 10 };
+        for (int c = 0; c < cols; c++) grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        for (int i = 0; i < cells.Count; i++)
+        {
+            if (i % cols == 0) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            grid.Add(cells[i], i % cols, i / cols);
+        }
+        _body.Children.Add(grid);
+    }
+
+    // 1. מסך הפתיחה: תיקייה לכל כיתה
+    private void RenderGrades(List<string> grades)
+    {
+        AddGrid(grades.Select(g => (View)Folder("folder", GradeLabel(g), null, _myGrades.Contains(g), () => { _grade = g; Render(); })).ToList(), 3);
+    }
+
+    // 2. בתוך כיתה: מתמטיקה / מדעי המחשב
+    private void RenderFields(List<Worksheet> inGrade, List<string> fields)
+    {
+        AddNav(_title, GradeLabel(_grade!));
+        AddGrid(fields.Select(f =>
+        {
+            int n = inGrade.Where(i => FieldOf(i) == f).Select(i => i.Subject).Distinct().Count();
+            return (View)Folder(f == Fields[0] ? "functions" : "code", f, n == 1 ? "נושא אחד" : $"{n} נושאים", false, () => { _field = f; Render(); });
+        }).ToList(), 2);
+    }
+
+    // 3. נושאים
+    private void RenderSubjects(List<Worksheet> inField)
+    {
+        AddNav(_title, GradeLabel(_grade!), _field!);
+        AddGrid(inField.GroupBy(i => i.Subject).OrderBy(g => g.Key).Select(g =>
+        {
+            int n = g.Count();
+            return (View)Folder("folder", g.Key, n == 1 ? "דף אחד" : $"{n} דפים", false, () => { _subject = g.Key; Render(); });
+        }).ToList(), 2);
+    }
+
+    // 4. דפים
+    private void RenderSheets(List<Worksheet> inField)
+    {
+        AddNav(GradeLabel(_grade!), _field!, _subject!);
+        var sheets = inField.Where(i => i.Subject == _subject)
             .OrderBy(i => i.Level == null ? 0 : Array.IndexOf(Levels, i.Level) + 1).ThenByDescending(i => i.At).ToList();
-        if (sheets.Count == 0) { _subject = null; Render(); return; }
         foreach (var w in sheets) _body.Children.Add(SheetRow(w));
     }
 
@@ -393,6 +454,7 @@ public class WorksheetsPage : ContentPage
             Name = picked.FileName,
             ContentType = picked.ContentType,
             Grade = _grade ?? "",
+            Field = _field == Fields[0] ? null : _field,
             Subject = _subject ?? ""
         };
         if (!await EditDetails(w, isNew: true)) return;
@@ -418,6 +480,7 @@ public class WorksheetsPage : ContentPage
             await SaveItem(w);
             if (!_items.Contains(w)) _items.Add(w);
             _grade = w.Grade;
+            _field = FieldOf(w);
             _subject = w.Subject;
             Render();
             PopupHost.Toast("הדף נוסף");
@@ -442,12 +505,13 @@ public class WorksheetsPage : ContentPage
     /// <summary>טופס הפרטים: שם, כיתה, נושא ורמה. מחזיר false בביטול.</summary>
     private async Task<bool> EditDetails(Worksheet w, bool isNew)
     {
-        string grade = w.Grade, subject = w.Subject;
+        string grade = w.Grade, subject = w.Subject, field = FieldOf(w);
         string? level = w.Level;
         var title = new Entry { Text = w.Title, FontSize = Theme.FontBody, TextColor = Theme.Text, Placeholder = "שם הדף", MaxLength = 100 };
         var form = new VerticalStackLayout { Spacing = 8 };
         var gradeRow = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
         var subjectRow = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        var fieldRow = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
         var levelRow = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
         // נושא חדש: כותבים כאן (חלון נוסף מעל הטופס היה סוגר אותו)
         var newSubject = new Entry { FontSize = Theme.FontBody, TextColor = Theme.Text, Placeholder = "או נושא חדש", MaxLength = 40 };
@@ -461,8 +525,15 @@ public class WorksheetsPage : ContentPage
                 gradeRow.Children.Add(Spaced(Chip(gg, gg == grade, () => { grade = gg; Paint(); })));
             }
 
+            fieldRow.Children.Clear();
+            foreach (var fl in Fields)
+            {
+                string ff = fl;
+                fieldRow.Children.Add(Spaced(Chip(ff, ff == field, () => { field = ff; Paint(); })));
+            }
+
             subjectRow.Children.Clear();
-            var subjects = _items.Where(i => i.Grade == grade).Select(i => i.Subject).Append(subject)
+            var subjects = _items.Where(i => i.Grade == grade && FieldOf(i) == field).Select(i => i.Subject).Append(subject)
                 .Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().OrderBy(s => s).ToList();
             foreach (var s in subjects)
             {
@@ -483,6 +554,8 @@ public class WorksheetsPage : ContentPage
         form.Children.Add(new Border { Stroke = Theme.Line, StrokeThickness = 1, StrokeShape = new RoundRectangle { CornerRadius = 12 }, Padding = new Thickness(10, 0), Content = title });
         form.Children.Add(Theme.SectionLabel("כיתה"));
         form.Children.Add(gradeRow);
+        form.Children.Add(Theme.SectionLabel("תחום"));
+        form.Children.Add(fieldRow);
         form.Children.Add(Theme.SectionLabel("נושא"));
         form.Children.Add(subjectRow);
         form.Children.Add(new Border { Stroke = Theme.Line, StrokeThickness = 1, StrokeShape = new RoundRectangle { CornerRadius = 12 }, Padding = new Thickness(10, 0), Content = newSubject });
@@ -501,6 +574,7 @@ public class WorksheetsPage : ContentPage
             if (missing == null)
             {
                 w.Title = t; w.Grade = grade; w.Subject = subject.Length > 40 ? subject[..40] : subject; w.Level = level;
+                w.Field = field == Fields[0] ? null : field; // מתמטיקה נשמר בלי תחום, כמו הדפים הישנים
                 return true;
             }
             await _popups.ShowAlert("חסר פרט", $"צריך לבחור {missing}.", "הבנתי");
