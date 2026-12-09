@@ -991,3 +991,9 @@ html.graphite .ws-dl { color: #9FB2E6; }
 .guide-dots { display: flex; gap: 6px; justify-content: center; margin: 6px 0 10px; }
 .guide-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); }
 .guide-dots i.on { width: 20px; background: var(--primary); }
+.guide-pages { text-align: right; display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; }
+.guide-page { display: flex; gap: 12px; align-items: flex-start; }
+.guide-badge { flex: none; width: 38px; height: 38px; border-radius: 10px; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; }
+.guide-badge .icon { font-size: 22px; color: var(--primary); }
+.guide-name { font-size: 15px; }
+.guide-sub { font-size: 13px; color: var(--muted); line-height: 1.45; }
