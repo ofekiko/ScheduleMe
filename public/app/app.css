@@ -683,11 +683,13 @@ html.blue2 .slot-wrap .slot.sel, html.blue2 .wait-form .choice.on { background: 
     padding: 14px; border-radius: 14px; font-size: 16px; color: #fff; background: var(--hero); box-shadow: 0 8px 20px rgba(31, 45, 92, .3); z-index: 3; }
 html.blue2 .slot-cta { background: #1F2D5C; }
 .slot-cta[hidden] { display: none; }
-.today-fab { position: fixed; bottom: calc(96px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
-    padding: 10px 18px; border: 0; border-radius: 999px; font-size: 15px; color: #fff; background: var(--hero); box-shadow: 0 8px 20px rgba(31, 45, 92, .3); z-index: 3; }
-html.blue2 .today-fab { background: #1F2D5C; }
-.cal-body.has-cta .today-fab, .cal-body:has(.has-cta) .today-fab { display: none; }
-.cal-body.has-today { padding-bottom: 72px; }
+/* שורת היום מתחת לשבוע (calendar.js draw) */
+.day-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; margin: 0 0 4px; }
+.today-chip { display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px 0 10px; border-radius: 16px; font-size: 14px;
+    border: 1px solid var(--chip-border); background: var(--surface); color: var(--primary-dark); }
+.today-chip .icon { font-size: 17px; }
+.today-chip.is-today { border-color: transparent; background: transparent; cursor: default; }
+.day-words { font-size: 13.5px; color: var(--muted); }
 .has-cta { padding-bottom: 84px; }
 /* כפתורי בחירה עם אייקון (מקצוע, פרונטלי/אונליין) */
 .choice:has(.icon) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

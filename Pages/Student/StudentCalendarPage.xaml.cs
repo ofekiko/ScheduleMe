@@ -48,7 +48,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     public StudentCalendarPage(string studentName, string studentEmail)
     {
         InitializeComponent();
-        TodayButton.OnTap(() => OnTodayClicked(null, EventArgs.Empty));
+        TodayChip.OnTap(() => { if (_currentSelectedDate.Date != IsraelTime.Today) OnTodayClicked(null, EventArgs.Empty); });
         _studentName = studentName;
         _studentEmail = studentEmail;
 
@@ -241,20 +241,25 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private void UpdateWeekDisplay()
     {
         CurrentMonthLabel.Text = _currentSelectedDate.ToString("MMMM yyyy", Hebrew);
-        UpdateTodayButton();
+        UpdateDayBar();
     }
 
-    /// <summary>"חזרה להיום" מופיע רק כשנבחר יום אחר; אז יש גם מקום מתחת לשעה האחרונה, שהכפתור לא יסתיר אותה.</summary>
-    private void UpdateTodayButton()
+    private static readonly string[] HebrewDays = { "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת" };
+
+    /// <summary>
+    /// שורת היום מתחת לשבוע: "יום רביעי, 16 בדצמבר" משמאל, ומימין "היום" - כפתור עם מסגרת כשנבחר יום אחר,
+    /// ובלי מסגרת (רק סימון, לא לחיץ) כשנמצאים על היום. אותו גודל בשני המצבים, כך שהשעות לא זזות.
+    /// </summary>
+    private void UpdateDayBar()
     {
-        bool show = _currentSelectedDate.Date != IsraelTime.Today;
-        TodayButton.IsVisible = show;
-        TimeSlotsLayout.Padding = new Thickness(16, 8, 16, show ? 76 : 24);
-        if (!show) return;
-        TodayButton.Background = Theme.HeroBrush;
-        TodayButton.Shadow = Theme.ButtonShadow;
-        TodayButtonIcon.TextColor = Theme.OnPrimary;
-        TodayButtonText.TextColor = Theme.OnPrimary;
+        var d = _currentSelectedDate.Date;
+        bool isToday = d == IsraelTime.Today;
+        DayLabel.Text = $"יום {HebrewDays[(int)d.DayOfWeek]}, {d.Day} ב{d.ToString("MMMM", Hebrew)}";
+        DayLabel.TextColor = Theme.TextMuted;
+        TodayChip.Stroke = isToday ? Colors.Transparent : Theme.ChipBorder;
+        TodayChip.BackgroundColor = isToday ? Colors.Transparent : Theme.Surface;
+        TodayChipIcon.TextColor = Theme.ButtonText;
+        TodayChipText.TextColor = Theme.ButtonText;
     }
 
     /// <summary>סרגל הימים: אות היום + התאריך. נבחר = כחול כהה, היום = נקודה, שבת = מעומעם.</summary>

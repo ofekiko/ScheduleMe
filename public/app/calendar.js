@@ -259,10 +259,15 @@ function draw() {
     body.replaceChildren();
     const s = cal.selected, r = state.rules;
 
-    // "חזרה להיום": צף מעל הטאבים, רק כשנבחר יום אחר (ומוסתר כשכפתור הקביעה מוצג)
+    // שורת היום מתחת לשבוע: מימין "היום" (כפתור כשנבחר יום אחר, סימון בלי מסגרת כשנמצאים על היום),
+    // משמאל היום שנבחר במילים. תמיד באותו גובה, כדי שהשעות לא יזוזו.
     const todayDate = israelNow().date;
-    body.classList.toggle("has-today", s !== todayDate);
-    if (s !== todayDate) body.append(h("button", { class: "today-fab", onclick: () => goTo(todayDate) }, icon("today"), "חזרה להיום"));
+    const isToday = s === todayDate;
+    const dayWords = `יום ${HEB_DAYS[dayOfWeek(s)]}, ${Number(s.slice(8, 10))} ב${HEB_MONTHS[Number(s.slice(5, 7)) - 1]}`;
+    body.append(h("div", { class: "day-bar" },
+        isToday ? h("span", { class: "today-chip is-today" }, icon("today"), "היום")
+            : h("button", { class: "today-chip", onclick: () => goTo(todayDate) }, icon("today"), "היום"),
+        h("span", { class: "day-words" }, dayWords)));
 
     if (cal.moving) {
         body.append(h("div", { class: "banner info" }, icon("swap_horiz"),

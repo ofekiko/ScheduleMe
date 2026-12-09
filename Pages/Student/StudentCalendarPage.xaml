@@ -9,7 +9,7 @@
              Title="יומן">
 
     <Grid>
-        <Grid RowDefinitions="Auto, Auto, *">
+        <Grid RowDefinitions="Auto, Auto, Auto, *">
             <!-- ראש היומן, שתי שורות: (☰) החודש ⌄ (פותח בחירת יום) "היום" · סרגל הימים עם חצים לשבוע קודם/הבא -->
             <!-- סרגל עליון צף: מלבן לבן מעוגל עם צל (כמו סרגל הטאבים) -->
             <Border Grid.Row="0" Margin="12,10,12,0" BackgroundColor="{AppThemeBinding Light=#CCFFFFFF, Dark=#BF0F172A}" Stroke="{AppThemeBinding Light=#E6FFFFFF, Dark=#26FFFFFF}" StrokeThickness="1" StrokeShape="RoundRectangle 18">
@@ -35,8 +35,20 @@
             </VerticalStackLayout>
             </Border>
 
+            <!-- שורת היום מתחת לשבוע: מימין "היום" (כפתור כשנבחר יום אחר, סימון בלי מסגרת כשנמצאים על היום),
+                 משמאל היום שנבחר במילים. תמיד באותו גובה, כדי שהשעות לא יזוזו (הצבעים נקבעים בקוד) -->
+            <Grid Grid.Row="1" x:Name="DayBar" ColumnDefinitions="Auto,*" Padding="16,8,16,0" HeightRequest="46">
+                <Border x:Name="TodayChip" Grid.Column="0" Padding="10,5" StrokeThickness="1" StrokeShape="RoundRectangle 16" VerticalOptions="Center">
+                    <HorizontalStackLayout Spacing="5">
+                        <Label x:Name="TodayChipIcon" Text="today" FontFamily="MaterialIcons" FontSize="17" VerticalOptions="Center" />
+                        <Label x:Name="TodayChipText" Text="היום" FontSize="14" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </Border>
+                <Label x:Name="DayLabel" Grid.Column="1" FontSize="13.5" HorizontalTextAlignment="End" VerticalOptions="Center" />
+            </Grid>
+
             <!-- מצב העברת שיעור: מוצג רק בזמן שבוחרים זמן חדש לשיעור -->
-            <Border Grid.Row="1" x:Name="MoveBanner" IsVisible="False" BackgroundColor="{AppThemeBinding Light=#EDEFF5, Dark=#22283A}" StrokeThickness="0" Margin="16,12,16,0" Padding="12,10">
+            <Border Grid.Row="2" x:Name="MoveBanner" IsVisible="False" BackgroundColor="{AppThemeBinding Light=#EDEFF5, Dark=#22283A}" StrokeThickness="0" Margin="16,12,16,0" Padding="12,10">
                 <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                 <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
                     <Label Grid.Column="0" Text="swap_horiz" FontFamily="MaterialIcons" FontSize="22" TextColor="{AppThemeBinding Light=#0F172A, Dark=#F1F5F9}" VerticalOptions="Center" />
@@ -46,19 +58,10 @@
                 </Grid>
             </Border>
 
-            <ScrollView x:Name="SlotsScroll" Grid.Row="2">
-                <VerticalStackLayout x:Name="TimeSlotsLayout" Padding="16,8,16,24" Spacing="0" />
+            <ScrollView x:Name="SlotsScroll" Grid.Row="3">
+                <VerticalStackLayout x:Name="TimeSlotsLayout" Padding="16,4,16,24" Spacing="0" />
             </ScrollView>
         </Grid>
-
-        <!-- "חזרה להיום": צף מעל סרגל הטאבים, מופיע רק כשנבחר יום אחר (הצבעים נקבעים בקוד, לפי מצב בהיר/כהה) -->
-        <Border x:Name="TodayButton" IsVisible="False" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,16"
-                Padding="18,10" StrokeThickness="0" StrokeShape="RoundRectangle 22">
-            <HorizontalStackLayout Spacing="8">
-                <Label x:Name="TodayButtonIcon" Text="today" FontFamily="MaterialIcons" FontSize="20" VerticalOptions="Center" />
-                <Label x:Name="TodayButtonText" Text="חזרה להיום" FontSize="15" VerticalOptions="Center" />
-            </HorizontalStackLayout>
-        </Border>
 
         <!-- החלונות הקופצים המשותפים (Controls/PopupHost.xaml) -->
         <controls:PopupHost x:Name="Popups" />
