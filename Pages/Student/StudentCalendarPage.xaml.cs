@@ -280,6 +280,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private string? _barSig;
     private readonly List<(Border Pill, Label Name, Label Num, Border Dot)> _barPills = new();
 
+    // צל צמוד לימים בשורה העליונה: הצל הרגיל של כרטיס (10) רחב מהמקום שיש לו ונחתך בקו בקצה השורה
+    private static Shadow DayShadow => new() { Brush = new SolidColorBrush(Color.FromArgb("#141E3C")), Opacity = 0.08f, Radius = 6, Offset = new Point(0, 2) };
+
     private void GenerateDaysBar()
     {
         string[] days = { "א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳" };
@@ -321,7 +324,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                     StrokeThickness = 0,
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                     // מקום מעל ומתחת: הצל של היום לא נחתך בקצה השורה (אחרת נראה כמו קו צמוד לימים)
-                    Margin = new Thickness(2, 8, 2, 10),
+                    Margin = new Thickness(2, 12, 2, 12),
                     Content = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(0, 6, 0, 4), Children = { name, num, dot } }
                 };
                 int dayIndex = i;
@@ -337,7 +340,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             p.BackgroundColor = selected ? Theme.Primary : saturday ? Colors.Transparent : vacation ? VacationBg : Theme.Surface;
             p.Background = selected ? Theme.HeroBrush : null;
             // היום הנבחר מלא עם צל צמוד, ימים רגילים מורמים בצל רך, שבת שטוחה
-            p.Shadow = selected ? Theme.ButtonShadow : saturday ? null : Theme.CardShadow;
+            p.Shadow = selected ? Theme.ButtonShadow : saturday || Theme.CardShadow == null ? null : DayShadow;
         }
     }
 
