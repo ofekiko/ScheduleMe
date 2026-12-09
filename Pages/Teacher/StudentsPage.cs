@@ -59,7 +59,7 @@ public class StudentsPage : ContentPage
         try
         {
             var all = await FirebaseService.Db.Child("Students").OnceAsync<StudentModel>();
-            _students = all.Select(s => s.Object).Where(s => s != null)
+            _students = all.Where(s => s.Object != null).Select(s => { s.Object.Uid = s.Key; return s.Object; })
                 .OrderBy(s => s.FullName ?? "", StringComparer.Create(new System.Globalization.CultureInfo("he-IL"), true)).ToList();
         }
         catch (Exception ex)
@@ -199,14 +199,39 @@ public class StudentsPage : ContentPage
         if (rows.Count == 0)
             body.Children.Add(new Label { Text = "אין פרטים נוספים.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, Margin = new Thickness(0, 11) });
 
-        const string whatsapp = "וואטסאפ", call = "חיוג";
+        const string whatsapp = "וואטסאפ", call = "חיוג", delete = "מחיקת התלמיד";
         var actions = new List<PopupAction>();
         string? number = PaymentsPage.WhatsAppNumber(s.Phone);
         if (number != null) actions.Add(new PopupAction(whatsapp, Theme.SuccessSoft, Theme.Success, "chat"));
         if (!string.IsNullOrWhiteSpace(s.Phone)) actions.Add(new PopupAction(call, Icon: "call"));
+        if (!string.IsNullOrEmpty(s.Uid)) actions.Add(new PopupAction(delete, Theme.DangerSoft, Theme.Danger, "delete"));
 
         string? choice = await _popups.ShowDetailsSheet(s.IsParent ? $"{name} (הורה)" : name, Theme.Card(body, new Thickness(14, 2)), "סגירה", actions.ToArray());
         if (choice == whatsapp && number != null) Open($"https://wa.me/{number}");
         else if (choice == call) Dial(s.Phone);
+        else if (choice == delete) await Delete(s, name);
+    }
+
+    /// <summary>מחיקה מלאה: הפרטים, השיעורים העתידיים והחשבון עצמו (אחר כך אפשר להירשם שוב עם אותו מייל).</summary>
+    private async Task Delete(StudentModel s, string name)
+    {
+        bool ok = await _popups.ShowConfirm($"למחוק את {name}?",
+            "יימחקו הפרטים, החשבון, השיעורים העתידיים, הסיכומים והקבצים. שיעורים קבועים יופסקו מהיום. " +
+            "שיעורים שכבר התקיימו יישארו בתשלומים. אי אפשר לבטל את המחיקה.", "כן, מחק", "ביטול");
+        if (!ok) return;
+        try
+        {
+            using (_popups.Busy("מוחק..."))
+                await CloudFunctions.AdminDeleteStudent(s.Uid);
+            PopupHost.Toast($"{name} נמחק/ה");
+            _students.Remove(s);
+            Title = $"תלמידים · {_students.Count}";
+            Draw();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("StudentsPage.Delete", ex);
+            await _popups.ShowAlert("לא נמחק", ex is CloudFunctionException ? ex.Message : "נסה שוב בעוד רגע.", "סגירה");
+        }
     }
 }

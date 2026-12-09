@@ -61,12 +61,11 @@ function planAccountDeletion(uid, email, now, lessons, recurring, notes = {}, at
     return { updates, futureLessons, recurringStopped };
 }
 
-exports.deleteMyAccount = regional.https.onCall(async (data, context) => {
-    const { uid, email } = scheduling.requireAuth(context);
-    if (scheduling.isAdminEmail(email)) {
-        throw new HttpsError("permission-denied", "אי אפשר למחוק את חשבון המורה מהאפליקציה.");
-    }
-
+/**
+ * מוחק את החשבון: הפרופיל, השיעורים העתידיים, הסיכומים, הקבצים, והחשבון ב-Firebase Auth (שם שמור המייל -
+ * בלי זה אי אפשר להירשם שוב עם אותו מייל). משותף למחיקה ע"י התלמיד ולמחיקה ע"י המורה.
+ */
+async function deleteAccount(uid, email) {
     const db = admin.database();
     const now = scheduling.israelNow();
     const [studentSnap, lessonsSnap, recurringSnap, notesSnap, attachSnap, waitlistSnap] = await Promise.all([
@@ -87,7 +86,16 @@ exports.deleteMyAccount = regional.https.onCall(async (data, context) => {
         .map(p => scheduling.deleteNoteFiles(p.slice("LessonNotes/".length))));
     // כל הקבצים שהתלמיד העלה
     await scheduling.bucket().deleteFiles({ prefix: scheduling.studentFilesPrefix(uid) }).catch(e => console.error("deleteFiles", e.message));
-    await admin.auth().deleteUser(uid);
+    await admin.auth().deleteUser(uid).catch(e => { if (e.code !== "auth/user-not-found") throw e; });
+    return { student, plan };
+}
+
+exports.deleteMyAccount = regional.https.onCall(async (data, context) => {
+    const { uid, email } = scheduling.requireAuth(context);
+    if (scheduling.isAdminEmail(email)) {
+        throw new HttpsError("permission-denied", "אי אפשר למחוק את חשבון המורה מהאפליקציה.");
+    }
+    const { student, plan } = await deleteAccount(uid, email);
 
     const name = student.FullName || email;
     await notify.queueEmail({
@@ -98,6 +106,26 @@ exports.deleteMyAccount = regional.https.onCall(async (data, context) => {
             "שיעורים שכבר התקיימו נשארו ברשימת התשלומים."
     });
 
+    return { ok: true, futureLessons: plan.futureLessons, recurringStopped: plan.recurringStopped };
+});
+
+// ==========================================
+// מחיקת תלמיד ע"י המורה (מרשימת התלמידים): אותה מחיקה כמו "מחיקת החשבון" של התלמיד
+// ==========================================
+exports.adminDeleteStudent = regional.https.onCall(async (data, context) => {
+    const { email } = scheduling.requireAuth(context);
+    if (!scheduling.isAdminEmail(email)) throw new HttpsError("permission-denied", "רק המורה יכול למחוק תלמיד.");
+    const uid = data && data.uid;
+    if (typeof uid !== "string" || !uid || uid.length > 128 || /[.#$\[\]\/]/.test(uid)) throw new HttpsError("invalid-argument", "בקשה לא תקינה.");
+
+    // המייל: מהחשבון (אם עוד קיים), אחרת מהפרופיל
+    const user = await admin.auth().getUser(uid).catch(() => null);
+    const profile = (await admin.database().ref(`Students/${uid}`).once("value")).val();
+    const studentEmail = String((user && user.email) || (profile && profile.Email) || "").toLowerCase();
+    if (!studentEmail) throw new HttpsError("not-found", "התלמיד לא נמצא.");
+    if (scheduling.isAdminEmail(studentEmail)) throw new HttpsError("permission-denied", "אי אפשר למחוק את חשבון המורה.");
+
+    const { plan } = await deleteAccount(uid, studentEmail);
     return { ok: true, futureLessons: plan.futureLessons, recurringStopped: plan.recurringStopped };
 });
 

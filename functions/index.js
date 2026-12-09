@@ -57,6 +57,7 @@ exports.onDirectMessageDeleted = messages.onDirectMessageDeleted;
 
 const accounts = require("./accounts");
 exports.deleteMyAccount = accounts.deleteMyAccount;
+exports.adminDeleteStudent = accounts.adminDeleteStudent;
 exports.onStudentCreated = accounts.onStudentCreated; // מייל למורה על הרשמה חדשה
 
 const auth = new google.auth.GoogleAuth({
