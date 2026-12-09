@@ -1,10 +1,11 @@
 // ==========================================
-// תחזוקה: גיבוי יומי של המסד + סיכום שגיאות מהאפליקציה
+// תחזוקה: גיבוי יומי של המסד + סיכום שגיאות מהאפליקציה ומהשרת
 // ==========================================
 
 const functions = require("firebase-functions/v1");
 const regional = functions.region("europe-west1");
 const admin = require("firebase-admin");
+const { google } = require("googleapis");
 const scheduling = require("./scheduling");
 const notify = require("./notify");
 
@@ -47,35 +48,73 @@ exports.dailyBackup = regional.runWith({ memory: "512MB", timeoutSeconds: 300 })
         return null;
     });
 
-/** טקסט המייל עם סיכום השגיאות. errors = [{ At, Where, Message, Platform, Version }]. */
-function errorDigest(errors) {
+/** שורה לכל מקום שהייתה בו שגיאה (הכי הרבה קודם), עם ההודעה האחרונה. withDevice = פרטי המכשיר (שגיאות מהאפליקציה). */
+function groupErrors(errors, withDevice) {
     const byWhere = {};
     for (const e of errors) {
         const key = e.Where || "?";
         (byWhere[key] = byWhere[key] || []).push(e);
     }
-    const sections = Object.entries(byWhere)
+    return Object.entries(byWhere)
         .sort((a, b) => b[1].length - a[1].length)
         .map(([where, list]) => {
             const last = list[list.length - 1];
-            return `• ${where} - ${list.length} פעמים (${last.Platform || "?"}, גרסה ${last.Version || "?"})\n  ${String(last.Message || "").split("\n")[0].slice(0, 300)}`;
+            const device = withDevice ? ` (${last.Platform || "?"}, גרסה ${last.Version || "?"})` : "";
+            return `• ${where} - ${list.length} פעמים${device}\n  ${String(last.Message || "").split("\n")[0].slice(0, 300)}`;
         });
-    return [
-        `ב-24 השעות האחרונות היו ${errors.length} שגיאות באפליקציה:`,
-        "",
-        ...sections,
-        "",
-        "הפרטים המלאים נמצאים ב-Firebase Console ← Realtime Database ← ClientErrors (נמחקים אחרי 30 יום)."
-    ].join("\n");
 }
 
-/** כל בוקר (08:00): אם היו שגיאות מהאפליקציה ביממה האחרונה - מייל סיכום למורה. ומנקה שגיאות ישנות. */
+/**
+ * טקסט המייל עם סיכום השגיאות.
+ * errors = מהאפליקציה [{ At, Where, Message, Platform, Version }]; server = מהשרת [{ At, Where, Message }].
+ */
+function errorDigest(errors, server = []) {
+    const lines = ["ב-24 השעות האחרונות:", ""];
+    if (errors.length) {
+        lines.push(`באפליקציה - ${errors.length} שגיאות:`, ...groupErrors(errors, true), "",
+            "הפרטים המלאים: Firebase Console ← Realtime Database ← ClientErrors (נמחקים אחרי 30 יום).", "");
+    }
+    if (server.length) {
+        lines.push(`בשרת - ${server.length} שגיאות:`, ...groupErrors(server, false), "",
+            "הפרטים המלאים: Firebase Console ← Functions ← Logs.");
+    }
+    return lines.join("\n").trimEnd();
+}
+
+/** שגיאות מהשרת (console.error בפונקציות) מאז since (מילישניות), מ-Cloud Logging. אם אין גישה - רשימה ריקה. */
+async function serverErrors(since) {
+    try {
+        const auth = new google.auth.GoogleAuth({ scopes: ["https://www.googleapis.com/auth/logging.read"] });
+        const logging = google.logging({ version: "v2", auth });
+        const project = process.env.GCLOUD_PROJECT || admin.app().options.projectId;
+        const res = await logging.entries.list({
+            requestBody: {
+                resourceNames: [`projects/${project}`],
+                filter: `resource.type="cloud_function" severity>=ERROR timestamp>="${new Date(since).toISOString()}"`,
+                orderBy: "timestamp asc",
+                pageSize: 500
+            }
+        });
+        return (res.data.entries || []).map(e => ({
+            At: Date.parse(e.timestamp),
+            Where: (e.resource && e.resource.labels && e.resource.labels.function_name) || "?",
+            Message: e.textPayload || JSON.stringify(e.jsonPayload || {})
+        }));
+    } catch (e) {
+        console.warn("serverErrors: can't read logs:", e.message);
+        return [];
+    }
+}
+
+/** כל בוקר (08:00): אם היו שגיאות באפליקציה או בשרת ביממה האחרונה - מייל סיכום למורה. ומנקה שגיאות ישנות. */
 exports.dailyErrorDigest = regional.pubsub.schedule("every day 08:00").timeZone("Asia/Jerusalem").onRun(async () => {
     const db = admin.database();
     const since = Date.now() - 24 * 60 * 60 * 1000;
     const recent = Object.values((await db.ref("ClientErrors").orderByChild("At").startAt(since).once("value")).val() || {});
-    if (recent.length) {
-        await notify.queueEmail({ subject: `${recent.length} שגיאות באפליקציה ביממה האחרונה`, body: errorDigest(recent) });
+    const server = await serverErrors(since);
+    const total = recent.length + server.length;
+    if (total) {
+        await notify.queueEmail({ subject: `${total} שגיאות ביממה האחרונה`, body: errorDigest(recent, server) });
     }
 
     const old = (await db.ref("ClientErrors").orderByChild("At").endAt(Date.now() - ERRORS_KEEP_DAYS * 86400000).once("value")).val() || {};
@@ -85,4 +124,4 @@ exports.dailyErrorDigest = regional.pubsub.schedule("every day 08:00").timeZone(
     return null;
 });
 
-exports._internal = { oldBackups, errorDigest };
+exports._internal = { oldBackups, errorDigest, serverErrors };
