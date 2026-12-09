@@ -19,6 +19,9 @@ public class ScheduleEntry
     /// <summary>שיעור לאותו יום שמחכה לאישור של המורה.</summary>
     public bool Pending { get; set; }
 
+    /// <summary>בקשה להעביר שיעור קיים להיום: מאיפה ("12/12 בשעה 18:00"). עד האישור השיעור נשאר שם.</summary>
+    public string? MoveFrom { get; set; }
+
     /// <summary>תלמיד: זמן שהמורה חסם (לא יתפנה, אז אי אפשר לחכות לו ברשימת ההמתנה).</summary>
     public bool IsBlocked { get; set; }
 

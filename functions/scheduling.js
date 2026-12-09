@@ -228,7 +228,8 @@ function buildDay(dateStr, data) {
             subject: l.Subject, notes: l.StudentNotes || "",
             online: !!l.IsOnline, link: l.OnlineLink || "",
             bookedAt: Number(l.BookedAt) || null,
-            pending: !blocked && !!l.Pending // שיעור לאותו יום שמחכה לאישור של המורה
+            pending: !blocked && !!l.Pending, // שיעור לאותו יום שמחכה לאישור של המורה
+            moveFrom: (!blocked && l.Pending && l.MoveFrom) || null // בקשה להעביר שיעור קיים להיום
         });
     }
 
@@ -268,6 +269,9 @@ function buildDay(dateStr, data) {
 
 const isBlockItem = item => item.kind === "block" || item.kind === "recurringBlock";
 
+/** "12/12 בשעה 18:00" - מאיפה מבקשים להעביר את השיעור. */
+const moveFromText = m => `${Number(m.Date.slice(8))}/${Number(m.Date.slice(5, 7))} בשעה ${m.Start}`;
+
 function durationText(minutes) {
     const m = Number(minutes) || 60;
     return m === 60 ? "שעה" : m === 90 ? "שעה וחצי" : m === 120 ? "שעתיים" : `${m} דק'`;
@@ -289,6 +293,7 @@ function toStudentEntry(dateStr, item, viewerEmail) {
         entry.EndTime = item.endTime || fromMinutes(toMinutes(item.start) + item.durationMinutes);
     }
     if (mine && item.pending) entry.Pending = true;
+    if (mine && item.moveFrom) entry.MoveFrom = moveFromText(item.moveFrom);
     if (mine) {
         entry.Subject = item.subject || "";
         entry.StudentNotes = item.notes || "";
@@ -326,6 +331,7 @@ function toAdminEntry(dateStr, item, students) {
         IsRecurring: item.kind === "recurring" || item.kind === "recurringBlock"
     };
     if (item.pending) entry.Pending = true;
+    if (item.moveFrom) entry.MoveFrom = moveFromText(item.moveFrom);
     if (isBlock) {
         entry.EndTime = item.endTime || fromMinutes(toMinutes(item.start) + item.durationMinutes + RULES.breakMinutes);
     } else {
@@ -723,9 +729,30 @@ exports.adminRespondPending = regional.https.onCall(async (data, context) => {
 
     const kidName = l.KidId ? l.StudentName : null;
     const what = `${notify.whose(kidName)} היום בשעה ${l.StartTimeString}`;
+    const move = l.MoveFrom || null;
+    const from = move ? moveFromText(move) : "";
     if (approve) {
-        await ref.child("Pending").remove();
-        await notify.notifyStudent(l.StudentEmail, {
+        const db = admin.database();
+        const update = { [`Lessons/${id}/Pending`]: null, [`Lessons/${id}/MoveFrom`]: null };
+        if (move) {
+            // מבצעים את ההעברה: השיעור המקורי יורד (שיעור קבוע - רק בשבוע הזה), והקבצים שצורפו עוברים איתו
+            const oldKey = lessonNoteKey(move.Date, move.Kind, move.Id);
+            const attached = (await db.ref(`LessonAttachments/${oldKey}`).once("value")).val();
+            if (attached) {
+                update[`LessonAttachments/${oldKey}`] = null;
+                update[`LessonAttachments/${lessonNoteKey(l.DateString, "lesson", id)}`] = attached;
+            }
+            if (move.Kind === "lesson") update[`Lessons/${move.Id}`] = null;
+            else update[`CancelledRecurringLessons/${db.ref("CancelledRecurringLessons").push().key}`] =
+                { DateString: move.Date, StartTime: move.Start, StudentEmail: l.StudentEmail };
+        }
+        await db.ref().update(update);
+        await notify.notifyStudent(l.StudentEmail, move ? {
+            pushTitle: "ההעברה אושרה",
+            pushBody: name => `היי ${name}, אופק אישר להעביר את השיעור מ-${from} להיום ב-${l.StartTimeString}. נתראה!`,
+            emailSubject: `ההעברה אושרה: היום בשעה ${l.StartTimeString}`,
+            emailBody: name => notify.studentEmail(name, [`אופק אישר להעביר את ${notify.whose(kidName)} מ-${from} להיום בשעה ${l.StartTimeString} (${l.DurationMinutes} דקות).`, "נתראה!"])
+        } : {
             pushTitle: "השיעור אושר",
             pushBody: name => `היי ${name}, אופק אישר את ${what}. נתראה!`,
             emailSubject: `השיעור אושר: היום בשעה ${l.StartTimeString}`,
@@ -733,7 +760,12 @@ exports.adminRespondPending = regional.https.onCall(async (data, context) => {
         });
     } else {
         await deleteLessonRecord(l.DateString, id);
-        await notify.notifyStudent(l.StudentEmail, {
+        await notify.notifyStudent(l.StudentEmail, move ? {
+            pushTitle: "ההעברה לא אושרה",
+            pushBody: name => `היי ${name}, אופק לא יכול היום ב-${l.StartTimeString}. השיעור נשאר כמו שהיה (${from}).`,
+            emailSubject: `ההעברה להיום לא אושרה`,
+            emailBody: name => notify.studentEmail(name, [`אופק לא יכול היום בשעה ${l.StartTimeString}, ולכן ${notify.whose(kidName)} נשאר כמו שהיה: ${from}.`])
+        } : {
             pushTitle: "השיעור לא אושר",
             pushBody: name => `היי ${name}, אופק לא יכול היום בשעה ${l.StartTimeString}. אפשר לבחור יום אחר.`,
             emailSubject: `השיעור היום בשעה ${l.StartTimeString} לא אושר`,
@@ -753,7 +785,9 @@ async function expirePendingLessons(now) {
         if (l.DateString !== now.date) continue;
         await notify.notifyStudent(l.StudentEmail, {
             pushTitle: "השיעור לא אושר",
-            pushBody: name => `היי ${name}, אופק לא הספיק לאשר את השיעור היום ב-${l.StartTimeString}, והבקשה בוטלה.`
+            pushBody: name => l.MoveFrom
+                ? `היי ${name}, אופק לא הספיק לאשר את ההעברה להיום ב-${l.StartTimeString}, אז השיעור נשאר כמו שהיה (${moveFromText(l.MoveFrom)}).`
+                : `היי ${name}, אופק לא הספיק לאשר את השיעור היום ב-${l.StartTimeString}, והבקשה בוטלה.`
         });
     }
     return expired.length;
@@ -1134,8 +1168,9 @@ function validateMove(item, req, now, newDayItems, byTeacher) {
         validateAdminCreate({ type: "lesson", date: req.newDate, start: req.newStart, duration: moveDuration(item, req) }, others);
     } else {
         if (item.pending) throw new HttpsError("failed-precondition", "השיעור עוד מחכה לאישור של אופק. אפשר לבטל אותו ולבקש שעה אחרת.");
-        if (req.newDate === now.date) {
-            throw new HttpsError("failed-precondition", "העברה של שיעור להיום צריכה אישור של אופק - אפשר לשלוח לו הודעה.");
+        // העברה להיום = בקשה שאופק מאשר (moveLesson). אי אפשר לבקש פעמיים לאותו שיעור.
+        if (req.newDate === now.date && newDayItems.some(i => i.moveFrom && i.moveFrom.Id === item.id && i.moveFrom.Date === req.date)) {
+            throw new HttpsError("failed-precondition", "כבר ביקשת להעביר את השיעור הזה להיום. אפשר לבטל את הבקשה ולבחור שעה אחרת.");
         }
         validateCancel(req.date, item, now, "להעביר");
         validateBooking({ date: req.newDate, start: req.newStart, duration: moveDuration(item, req) }, now, others, item.email, item.kidId);
@@ -1211,6 +1246,36 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
     if (req.dryRun) {
         await check();
         return { ok: true };
+    }
+
+    // תלמיד מעביר להיום: נוצרת בקשה (שיעור Pending עם MoveFrom). השיעור המקורי נשאר עד שאופק מאשר.
+    if (!byTeacher && req.newDate === israelNow().date) {
+        const request = await withDayLock(req.newDate, async () => {
+            const found = await check();
+            const ref = await db.ref("Lessons").push({
+                DateString: req.newDate,
+                StartTimeString: req.newStart,
+                DurationMinutes: moveDuration(found, req),
+                StudentEmail: found.email,
+                StudentName: found.name || found.email,
+                ...(found.kidId ? { KidId: found.kidId } : {}),
+                Subject: found.subject || "",
+                StudentNotes: found.notes || "",
+                ...(found.online ? { IsOnline: true, ...(found.link ? { OnlineLink: found.link } : {}) } : {}),
+                IsRecurring: false,
+                Pending: true,
+                MoveFrom: { Date: req.date, Kind: found.kind, Id: found.id, Start: found.start },
+                BookedAt: Date.now()
+            });
+            return { found, id: ref.key };
+        });
+        const who = request.found.name || request.found.email;
+        await notify.notifyTeacher({
+            title: "בקשה להעביר שיעור להיום",
+            body: `${who} מבקש/ת להעביר את השיעור מ-${moveFromText({ Date: req.date, Start: request.found.start })} להיום ב-${req.newStart}. צריך לאשר ביומן.`,
+            emailBody: `${who} ביקש/ה להעביר את השיעור ב${request.found.subject || "שיעור"} מ-${req.date} ב-${request.found.start} להיום (${req.newDate}) ב-${req.newStart} למשך ${moveDuration(request.found, req)} דקות.\n\nהבקשה מחכה לאישור שלך ביומן באפליקציה (לחיצה על השיעור). עד האישור השיעור נשאר בזמן הקודם. אם לא יאושר עד שעת השיעור החדשה - הבקשה תבוטל.`
+        });
+        return { ok: true, id: request.id, pending: true };
     }
 
     const { item, newId } = await withDayLock(req.newDate, async () => {

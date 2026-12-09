@@ -381,7 +381,7 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         }, 0, 0);
 
         var details = new List<string>();
-        if (l.Pending) details.Add("ממתין לאישור שלך");
+        if (l.Pending) details.Add(l.MoveFrom != null ? $"העברה מ-{l.MoveFrom} · ממתין לאישור שלך" : "ממתין לאישור שלך");
         if (!string.IsNullOrWhiteSpace(l.Subject)) details.Add(l.Subject!);
         details.Add(l.IsOnline ? "אונליין" : "פרונטלי");
         if (l.IsRecurring) details.Add("קבוע");
@@ -572,11 +572,13 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     {
         const string approve = "אישור השיעור", decline = "דחייה";
         string end = TimeSpan.Parse(lesson.StartTimeString).Add(TimeSpan.FromMinutes(lesson.DurationMinutes)).ToString(@"hh\:mm");
-        string text = $"{lesson.StudentName} מבקש/ת שיעור היום {lesson.StartTimeString}-{end}" +
+        string text = (lesson.MoveFrom != null
+                          ? $"{lesson.StudentName} מבקש/ת להעביר את השיעור מ-{lesson.MoveFrom} להיום {lesson.StartTimeString}-{end}"
+                          : $"{lesson.StudentName} מבקש/ת שיעור היום {lesson.StartTimeString}-{end}") +
                       (string.IsNullOrWhiteSpace(lesson.Subject) ? "" : $" ב{lesson.Subject}") + (lesson.IsOnline ? " (אונליין)" : "") + "." +
                       (string.IsNullOrWhiteSpace(lesson.StudentNotes) ? "" : $"\nהערה: {lesson.StudentNotes}");
         var details = new Label { Text = text, FontSize = 15, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(8, 0) };
-        string? action = await Popups.ShowDetailsSheet("בקשה לשיעור היום", details, "סגירה",
+        string? action = await Popups.ShowDetailsSheet(lesson.MoveFrom != null ? "בקשה להעביר שיעור להיום" : "בקשה לשיעור היום", details, "סגירה",
             new PopupAction(approve, Theme.Primary, Theme.OnPrimary, "check"),
             new PopupAction(decline, Theme.DangerSoft, Theme.Danger, "close"));
         if (action != approve && action != decline) return;

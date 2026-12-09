@@ -561,7 +561,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             foreach (var lesson in mine)
             {
                 var meta = new List<View> { Theme.Meta("schedule", $"{lesson.DurationMinutes} דקות", Theme.CardMeta) };
-                if (lesson.Pending) meta.Insert(0, Theme.Meta("hourglass_top", "ממתין לאישור של אופק", Theme.Warning));
+                if (lesson.Pending) meta.Insert(0, Theme.Meta("hourglass_top", lesson.MoveFrom != null ? $"העברה מ-{lesson.MoveFrom} · ממתין לאישור" : "ממתין לאישור של אופק", Theme.Warning));
                 if (lesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
                 if (lesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
                 if (lesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", lesson.FileCount.ToString(), Theme.CardMeta));
@@ -1075,7 +1075,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 Children =
                 {
                     LessonDetailsView.Card(lesson),
-                    new Label { Text = "שיעור באותו יום צריך אישור של אופק. השעה שמורה לך, ותקבל/י הודעה כשהוא יאשר.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
+                    new Label { Text = lesson.MoveFrom != null
+                        ? $"ביקשת להעביר את השיעור מ-{lesson.MoveFrom} להיום. עד שאופק יאשר, השיעור נשאר בזמן הקודם."
+                        : "שיעור באותו יום צריך אישור של אופק. השעה שמורה לך, ותקבל/י הודעה כשהוא יאשר.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
                 }
             };
             if (await Popups.ShowDetailsSheet("ממתין לאישור", details, "סגירה", new PopupAction(cancelRequest, Theme.DangerSoft, Theme.Danger, "close")) == cancelRequest)
@@ -1485,7 +1487,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             MoveBanner.IsVisible = false;
             await ReloadSchedule();
         }
-        await Popups.ShowAlert("השיעור הועבר", $"השיעור הועבר ל-{targetDate:dd/MM} בשעה {slotTimeStr}.", "סגירה");
+        if (targetDate == IsraelTime.Today)
+            await Popups.ShowAlert("הבקשה נשלחה", $"ביקשת להעביר את השיעור להיום בשעה {slotTimeStr}. העברה להיום צריכה אישור של אופק - עד אז השיעור נשאר ב-{DateTime.Parse(lesson.DateString):dd/MM} בשעה {lesson.StartTimeString}.", "הבנתי");
+        else
+            await Popups.ShowAlert("השיעור הועבר", $"השיעור הועבר ל-{targetDate:dd/MM} בשעה {slotTimeStr}.", "סגירה");
     }
 
     /// <summary>אותה הודעה כשמאוחר מדי לבטל וכשמאוחר מדי להעביר.</summary>

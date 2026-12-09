@@ -362,7 +362,7 @@ function studentSlotTimes(date) {
 
 export function lessonCard(l, onclick, past = false) {
     const meta = [h("span", { class: "meta" }, icon("schedule"), lengthText(l.DurationMinutes))];
-    if (l.Pending) meta.unshift(h("span", { class: "meta warn" }, icon("hourglass_top"), "ממתין לאישור של אופק"));
+    if (l.Pending) meta.unshift(h("span", { class: "meta warn" }, icon("hourglass_top"), l.MoveFrom ? `העברה מ-${l.MoveFrom} · ממתין לאישור` : "ממתין לאישור של אופק"));
     if (l.IsRecurring) meta.push(h("span", { class: "meta" }, icon("repeat"), "קבוע"));
     if (l.IsOnline) meta.push(h("span", { class: "meta" }, icon("videocam"), "אונליין"));
     if (l.Files && l.Files.length) meta.push(h("span", { class: "meta" }, icon("attach_file"), l.Files.length));
@@ -633,7 +633,9 @@ export async function onLessonTapped(l) {
     // בקשה לשיעור היום שעוד לא אושרה: אפשר רק לבטל אותה
     if (l.Pending) {
         const a = await sheet("ממתין לאישור", [{ text: "ביטול הבקשה", icon: "close", danger: true, value: "cancel" }], "סגירה",
-            h("div", {}, detailRows(l), h("p", { class: "wait-note" }, "שיעור באותו יום צריך אישור של אופק. השעה שמורה לך, ותקבלו הודעה כשהוא יאשר.")));
+            h("div", {}, detailRows(l), h("p", { class: "wait-note" }, l.MoveFrom
+                ? `ביקשת להעביר את השיעור מ-${l.MoveFrom} להיום. עד שאופק יאשר, השיעור נשאר בזמן הקודם.`
+                : "שיעור באותו יום צריך אישור של אופק. השעה שמורה לך, ותקבלו הודעה כשהוא יאשר.")));
         if (a === "cancel") return cancelLesson(l);
         return;
     }
@@ -771,5 +773,6 @@ async function onMoveTarget(time) {
     catch (e) { await reload(); done(); return alertBox("השיעור לא הועבר", e.message); }
     cal.moving = null;
     await reload(); done();
+    if (d === israelNow().date) return alertBox("הבקשה נשלחה", `ביקשת להעביר את השיעור להיום בשעה ${time}. העברה להיום צריכה אישור של אופק - עד אז השיעור נשאר ב-${dm(l.DateString)} בשעה ${l.StartTimeString}.`);
     toast(`השיעור הועבר ל-${dm(d)} בשעה ${time}`);
 }
