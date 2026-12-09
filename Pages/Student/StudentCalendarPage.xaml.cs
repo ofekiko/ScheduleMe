@@ -561,6 +561,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             foreach (var lesson in mine)
             {
                 var meta = new List<View> { Theme.Meta("schedule", $"{lesson.DurationMinutes} דקות", Theme.CardMeta) };
+                if (lesson.Pending) meta.Insert(0, Theme.Meta("hourglass_top", "ממתין לאישור של אופק", Theme.Warning));
                 if (lesson.IsRecurring) meta.Add(Theme.Meta("repeat", "קבוע", Theme.CardMeta));
                 if (lesson.IsOnline) meta.Add(Theme.Meta("videocam", "אונליין", Theme.CardMeta));
                 if (lesson.FileCount > 0) meta.Add(Theme.Meta("attach_file", lesson.FileCount.ToString(), Theme.CardMeta));
@@ -625,8 +626,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             foreach (var t in StudentSlotTimes(firstSlot, lastSlot, rules.SlotMinutes))
             {
                 if (t < from || t >= to) continue;
-                // היום: שעות שכבר עברו (או פחות מ-MinMinutesAhead מעכשיו) לא מוצגות בכלל
-                if (date.Date == today && t < nowTime.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead))) continue;
+                // היום: שעות שכבר עברו לא מוצגות. כל השאר אפשר לבקש (שיעור לאותו יום צריך אישור של המורה)
+                if (date.Date == today && t <= nowTime) continue;
 
                 string timeStr = t.ToString(@"h\:mm");
                 string valueStr = t.ToString(@"hh\:mm");
@@ -952,6 +953,15 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         }
 
         string whose = kidName != null ? $"של {kidName} " : "";
+        if (targetDate == IsraelTime.Today)
+        {
+            // שיעור לאותו יום - בקשה שאופק צריך לאשר
+            _ = SaveLastBooking(choice);
+            await Popups.ShowAlert("הבקשה נשלחה",
+                $"ביקשת שיעור {whose}היום בשעה {slotTimeStr}. שיעור באותו יום צריך אישור של אופק - השעה שמורה לך, ותקבל/י הודעה כשהוא יאשר." +
+                (filesFailed ? "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב אחרי האישור." : ""), "הבנתי");
+            return;
+        }
         string sent = (extras.Note.Length > 0, extras.Added.Count) switch
         {
             (true, 0) => "\nההערה נשלחה לאופק.",
@@ -1052,6 +1062,24 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 return;
             }
             await Popups.ShowAlert("שיעור שהסתיים", "השיעור הזה כבר עבר ולכן אי אפשר לערוך או לבטל אותו.", "הבנתי");
+            return;
+        }
+
+        // בקשה לשיעור היום שעוד לא אושרה: אפשר רק לבטל אותה
+        if (lesson.Pending)
+        {
+            const string cancelRequest = "ביטול הבקשה";
+            var details = new VerticalStackLayout
+            {
+                Spacing = 8,
+                Children =
+                {
+                    LessonDetailsView.Card(lesson),
+                    new Label { Text = "שיעור באותו יום צריך אישור של אופק. השעה שמורה לך, ותקבל/י הודעה כשהוא יאשר.", FontSize = Theme.FontSmall, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center }
+                }
+            };
+            if (await Popups.ShowDetailsSheet("ממתין לאישור", details, "סגירה", new PopupAction(cancelRequest, Theme.DangerSoft, Theme.Danger, "close")) == cancelRequest)
+                await HandleStudentCancellation(lesson);
             return;
         }
 
@@ -1162,13 +1190,24 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             var s = TimeSpan.Parse(l.StartTimeString);
             return (Start: s, End: s.Add(TimeSpan.FromMinutes(l.TotalBlockedMinutes)));
         }).ToList();
-        TimeSpan minTime = date == today ? IsraelTime.Now.TimeOfDay.Add(TimeSpan.FromMinutes(rules.MinMinutesAhead)) : TimeSpan.Zero;
-        var taken = StudentSlotTimes(rules.FirstSlot, rules.LastSlot(date.DayOfWeek), rules.SlotMinutes)
-            .Where(t => t >= minTime && !Fits(busy, t, 60, rules.BreakMinutes))
+        // זמן שאופק חסם לא יתפנה - אי אפשר לחכות לו, ומציגים אותו בנפרד
+        var blocked = entries.Where(l => l.IsBlocked).Select(l =>
+        {
+            var s = TimeSpan.Parse(l.StartTimeString);
+            return (Start: s, End: s.Add(TimeSpan.FromMinutes(l.TotalBlockedMinutes)), Shown: s.Add(TimeSpan.FromMinutes(l.DurationMinutes)));
+        }).ToList();
+        var blockedBusy = blocked.Select(b => (b.Start, b.End)).ToList();
+        TimeSpan minTime = date == today ? IsraelTime.Now.TimeOfDay : TimeSpan.FromMinutes(-1);
+        var slots = StudentSlotTimes(rules.FirstSlot, rules.LastSlot(date.DayOfWeek), rules.SlotMinutes)
+            .Where(t => t > minTime && !Fits(busy, t, 60, rules.BreakMinutes)).ToList();
+        var taken = slots.Where(t => Fits(blockedBusy, t, 60, rules.BreakMinutes))
             .Select(t => t.ToString(@"hh\:mm")).ToList();
+        string blockedText = string.Join(", ", blocked.Select(b => $@"{b.Start:h\:mm}-{b.Shown:h\:mm}"));
         if (taken.Count == 0)
         {
-            await Popups.ShowAlert("רשימת המתנה", "כל השעות ביום הזה פנויות - אפשר פשוט לקבוע שיעור.", "הבנתי");
+            await Popups.ShowAlert("רשימת המתנה", slots.Count > 0
+                ? $"השעות התפוסות ביום הזה חסומות אצל אופק ולא יתפנו ({blockedText})."
+                : "כל השעות ביום הזה פנויות - אפשר פשוט לקבוע שיעור.", "הבנתי");
             return;
         }
 
@@ -1217,9 +1256,11 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             {
                 Caption("מאיזו שעה?"), timeGrid,
                 Caption("לכמה זמן?"), durationGrid,
-                new Label { Text = "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבלו הודעה לטלפון ולמייל.", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(4, 6, 4, 0) }
+                new Label { Text = "הרשימה לפי סדר ההרשמה. כשהשעה שבחרת תתפנה, מי שנרשם ראשון מקבל הודעה, והשעה שמורה לו לשעה. אם לא קבע, היא עוברת לבא בתור.", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(4, 6, 4, 0) }
             }
         };
+        if (blocked.Count > 0)
+            content.Children.Add(new Label { Text = $"חסום אצל אופק ולא יתפנה: {blockedText}", FontSize = Theme.FontCaption, TextColor = Theme.TextMuted, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(4, 0) });
 
         const string join = "הוסף אותי לרשימה";
         string dayTitle = $"רשימת המתנה · יום {"אבגדהוש"[(int)date.DayOfWeek]}׳ {date.Day}.{date.Month}";

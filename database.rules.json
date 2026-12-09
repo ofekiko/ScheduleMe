@@ -176,6 +176,18 @@
       ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
       ".write": false
     },
+    "WaitlistHolds": {
+      // שעה ששמורה למי שקיבל הודעה מרשימת ההמתנה - רק השרת כותב
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".write": false
+    },
+    "TeacherDevice": {
+      // לאן לשלוח התראות למורה (בקשה לשיעור היום) - רק המורה
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      "FcmToken": { ".validate": "newData.isString() && newData.val().length <= 4096" },
+      "$other": { ".validate": false }
+    },
 
     "ClientErrors": {
       // דיווחי שגיאות מהאפליקציה: משתמש מחובר רק מוסיף דיווח חדש (לא קורא, לא עורך). המורה קורא.

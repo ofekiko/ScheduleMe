@@ -144,6 +144,9 @@ public partial class LoginPage : ContentPage
 
         if (FirebaseService.IsAdmin(loggedInEmail))
         {
+            // המורה מקבל התראה כשתלמיד מבקש שיעור לאותו יום
+            await RequestNotificationPermission();
+            _ = RegisterTeacherPushToken();
             App.SetRoot(new TeacherTabs());
             return;
         }
@@ -238,7 +241,12 @@ public partial class LoginPage : ContentPage
             AppLog.Error("Fast start: token refresh", ex);
         }
 
-        if (admin) return;
+        if (admin)
+        {
+            await MainThread.InvokeOnMainThreadAsync(RequestNotificationPermission);
+            await RegisterTeacherPushToken();
+            return;
+        }
         try
         {
             var student = await FirebaseService.Db.Child("Students").Child(uid).OnceSingleAsync<StudentModel>();
@@ -278,6 +286,23 @@ public partial class LoginPage : ContentPage
                 await FirebaseService.Db.Child("Students").Child(uid).PatchAsync(new { FcmToken = fcmToken });
         }
         catch (Exception ex) { AppLog.Error("push token registration", ex); }
+#else
+        await Task.CompletedTask;
+#endif
+    }
+
+    /// <summary>הטלפון של המורה: לשם נשלחות התראות על בקשות לשיעור היום (/TeacherDevice/FcmToken).</summary>
+    private static async Task RegisterTeacherPushToken()
+    {
+#if ANDROID
+        try
+        {
+            await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
+            string fcmToken = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
+            if (!string.IsNullOrEmpty(fcmToken))
+                await FirebaseService.Db.Child("TeacherDevice").PatchAsync(new { FcmToken = fcmToken });
+        }
+        catch (Exception ex) { AppLog.Error("teacher push token registration", ex); }
 #else
         await Task.CompletedTask;
 #endif

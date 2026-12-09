@@ -964,3 +964,4 @@ html.graphite .ws-dl { color: #9FB2E6; }
 .tabs-inner { gap: 2px; }
 .tab { min-width: 0; padding-inline: 1px; white-space: nowrap; overflow: hidden; }
 @media (max-width: 370px) { .tab { font-size: 11px; } }
+.lesson-card .meta.warn, .meta.warn { color: var(--warning); }

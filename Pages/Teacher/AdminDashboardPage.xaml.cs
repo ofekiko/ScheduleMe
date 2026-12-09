@@ -381,13 +381,14 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
         }, 0, 0);
 
         var details = new List<string>();
+        if (l.Pending) details.Add("ממתין לאישור שלך");
         if (!string.IsNullOrWhiteSpace(l.Subject)) details.Add(l.Subject!);
         details.Add(l.IsOnline ? "אונליין" : "פרונטלי");
         if (l.IsRecurring) details.Add("קבוע");
         if (l.FileCount > 0) details.Add(l.FileCount == 1 ? "קובץ מצורף" : $"{l.FileCount} קבצים");
 
         var content = new Grid { ColumnDefinitions = { new(new GridLength(3)), new(GridLength.Star) }, ColumnSpacing = 10 };
-        content.Add(new BoxView { Color = l.IsOnline ? OnlineStripe : Theme.Primary, CornerRadius = 2 }, 0, 0);
+        content.Add(new BoxView { Color = l.Pending ? Theme.Warning : l.IsOnline ? OnlineStripe : Theme.Primary, CornerRadius = 2 }, 0, 0);
         content.Add(new VerticalStackLayout
         {
             Spacing = 2,
@@ -566,6 +567,36 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
     // פעולות על פריט קיים - לפי המפתח שהשרת החזיר (Id)
     // ==========================================
 
+/// <summary>בקשה של תלמיד לשיעור היום: אישור או דחייה. התלמיד מקבל הודעה בכל מקרה.</summary>
+    private async Task HandlePendingTapped(ScheduleEntry lesson)
+    {
+        const string approve = "אישור השיעור", decline = "דחייה";
+        string end = TimeSpan.Parse(lesson.StartTimeString).Add(TimeSpan.FromMinutes(lesson.DurationMinutes)).ToString(@"hh\:mm");
+        string text = $"{lesson.StudentName} מבקש/ת שיעור היום {lesson.StartTimeString}-{end}" +
+                      (string.IsNullOrWhiteSpace(lesson.Subject) ? "" : $" ב{lesson.Subject}") + (lesson.IsOnline ? " (אונליין)" : "") + "." +
+                      (string.IsNullOrWhiteSpace(lesson.StudentNotes) ? "" : $"\nהערה: {lesson.StudentNotes}");
+        var details = new Label { Text = text, FontSize = 15, TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(8, 0) };
+        string? action = await Popups.ShowDetailsSheet("בקשה לשיעור היום", details, "סגירה",
+            new PopupAction(approve, Theme.Primary, Theme.OnPrimary, "check"),
+            new PopupAction(decline, Theme.DangerSoft, Theme.Danger, "close"));
+        if (action != approve && action != decline) return;
+        if (action == decline && !await Popups.ShowConfirm("דחיית הבקשה", $"לבטל את הבקשה של {lesson.StudentName}?\nהתלמיד יקבל הודעה.", "כן, בטל", "חזור")) return;
+        try
+        {
+            using (Popups.Busy(action == approve ? "מאשר..." : "מבטל את הבקשה..."))
+            {
+                await CloudFunctions.AdminRespondPending(lesson.Id!, action == approve);
+                await LoadLessonsFromCloud();
+            }
+            PopupHost.Toast(action == approve ? "השיעור אושר" : "הבקשה בוטלה");
+        }
+        catch (CloudFunctionException ex)
+        {
+            await LoadLessonsFromCloud();
+            await Popups.ShowAlert("לא הצלחנו", ex.Message, "סגירה");
+        }
+    }
+
     private async void OnLessonTapped(ScheduleEntry lesson)
     {
         try
@@ -596,7 +627,8 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
                     }
                     break;
                 default:
-                    await HandleLessonTapped(lesson);
+                    if (lesson.Pending) await HandlePendingTapped(lesson);
+                    else await HandleLessonTapped(lesson);
                     break;
             }
         }

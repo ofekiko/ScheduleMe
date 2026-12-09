@@ -25,6 +25,7 @@ exports.setLessonAttachments = scheduling.setLessonAttachments;
 exports.cleanupOldLessonFiles = scheduling.cleanupOldLessonFiles;
 exports.setLessonOnline = scheduling.setLessonOnline;
 exports.updateLessonDetails = scheduling.updateLessonDetails;
+exports.adminRespondPending = scheduling.adminRespondPending;
 
 // תחזוקה: גיבוי יומי וסיכום שגיאות מהאפליקציה
 const maintenance = require("./maintenance");
@@ -38,6 +39,8 @@ exports.leaveWaitlist = waitlist.leaveWaitlist;
 exports.waitlistOnLessonDeleted = waitlist.waitlistOnLessonDeleted;
 exports.waitlistOnLessonMoved = waitlist.waitlistOnLessonMoved;
 exports.waitlistOnRecurringCancelled = waitlist.waitlistOnRecurringCancelled;
+exports.waitlistOnHoldReleased = waitlist.waitlistOnHoldReleased;
+exports.releaseExpiredHolds = waitlist.releaseExpiredHolds;
 
 const payments = require("./payments");
 exports.adminPayments = payments.adminPayments;
@@ -78,6 +81,8 @@ exports.sendLessonReminders = regional.pubsub.schedule("every 15 minutes").onRun
     const rules = await scheduling.loadRules();
     const now = scheduling.israelNow();
     const tomorrow = scheduling.addDays(now.date, 1);
+    // בקשות לשיעור היום שלא אושרו עד שעת השיעור - מתבטלות
+    await scheduling.expirePendingLessons(now).catch(e => console.error("expirePendingLessons failed:", e));
 
     const [scheduleData, studentsSnap, sentSnap] = await Promise.all([
         scheduling.loadScheduleData(now.date, tomorrow),

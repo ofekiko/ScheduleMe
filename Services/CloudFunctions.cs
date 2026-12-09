@@ -92,6 +92,10 @@ public static class CloudFunctions
         return Call<JsonNode>("setLessonOnline", new { date = lesson.DateString, kind, id, online, link });
     }
 
+    /// <summary>המורה מאשר (approve) או דוחה בקשה של תלמיד לשיעור באותו יום.</summary>
+    public static Task AdminRespondPending(string id, bool approve) =>
+        Call<JsonNode>("adminRespondPending", new { id, approve });
+
     /// <summary>רשימת המתנה: הודעה כשהשעה start (לאורך duration דקות) מתפנה ביום הזה.</summary>
     public static Task JoinWaitlist(DateTime date, string start, int duration) =>
         Call<JsonNode>("joinWaitlist", new { date = date.ToString("yyyy-MM-dd"), start, duration });

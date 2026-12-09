@@ -15,6 +15,13 @@ public class ScheduleEntry
     public long? GraceUntil { get; set; }
 
     public bool IsRecurring { get; set; }
+
+    /// <summary>שיעור לאותו יום שמחכה לאישור של המורה.</summary>
+    public bool Pending { get; set; }
+
+    /// <summary>תלמיד: זמן שהמורה חסם (לא יתפנה, אז אי אפשר לחכות לו ברשימת ההמתנה).</summary>
+    public bool IsBlocked { get; set; }
+
     public string? Subject { get; set; }
     public string? StudentNotes { get; set; }
 

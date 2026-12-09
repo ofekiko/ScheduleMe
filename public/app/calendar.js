@@ -327,7 +327,8 @@ function draw() {
         let n = 0;
         for (const t of studentSlotTimes(s)) {
             if (t < from || t >= to) continue;
-            if (s === now.date && t < now.minutes + r.minMinutesAhead) continue;
+            // היום: רק שעות שעוד לא הגיעו (שיעור לאותו יום הוא בקשה שאופק מאשר)
+            if (s === now.date && t <= now.minutes) continue;
             const time = fromMinutes(t), shown = time.replace(/^0/, "");
             if (time === movingFrom) { wrap.append(h("div", { class: "slot here" }, shown)); n++; continue; }
             // שעה תפוסה לא מוצגת - גם אם אפילו שיעור של שעה שמתחיל כאן היה נתקע בשיעור הבא
@@ -361,6 +362,7 @@ function studentSlotTimes(date) {
 
 export function lessonCard(l, onclick, past = false) {
     const meta = [h("span", { class: "meta" }, icon("schedule"), lengthText(l.DurationMinutes))];
+    if (l.Pending) meta.unshift(h("span", { class: "meta warn" }, icon("hourglass_top"), "ממתין לאישור של אופק"));
     if (l.IsRecurring) meta.push(h("span", { class: "meta" }, icon("repeat"), "קבוע"));
     if (l.IsOnline) meta.push(h("span", { class: "meta" }, icon("videocam"), "אונליין"));
     if (l.Files && l.Files.length) meta.push(h("span", { class: "meta" }, icon("attach_file"), l.Files.length));
@@ -503,6 +505,14 @@ async function onFreeSlot(time) {
     await reload(); done();
 
     const whose = kid.kidName ? `של ${kid.kidName} ` : "";
+    if (date === israelNow().date) {
+        // שיעור לאותו יום - בקשה שאופק צריך לאשר
+        const lb = { Duration: duration, Subject: subject, Online: online };
+        if (state.profile) state.profile.LastBooking = lb;
+        saveLastBooking(lb).catch(() => {});
+        return alertBox("הבקשה נשלחה", `ביקשת שיעור ${whose}היום בשעה ${time}. שיעור באותו יום צריך אישור של אופק - השעה שמורה לך, ותקבלו הודעה כשהוא יאשר.` +
+            (filesFailed ? "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב אחרי האישור." : ""));
+    }
     const n = extras.added.length, hasNote = !!extras.note;
     let sent = "";
     if (filesFailed) sent = (hasNote ? "\nההערה נשלחה לאופק." : "") + "\n\nהקבצים לא עלו. אפשר לצרף אותם שוב מהשיעור ב\"קביעת שיעור\" ← \"הערות וקבצים\".";
@@ -545,10 +555,15 @@ async function openWaitlist() {
     if (problem) return alertBox("רשימת המתנה", problem);
 
     const busy = entries.map(l => ({ start: toMinutes(l.StartTimeString), end: toMinutes(l.StartTimeString) + l.DurationMinutes + r.breakMinutes }));
-    const taken = studentSlotTimes(d)
-        .filter(t => !(d === now.date && t < now.minutes + r.minMinutesAhead) && !fits(busy, t, 60))
-        .map(fromMinutes);
-    if (!taken.length) return alertBox("רשימת המתנה", "כל השעות ביום הזה פנויות - אפשר פשוט לקבוע שיעור.");
+    // זמן שאופק חסם לא יתפנה - אי אפשר לחכות לו, ומציגים אותו בנפרד
+    const blocks = entries.filter(l => l.IsBlocked);
+    const blockedBusy = blocks.map(l => ({ start: toMinutes(l.StartTimeString), end: toMinutes(l.StartTimeString) + l.DurationMinutes + r.breakMinutes }));
+    const blockedText = blocks.map(l => `${l.StartTimeString.replace(/^0/, "")}-${fromMinutes(toMinutes(l.StartTimeString) + l.DurationMinutes).replace(/^0/, "")}`).join(", ");
+    const slots = studentSlotTimes(d).filter(t => !(d === now.date && t <= now.minutes) && !fits(busy, t, 60));
+    const taken = slots.filter(t => fits(blockedBusy, t, 60)).map(fromMinutes);
+    if (!taken.length) return alertBox("רשימת המתנה", slots.length
+        ? `השעות התפוסות ביום הזה חסומות אצל אופק ולא יתפנו (${blockedText}).`
+        : "כל השעות ביום הזה פנויות - אפשר פשוט לקבוע שיעור.");
 
     const cur = cal.waitTimes[d];
     let time = cur && taken.includes(cur.Start) ? cur.Start : null;
@@ -563,7 +578,8 @@ async function openWaitlist() {
     const content = h("div", { class: "wait-form" },
         h("div", { class: "wait-label" }, "מאיזו שעה?"), timesEl,
         h("div", { class: "wait-label" }, "לכמה זמן?"), lenEl,
-        h("p", { class: "wait-note" }, "מוצגות רק השעות התפוסות. כשהשעה שבחרת תתפנה לאורך הזה, תקבלו מייל (והתראה, אם יש לכם את האפליקציה)."));
+        h("p", { class: "wait-note" }, "הרשימה לפי סדר ההרשמה. כשהשעה שבחרת תתפנה, מי שנרשם ראשון מקבל מייל (והתראה, אם יש לכם את האפליקציה), והשעה שמורה לו לשעה. אם לא קבע, היא עוברת לבא בתור."),
+        blocks.length ? h("p", { class: "wait-note" }, `חסום אצל אופק ולא יתפנה: ${blockedText}`) : null);
 
     const title = `רשימת המתנה · יום ${HEB_DAY_LETTERS[dayOfWeek(d)]} ${Number(d.slice(8))}.${Number(d.slice(5, 7))}`;
     while (true) {
@@ -611,6 +627,14 @@ export async function onLessonTapped(l) {
         const happening = l.IsOnline && l.OnlineLink && l.DateString === now.date && start + l.DurationMinutes > now.minutes;
         if (happening) { if (await confirmBox("השיעור מתקיים עכשיו", "להצטרף לשיעור אונליין?", "הצטרפות", "סגירה")) window.open(l.OnlineLink, "_blank"); return; }
         await alertBox("שיעור שהסתיים", "השיעור הזה כבר עבר ולכן אי אפשר לערוך או לבטל אותו.");
+        return;
+    }
+
+    // בקשה לשיעור היום שעוד לא אושרה: אפשר רק לבטל אותה
+    if (l.Pending) {
+        const a = await sheet("ממתין לאישור", [{ text: "ביטול הבקשה", icon: "close", danger: true, value: "cancel" }], "סגירה",
+            h("div", {}, detailRows(l), h("p", { class: "wait-note" }, "שיעור באותו יום צריך אישור של אופק. השעה שמורה לך, ותקבלו הודעה כשהוא יאשר.")));
+        if (a === "cancel") return cancelLesson(l);
         return;
     }
 

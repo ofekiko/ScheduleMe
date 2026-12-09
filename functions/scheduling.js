@@ -173,6 +173,12 @@ function israelNow() {
     return { date: `${p.year}-${p.month}-${p.day}`, minutes: (Number(p.hour) % 24) * 60 + Number(p.minute) };
 }
 
+/** השעה בישראל (HH:MM) של רגע מסוים במילישניות. */
+function israelClock(ms) {
+    return new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hour12: false })
+        .format(new Date(Number(ms)));
+}
+
 const sameEmail = (a, b) => !!a && !!b && String(a).toLowerCase() === String(b).toLowerCase();
 
 function isActiveOn(item, dateStr) {
@@ -184,19 +190,22 @@ function isActiveOn(item, dateStr) {
 // ---------------- קריאת נתונים ----------------
 
 /** קורא את כל מה שצריך כדי לחשב את היומן בטווח תאריכים. */
-async function loadScheduleData(fromStr, toStr) {
+// withHolds: גם השעות ששמורות עכשיו למישהו מרשימת ההמתנה (/WaitlistHolds) - רק בפעולות של תלמידים
+async function loadScheduleData(fromStr, toStr, { withHolds = false } = {}) {
     const db = admin.database();
-    const [lessonsSnap, recurringSnap, blocksSnap, cancelledSnap] = await Promise.all([
+    const [lessonsSnap, recurringSnap, blocksSnap, cancelledSnap, holdsSnap] = await Promise.all([
         db.ref("Lessons").orderByChild("DateString").startAt(fromStr).endAt(toStr).once("value"),
         db.ref("RecurringLessons").once("value"),
         db.ref("RecurringBlocks").once("value"),
-        db.ref("CancelledRecurringLessons").orderByChild("DateString").startAt(fromStr).endAt(toStr).once("value")
+        db.ref("CancelledRecurringLessons").orderByChild("DateString").startAt(fromStr).endAt(toStr).once("value"),
+        withHolds ? db.ref("WaitlistHolds").orderByKey().startAt(fromStr).endAt(toStr).once("value") : Promise.resolve(null)
     ]);
     return {
         lessons: lessonsSnap.val() || {},
         recurring: recurringSnap.val() || {},
         blocks: blocksSnap.val() || {},
-        cancelled: cancelledSnap.val() || {}
+        cancelled: cancelledSnap.val() || {},
+        holds: holdsSnap ? holdsSnap.val() || {} : null
     };
 }
 
@@ -218,7 +227,8 @@ function buildDay(dateStr, data) {
             email: blocked ? null : l.StudentEmail, name: l.StudentName, kidId: blocked ? null : (l.KidId || null),
             subject: l.Subject, notes: l.StudentNotes || "",
             online: !!l.IsOnline, link: l.OnlineLink || "",
-            bookedAt: Number(l.BookedAt) || null
+            bookedAt: Number(l.BookedAt) || null,
+            pending: !blocked && !!l.Pending // שיעור לאותו יום שמחכה לאישור של המורה
         });
     }
 
@@ -244,8 +254,19 @@ function buildDay(dateStr, data) {
         });
     }
 
+    // שעה ששמורה למי שקיבל הודעה מרשימת ההמתנה (עד Until). לכל השאר היא תפוסה.
+    for (const [uid, h] of Object.entries((data.holds && data.holds[dateStr]) || {})) {
+        if (!h || !h.Start || !(Number(h.Until) > Date.now())) continue;
+        items.push({
+            id: uid, kind: "hold", start: h.Start, durationMinutes: Number(h.Duration) || 60,
+            email: null, holdEmail: h.Email, name: h.Name, until: Number(h.Until)
+        });
+    }
+
     return items.sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
 }
+
+const isBlockItem = item => item.kind === "block" || item.kind === "recurringBlock";
 
 function durationText(minutes) {
     const m = Number(minutes) || 60;
@@ -262,6 +283,12 @@ function toStudentEntry(dateStr, item, viewerEmail) {
         IsMine: mine,
         IsRecurring: mine && item.kind === "recurring"
     };
+    // זמן שהמורה חסם: לא יתפנה, ולכן אי אפשר לחכות לו ברשימת ההמתנה
+    if (isBlockItem(item)) {
+        entry.IsBlocked = true;
+        entry.EndTime = item.endTime || fromMinutes(toMinutes(item.start) + item.durationMinutes);
+    }
+    if (mine && item.pending) entry.Pending = true;
     if (mine) {
         entry.Subject = item.subject || "";
         entry.StudentNotes = item.notes || "";
@@ -298,6 +325,7 @@ function toAdminEntry(dateStr, item, students) {
         Id: item.id,
         IsRecurring: item.kind === "recurring" || item.kind === "recurringBlock"
     };
+    if (item.pending) entry.Pending = true;
     if (isBlock) {
         entry.EndTime = item.endTime || fromMinutes(toMinutes(item.start) + item.durationMinutes + RULES.breakMinutes);
     } else {
@@ -427,7 +455,7 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
     const now = israelNow();
     const isAdmin = isAdminEmail(email);
     const [scheduleData, students, attachments, waitlist] = await Promise.all([
-        loadScheduleData(from, to),
+        loadScheduleData(from, to, { withHolds: true }),
         isAdmin ? loadStudentsByEmail() : Promise.resolve(null),
         loadAttachments(from, to),
         admin.database().ref("Waitlist").orderByKey().startAt(from).endAt(to).once("value").then(snap => snap.val() || {})
@@ -436,7 +464,10 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
     const days = {};
     for (let i = 0; i <= span; i++) {
         const dateStr = addDays(from, i);
-        days[dateStr] = buildDay(dateStr, scheduleData).map(item => {
+        // שעה ששמורה מרשימת ההמתנה: המורה רואה אותה ברשימת ההמתנה של היום, ומי שהיא שמורה לו - כפנויה
+        days[dateStr] = buildDay(dateStr, scheduleData)
+            .filter(item => item.kind !== "hold" || (!isAdmin && !sameEmail(item.holdEmail, email)))
+            .map(item => {
             const entry = isAdmin ? toAdminEntry(dateStr, item, students) : toStudentEntry(dateStr, item, email);
             const record = (item.kind === "lesson" || item.kind === "recurring") && (isAdmin || entry.IsMine)
                 ? attachments[lessonNoteKey(dateStr, item.kind, item.id)] : null;
@@ -454,8 +485,14 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
     if (isAdmin) {
         result.waitlistByDate = {};
         for (const [date, entries] of Object.entries(waitlist)) {
-            result.waitlistByDate[date] = Object.values(entries || {}).map(w =>
-                (w.Name || w.Email) + (w.Start ? ` · ${w.Start} (${durationText(w.Duration)})` : ""));
+            result.waitlistByDate[date] = Object.values(entries || {})
+                .sort((a, b) => (Number(a.CreatedAt) || 0) - (Number(b.CreatedAt) || 0))
+                .map(w => (w.Name || w.Email) + (w.Start ? ` · ${w.Start} (${durationText(w.Duration)})` : ""));
+        }
+        for (const [date, holds] of Object.entries(scheduleData.holds || {})) {
+            const lines = Object.values(holds || {}).filter(h => h && Number(h.Until) > Date.now())
+                .map(h => `${h.Name || h.Email} · ${h.Start} (${durationText(h.Duration)}) · קיבל/ה הודעה, שמור עד ${israelClock(h.Until)}`);
+            if (lines.length) result.waitlistByDate[date] = [...lines, ...(result.waitlistByDate[date] || [])];
         }
     } else {
         result.waitlistDates = Object.keys(waitlist).filter(date => waitlist[date] && waitlist[date][uid]);
@@ -496,9 +533,10 @@ function validateBooking(req, now, dayItems, email, kidId = null) {
         throw new HttpsError("failed-precondition", "בשישי לא ניתן לסיים אחרי 14:00.");
     }
 
+    // לאותו יום אפשר לקבוע כל שעה שעוד לא הגיעה - כבקשה שהמורה צריך לאשר (bookLesson)
     const daysAhead = daysBetween(now.date, date);
-    if (daysAhead < 0 || (daysAhead === 0 && startMin < now.minutes + RULES.minMinutesAhead)) {
-        throw new HttpsError("failed-precondition", "אפשר לקבוע שיעור לפחות שעה מראש.");
+    if (daysAhead < 0 || (daysAhead === 0 && startMin <= now.minutes)) {
+        throw new HttpsError("failed-precondition", "השעה הזאת כבר עברה.");
     }
     if (daysAhead > RULES.maxDaysAhead) {
         throw new HttpsError("failed-precondition", "לא ניתן לקבוע שיעור יותר משבועיים מראש.");
@@ -510,6 +548,7 @@ function validateBooking(req, now, dayItems, email, kidId = null) {
     }
 
     const conflict = dayItems.some(item => {
+        if (item.kind === "hold" && sameEmail(item.holdEmail, email)) return false; // השעה שמורה בשבילו
         const s = toMinutes(item.start);
         const e = s + item.durationMinutes + RULES.breakMinutes;
         return startMin < e && endWithBreak > s;
@@ -582,9 +621,11 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
     const learner = resolveLearner(student, req.kidId);
 
     const check = async () => {
-        const scheduleData = await loadScheduleData(req.date, req.date);
+        const scheduleData = await loadScheduleData(req.date, req.date, { withHolds: true });
         validateBooking(req, israelNow(), buildDay(req.date, scheduleData), email, learner.kidId);
     };
+    // שיעור לאותו יום הוא בקשה: הזמן נתפס, והמורה מאשר או דוחה (adminRespondPending)
+    const pending = req.date === israelNow().date;
 
     if (req.dryRun) {
         await check();
@@ -606,20 +647,44 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
             StudentNotes: req.notes,
             ...(req.online ? { IsOnline: true } : {}), // הקישור תמיד מההגדרות (Settings/Online/Link)
             IsRecurring: false,
+            ...(pending ? { Pending: true } : {}),
             BookedAt: Date.now() // לרבע השעה שבה אפשר לבטל/להעביר בלי מגבלה
         });
 
-        // מייל התראה למורה (נשלח ע"י sendQueuedEmail)
-        await notify.queueEmail({
-            subject: `שיעור חדש נקבע: ${studentName}`,
-            body: `התלמיד/ה ${studentName} קבע/ה שיעור${req.online ? " אונליין" : ""} ב${req.subject} לתאריך ${req.date} ב-${req.start} למשך ${req.duration} דקות.\nהערות: ${req.notes || "אין"}`
-        });
+        if (pending) {
+            // התראה לטלפון של המורה + מייל
+            await notify.notifyTeacher({
+                title: "בקשה לשיעור היום",
+                body: `${studentName} מבקש/ת שיעור היום ב-${req.start} (${durationText(req.duration)}). צריך לאשר ביומן.`,
+                emailBody: `${studentName} ביקש/ה שיעור${req.online ? " אונליין" : ""} ב${req.subject} היום (${req.date}) ב-${req.start} למשך ${req.duration} דקות.\nהערות: ${req.notes || "אין"}\n\nהשיעור מחכה לאישור שלך ביומן באפליקציה (לחיצה על השיעור). אם לא יאושר עד שעת השיעור - הוא יבוטל.`
+            });
+        } else {
+            // מייל התראה למורה (נשלח ע"י sendQueuedEmail)
+            await notify.queueEmail({
+                subject: `שיעור חדש נקבע: ${studentName}`,
+                body: `התלמיד/ה ${studentName} קבע/ה שיעור${req.online ? " אונליין" : ""} ב${req.subject} לתאריך ${req.date} ב-${req.start} למשך ${req.duration} דקות.\nהערות: ${req.notes || "אין"}`
+            });
+        }
 
-        return { ok: true, id: lessonRef.key };
+        return { ok: true, id: lessonRef.key, ...(pending ? { pending: true } : {}) };
     });
 
-    // מייל אישור לתלמיד (אחרי שחרור הנעילה, כדי לא לעכב הזמנות אחרות לאותו יום)
+    // השעה הייתה שמורה לו מרשימת ההמתנה - השמירה נגמרת (והבא בתור מקבל את מה שנשאר פנוי)
+    await db.ref(`WaitlistHolds/${req.date}/${uid}`).remove();
+
     const when = notify.formatDateHe(req.date, true);
+    if (pending) {
+        await notify.notifyStudent(email, {
+            emailSubject: `הבקשה לשיעור היום נשלחה: ${req.start}`,
+            emailBody: name => notify.studentEmail(name, [
+                `ביקשת שיעור ב${req.subject} היום בשעה ${req.start} (${req.duration} דקות).`,
+                "שיעור באותו יום צריך אישור של אופק. השעה שמורה לך, ותקבל/י הודעה כשהוא יאשר."
+            ])
+        });
+        return result;
+    }
+
+    // מייל אישור לתלמיד (אחרי שחרור הנעילה, כדי לא לעכב הזמנות אחרות לאותו יום)
     await notify.notifyStudent(email, {
         emailSubject: `השיעור נקבע: ${when} בשעה ${req.start}`,
         emailBody: name => notify.studentEmail(name, [
@@ -633,6 +698,66 @@ exports.bookLesson = regional.https.onCall(async (data, context) => {
 
     return result;
 });
+
+// ==========================================
+// adminRespondPending - המורה מאשר או דוחה בקשה לשיעור באותו יום
+// ==========================================
+// קלט: { id, approve }. אישור - השיעור נשאר (בלי Pending). דחייה - השיעור נמחק.
+
+/** מוחק את השיעור וכל מה שנקשר אליו (קבצים שהתלמיד צירף). */
+async function deleteLessonRecord(date, id) {
+    await removeAttachments(lessonNoteKey(date, "lesson", id));
+    await admin.database().ref(`Lessons/${id}`).remove();
+}
+
+exports.adminRespondPending = regional.https.onCall(async (data, context) => {
+    const { email } = requireAuth(context);
+    if (!isAdminEmail(email)) throw new HttpsError("permission-denied", "רק המורה יכול לאשר שיעורים.");
+    const id = data && data.id;
+    const approve = !!(data && data.approve);
+    if (typeof id !== "string" || !id || /[.#$\[\]\/]/.test(id)) throw new HttpsError("invalid-argument", "בקשה לא תקינה.");
+
+    const ref = admin.database().ref(`Lessons/${id}`);
+    const l = (await ref.once("value")).val();
+    if (!l || !l.Pending) throw new HttpsError("not-found", "הבקשה כבר לא מחכה לאישור. ייתכן שהתלמיד ביטל אותה.");
+
+    const kidName = l.KidId ? l.StudentName : null;
+    const what = `${notify.whose(kidName)} היום בשעה ${l.StartTimeString}`;
+    if (approve) {
+        await ref.child("Pending").remove();
+        await notify.notifyStudent(l.StudentEmail, {
+            pushTitle: "השיעור אושר",
+            pushBody: name => `היי ${name}, אופק אישר את ${what}. נתראה!`,
+            emailSubject: `השיעור אושר: היום בשעה ${l.StartTimeString}`,
+            emailBody: name => notify.studentEmail(name, [`אופק אישר את ${what} (${l.DurationMinutes} דקות).`, "נתראה!"])
+        });
+    } else {
+        await deleteLessonRecord(l.DateString, id);
+        await notify.notifyStudent(l.StudentEmail, {
+            pushTitle: "השיעור לא אושר",
+            pushBody: name => `היי ${name}, אופק לא יכול היום בשעה ${l.StartTimeString}. אפשר לבחור יום אחר.`,
+            emailSubject: `השיעור היום בשעה ${l.StartTimeString} לא אושר`,
+            emailBody: name => notify.studentEmail(name, [`אופק לא יכול לקיים את ${what}, והבקשה בוטלה.`, "אפשר לקבוע יום אחר דרך האפליקציה."])
+        });
+    }
+    return { ok: true };
+});
+
+/** בקשות להיום שלא אושרו עד שעת השיעור - נמחקות, והתלמיד מקבל הודעה. רץ עם התזכורות (כל 15 דקות). */
+async function expirePendingLessons(now) {
+    const snap = await admin.database().ref("Lessons").orderByChild("DateString").endAt(now.date).once("value");
+    const expired = Object.entries(snap.val() || {}).filter(([, l]) => l && l.Pending &&
+        (l.DateString < now.date || toMinutes(l.StartTimeString) <= now.minutes));
+    for (const [id, l] of expired) {
+        await deleteLessonRecord(l.DateString, id);
+        if (l.DateString !== now.date) continue;
+        await notify.notifyStudent(l.StudentEmail, {
+            pushTitle: "השיעור לא אושר",
+            pushBody: name => `היי ${name}, אופק לא הספיק לאשר את השיעור היום ב-${l.StartTimeString}, והבקשה בוטלה.`
+        });
+    }
+    return expired.length;
+}
 
 // ==========================================
 // cancelLesson - ביטול שיעור (ע"י התלמיד או ע"י המורה)
@@ -660,7 +785,8 @@ function validateCancel(date, item, now, verb = "לבטל") {
         throw new HttpsError("failed-precondition", `השיעור הזה כבר התחיל או הסתיים, ולכן אי אפשר ${verb} אותו.`);
     }
     // ברבע השעה הראשונה אחרי הקביעה - מותר גם פחות מ-cancelMinHours לפני השיעור
-    const inGrace = graceEnd(item) !== null && (now.ms ?? Date.now()) < graceEnd(item);
+    // ברבע השעה הראשונה, או שיעור שעוד מחכה לאישור - מותר לבטל עד שהוא מתחיל
+    const inGrace = item.pending || (graceEnd(item) !== null && (now.ms ?? Date.now()) < graceEnd(item));
     if (!inGrace && minutesLeft < RULES.cancelMinHours * 60) {
         throw new HttpsError("failed-precondition",
             `אי אפשר ${verb} שיעור פחות מ-${RULES.cancelMinHours} שעות לפני שהוא מתחיל. אם קרה משהו, צור קשר עם אופק.`);
@@ -1007,6 +1133,10 @@ function validateMove(item, req, now, newDayItems, byTeacher) {
         }
         validateAdminCreate({ type: "lesson", date: req.newDate, start: req.newStart, duration: moveDuration(item, req) }, others);
     } else {
+        if (item.pending) throw new HttpsError("failed-precondition", "השיעור עוד מחכה לאישור של אופק. אפשר לבטל אותו ולבקש שעה אחרת.");
+        if (req.newDate === now.date) {
+            throw new HttpsError("failed-precondition", "העברה של שיעור להיום צריכה אישור של אופק - אפשר לשלוח לו הודעה.");
+        }
         validateCancel(req.date, item, now, "להעביר");
         validateBooking({ date: req.newDate, start: req.newStart, duration: moveDuration(item, req) }, now, others, item.email, item.kidId);
     }
@@ -1070,7 +1200,7 @@ exports.moveLesson = regional.https.onCall(async (data, context) => {
     const check = async () => {
         const from = req.date < req.newDate ? req.date : req.newDate;
         const to = req.date < req.newDate ? req.newDate : req.date;
-        const scheduleData = await loadScheduleData(from, to);
+        const scheduleData = await loadScheduleData(from, to, { withHolds: !byTeacher });
         const item = buildDay(req.date, scheduleData)
             .find(i => i.kind === req.kind && i.id === req.id && (byTeacher || sameEmail(i.email, email)));
         if (!item) throw new HttpsError("not-found", "השיעור לא נמצא. ייתכן שהוא בוטל או כבר הועבר.");
@@ -1907,7 +2037,7 @@ function reminderKey(item) {
 function lessonsNeedingReminder(now, dayItems, alreadySent) {
     return dayItems.filter(item => {
         if (item.kind !== "lesson" && item.kind !== "recurring") return false;
-        if (!item.email) return false;
+        if (!item.email || item.pending) return false;
         const minutesUntil = toMinutes(item.start) - now.minutes;
         if (minutesUntil <= 0 || minutesUntil > REMINDER_WINDOW_MINUTES) return false;
         return !alreadySent[reminderKey(item)];
@@ -1931,6 +2061,10 @@ function lessonsNeedingDayBeforeReminder(now, tomorrowItems, alreadySent) {
 }
 
 exports.israelNow = israelNow;
+exports.withDayLock = withDayLock;
+exports.expirePendingLessons = expirePendingLessons;
+exports.fromMinutes = fromMinutes;
+exports.israelClock = israelClock;
 exports.loadRules = loadRules;
 exports.requireAuth = requireAuth;
 exports.isAdminEmail = isAdminEmail;

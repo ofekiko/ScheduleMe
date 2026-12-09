@@ -138,9 +138,35 @@ function whose(kidName, recurring = false) {
     return kidName ? `${lesson} של ${kidName}` : `${lesson} שלך`;
 }
 
+/**
+ * התראה למורה: פוש לטלפון שלו (/TeacherDevice/FcmToken, נשמר בכניסה לאפליקציה) + מייל.
+ * פוש שנכשל לא מכשיל את הפעולה - המייל נשלח בכל מקרה.
+ */
+async function notifyTeacher({ title, body, emailBody }) {
+    try {
+        const ref = admin.database().ref("TeacherDevice/FcmToken");
+        const token = (await ref.once("value")).val();
+        if (typeof token === "string" && token) {
+            try {
+                await admin.messaging().send({
+                    token,
+                    notification: { title, body },
+                    android: { priority: "high", notification: { channelId: "default_channel", sound: "default" } }
+                });
+            } catch (e) {
+                console.error(`Teacher push "${title}" failed:`, e.code || e.message);
+                if (e.code === "messaging/registration-token-not-registered" || e.code === "messaging/invalid-registration-token") await ref.remove();
+            }
+        }
+        await queueEmail({ subject: title, body: emailBody || body });
+    } catch (e) {
+        console.error("notifyTeacher failed:", e);
+    }
+}
+
 /** חתימה וברכה אחידות למיילים לתלמידים. */
 function studentEmail(name, lines) {
     return [`היי${name ? " " + name : ""},`, "", ...lines, "", "אופק"].join("\n");
 }
 
-module.exports = { SITE_URL, logInbox, HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, hasPushTarget, queueEmail, notifyStudent, studentEmail, whose };
+module.exports = { SITE_URL, logInbox, HEBREW_DAYS, formatDateHe, findStudentByEmail, sendPush, hasPushTarget, queueEmail, notifyStudent, notifyTeacher, studentEmail, whose };

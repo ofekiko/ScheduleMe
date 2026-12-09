@@ -63,8 +63,9 @@ public partial class SettingsPage : ContentPage
                         Field("שעה אחרונה להתחלה", "nights_stay", _lastStart)),
                     Field("בשישי - שעת סיום (כולל ההפסקה)", "event", _fridayEnd),
                     Field("ביטול: עד כמה שעות לפני השיעור", "event_busy", _cancelHours),
-                    Row(Field("כמה ימים מראש", "date_range", _maxDaysAhead),
-                        Field("לפחות כמה דקות מראש", "schedule", _minMinutesAhead))),
+                    // "לפחות כמה דקות מראש" ירד: שיעור לאותו יום הוא בקשה שהמורה מאשר
+                    Field("כמה ימים מראש", "date_range", _maxDaysAhead,
+                          "שיעור לאותו יום אפשר לבקש בכל שעה שעוד לא עברה, והוא מחכה לאישור ביומן.")),
 
                 Section("payments", "מחירים",
                     Row(Field("שיעור של שעה (₪)", "payments", _price60),

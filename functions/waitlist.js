@@ -1,11 +1,13 @@
 // ==========================================
 // רשימת המתנה - "הודע לי כשהשעה הזאת תתפנה"
 // ==========================================
-// תלמיד נרשם לשעה ולאורך שיעור ביום מסוים (/Waitlist/{date}/{uid}: Start, Duration).
-// כשמשהו מתפנה באותו יום (שיעור נמחק / הועבר / שיעור קבוע בוטל לשבוע / חסימה שוחררה), בודקים לכל מי
-// שברשימה אם השעה שביקש פנויה עכשיו לאורך שביקש. מי שכן - מקבל פוש + מייל ונמחק מהרשימה
-// (מי שמגיע ראשון לאפליקציה - קובע). כך לא נשלחות הודעות חוזרות על אותה הרשמה.
-// הרשמות ישנות בלי שעה (ליום שלם) מקבלות הודעה על כל מקום שמתפנה ביום, כמו קודם.
+// תלמיד נרשם לשעה ולאורך שיעור ביום מסוים (/Waitlist/{date}/{uid}: Start, Duration, CreatedAt).
+// הרשימה היא תור לפי סדר ההרשמה. כשמשהו מתפנה באותו יום (שיעור נמחק / הועבר / שיעור קבוע בוטל לשבוע /
+// חסימה שוחררה / שמירה נגמרה), עוברים על הרשומים לפי הסדר: הראשון שהשעה שלו פנויה מקבל פוש + מייל,
+// והשעה נשמרת רק בשבילו לשעה (/WaitlistHolds/{date}/{uid}: Start, Duration, Until). לכל השאר היא תפוסה.
+// אם לא קבע עד אז - השמירה נמחקת (releaseExpiredHolds) והבא בתור מקבל הודעה.
+// לשעה שהמורה חסם אי אפשר להירשם: היא לא תתפנה.
+// הרשמות ישנות בלי שעה (ליום שלם) מקבלות הודעה על כל מקום שמתפנה ביום, בלי שמירה.
 
 const functions = require("firebase-functions/v1");
 const regional = functions.region("europe-west1");
@@ -17,6 +19,9 @@ const { HttpsError } = functions.https;
 
 /** כמה ימים לכל היותר תלמיד יכול לחכות להם במקביל. */
 const MAX_WAITLIST_DAYS = 7;
+
+/** כמה זמן השעה שמורה למי שקיבל הודעה, לפני שהבא בתור מקבל אותה. */
+const HOLD_MINUTES = 60;
 
 /** בודק שאפשר להירשם לתאריך: לא עבר, לא שבת, ובתוך התקופה שאפשר לקבוע בה. */
 function validateWaitlistDate(date, now, rules) {
@@ -39,8 +44,8 @@ function validateWaitTime(start, duration, date, now, rules) {
     if (scheduling.dayOfWeek(date) === 5 && startMin + duration + rules.breakMinutes > rules.fridayEnd) {
         throw new HttpsError("failed-precondition", "בשישי לא ניתן לסיים אחרי 14:00.");
     }
-    if (date === now.date && startMin < now.minutes + rules.minMinutesAhead) {
-        throw new HttpsError("failed-precondition", "השעה הזאת כבר קרובה מדי.");
+    if (date === now.date && startMin <= now.minutes) {
+        throw new HttpsError("failed-precondition", "השעה הזאת כבר עברה.");
     }
 }
 
@@ -51,6 +56,21 @@ function waitSlotFree(w, dayItems, rules) {
     return !scheduling.findConflict(startMin, startMin + duration + rules.breakMinutes, dayItems);
 }
 
+/** זמן שהמורה חסם ונופל על השעה המבוקשת (חסימה לא מתפנה), או undefined. */
+function blockedConflict(w, dayItems, rules) {
+    const startMin = scheduling.toMinutes(w.Start);
+    const duration = Number(w.Duration) || 60;
+    return scheduling.findConflict(startMin, startMin + duration + rules.breakMinutes,
+        dayItems.filter(i => i.kind === "block" || i.kind === "recurringBlock"));
+}
+
+/** עד מתי השעה שמורה (מילישניות): שעה מעכשיו, ולא אחרי שהשיעור אמור להתחיל. */
+function holdUntil(date, start, now, nowMs = Date.now()) {
+    let minutes = HOLD_MINUTES;
+    if (date === now.date) minutes = Math.min(minutes, scheduling.toMinutes(start) - now.minutes);
+    return nowMs + Math.max(1, minutes) * 60000;
+}
+
 /** הימים (מהיום והלאה) שהתלמיד כבר רשום אליהם. waitlist = כל /Waitlist. */
 function activeDaysFor(uid, waitlist, today) {
     return Object.entries(waitlist || {})
@@ -58,26 +78,37 @@ function activeDaysFor(uid, waitlist, today) {
         .map(([date]) => date);
 }
 
-/**
- * האם מקום שהתפנה רלוונטי להודעה: היום עוד לא נגמר, והשעה עוד לא עברה
- * (אם היום - לפחות minMinutesAhead מעכשיו, כמו בקביעה רגילה).
- */
-function shouldNotify(date, start, now, rules) {
+/** האם מקום שהתפנה רלוונטי להודעה: היום עוד לא נגמר, והשעה עוד לא עברה. */
+function shouldNotify(date, start, now) {
     if (!date || date < now.date) return false;
     if (date > now.date) return true;
-    return !start || scheduling.toMinutes(start) >= now.minutes + rules.minMinutesAhead;
+    return !start || scheduling.toMinutes(start) > now.minutes;
 }
 
 /**
- * מי מהרשומים ליום צריך לקבל הודעה עכשיו. freedStart = השעה שהתפנתה (להרשמות ישנות ליום שלם).
- * הרשמה עם שעה - רק אם השעה שלה פנויה עכשיו לאורך שביקשו, ועוד לא עברה.
+ * מי מהרשומים ליום מקבל הודעה עכשיו, לפי סדר ההרשמה. freedStart = השעה שהתפנתה (להרשמות ישנות ליום שלם).
+ * הרשמה עם שעה - רק אם השעה שלה פנויה עכשיו לאורך שביקשו, ועוד לא עברה, וגם לא נשמרה כבר
+ * למישהו שנרשם לפניו באותו סבב (dayItems כולל את השמירות הקיימות, ומתעדכן כאן).
+ * מחזיר [uid, entry, hold] - hold = מה לשמור (או null להרשמה ישנה ליום שלם).
  */
-function entriesToNotify(entries, date, freedStart, dayItems, now, rules, exceptEmail) {
-    return Object.entries(entries || {}).filter(([, w]) => {
-        if (!w || !w.Email || scheduling.sameEmail(w.Email, exceptEmail)) return false;
-        if (!w.Start) return shouldNotify(date, freedStart, now, rules);
-        return shouldNotify(date, w.Start, now, rules) && waitSlotFree(w, dayItems, rules);
-    });
+function entriesToNotify(entries, date, freedStart, dayItems, now, rules, exceptEmail, nowMs = Date.now()) {
+    const items = [...dayItems];
+    const ordered = Object.entries(entries || {})
+        .sort(([, a], [, b]) => ((a && Number(a.CreatedAt)) || 0) - ((b && Number(b.CreatedAt)) || 0));
+    const out = [];
+    for (const [uid, w] of ordered) {
+        if (!w || !w.Email || scheduling.sameEmail(w.Email, exceptEmail)) continue;
+        if (!w.Start) {
+            if (shouldNotify(date, freedStart, now)) out.push([uid, w, null]);
+            continue;
+        }
+        if (!shouldNotify(date, w.Start, now) || !waitSlotFree(w, items, rules)) continue;
+        const duration = Number(w.Duration) || 60;
+        const hold = { Email: w.Email, Name: w.Name || w.Email, Start: w.Start, Duration: duration, Until: holdUntil(date, w.Start, now, nowMs) };
+        items.push({ kind: "hold", start: w.Start, durationMinutes: duration });
+        out.push([uid, w, hold]);
+    }
+    return out;
 }
 
 /** שולח הודעה לכל מי שהשעה שלו התפנתה ביום date, ומוחק אותם מהרשימה. exceptEmail = מי שפינה. */
@@ -88,34 +119,52 @@ async function notifyWaitlist(date, start, exceptEmail) {
     if (!date || date < now.date) return 0;
     if (scheduling.vacationOn(date, rules.vacations)) return 0; // שיעור שבוטל בגלל חופשה - לא "התפנה מקום"
 
-    const ref = admin.database().ref(`Waitlist/${date}`);
-    const entries = (await ref.once("value")).val() || {};
-    if (!Object.keys(entries).length) return 0;
-
-    const dayItems = scheduling.buildDay(date, await scheduling.loadScheduleData(date, date));
-    const targets = entriesToNotify(entries, date, start, dayItems, now, rules, exceptEmail);
+    const db = admin.database();
+    // נעילת היום: שני אירועים במקביל לא ישמרו את אותה שעה לשני אנשים
+    const targets = await scheduling.withDayLock(date, async () => {
+        const entries = (await db.ref(`Waitlist/${date}`).once("value")).val() || {};
+        if (!Object.keys(entries).length) return [];
+        const dayItems = scheduling.buildDay(date, await scheduling.loadScheduleData(date, date, { withHolds: true }));
+        const found = entriesToNotify(entries, date, start, dayItems, now, rules, exceptEmail);
+        const update = {};
+        for (const [uid, , hold] of found) {
+            update[`Waitlist/${date}/${uid}`] = null;
+            if (hold) update[`WaitlistHolds/${date}/${uid}`] = hold;
+        }
+        if (found.length) await db.ref().update(update);
+        return found;
+    });
     if (!targets.length) return 0;
 
     const day = notify.formatDateHe(date);
-    await Promise.all(targets.map(([, w]) => {
-        const what = w.Start ? `השעה ${w.Start} (${scheduling.durationText(w.Duration)})` : "מקום";
-        const around = !w.Start && start ? ` (בסביבות ${start})` : "";
+    await Promise.all(targets.map(([, w, hold]) => {
+        if (hold) {
+            const what = `השעה ${w.Start} (${scheduling.durationText(w.Duration)})`;
+            const until = scheduling.israelClock(hold.Until);
+            return notify.notifyStudent(w.Email, {
+                pushTitle: "השעה שחיכית לה התפנתה",
+                pushBody: name => `היי ${name}, התפנתה ${what} ב${day}. היא שמורה לך עד ${until}, ואחרי זה עוברת לבא בתור.`,
+                emailSubject: `התפנתה ${what} ב${day}`,
+                emailBody: name => notify.studentEmail(name, [
+                    `נרשמת לרשימת ההמתנה ל${notify.formatDateHe(date, true)} - והתפנתה ${what}.`,
+                    `השעה שמורה לך עד ${until}. אפשר לקבוע אותה דרך האפליקציה. אם לא תקבע/י עד אז, היא עוברת לבא בתור.`,
+                    ...(date === now.date ? ["", "שיעור באותו יום צריך גם אישור של אופק."] : [])
+                ])
+            });
+        }
+        const around = start ? ` (בסביבות ${start})` : "";
         return notify.notifyStudent(w.Email, {
-            pushTitle: w.Start ? "השעה שחיכית לה התפנתה" : "התפנה מקום",
-            pushBody: name => `היי ${name}, התפנתה ${what} ב${day}${around}. מי שקובע ראשון - מקבל אותה.`,
-            emailSubject: `התפנתה ${what} ב${day}`,
+            pushTitle: "התפנה מקום",
+            pushBody: name => `היי ${name}, התפנה מקום ב${day}${around}. מי שקובע ראשון - מקבל אותו.`,
+            emailSubject: `התפנה מקום ב${day}`,
             emailBody: name => notify.studentEmail(name, [
-                `נרשמת לרשימת ההמתנה ל${notify.formatDateHe(date, true)} - והתפנתה ${what}${around}.`,
+                `נרשמת לרשימת ההמתנה ל${notify.formatDateHe(date, true)} - והתפנה מקום${around}.`,
                 "אפשר לקבוע דרך האפליקציה. מי שקובע ראשון - מקבל את המקום.",
                 "",
                 "(ההרשמה לרשימת ההמתנה ליום הזה הסתיימה. אם לא הספקת, אפשר להירשם שוב.)"
             ])
         });
     }));
-
-    const remove = {};
-    targets.forEach(([uid]) => { remove[uid] = null; });
-    await ref.update(remove);
     console.log(`Waitlist ${date}: notified ${targets.length}`);
     return targets.length;
 }
@@ -136,8 +185,12 @@ exports.joinWaitlist = regional.https.onCall(async (data, context) => {
     const [waitlistSnap, studentSnap, scheduleData] = await Promise.all([
         db.ref("Waitlist").orderByKey().startAt(now.date).once("value"),
         db.ref(`Students/${uid}`).once("value"),
-        start ? scheduling.loadScheduleData(date, date) : Promise.resolve(null)
+        start ? scheduling.loadScheduleData(date, date, { withHolds: true }) : Promise.resolve(null)
     ]);
+    if (start) {
+        const block = blockedConflict({ Start: start, Duration: duration }, scheduling.buildDay(date, scheduleData), rules);
+        if (block) throw new HttpsError("failed-precondition", "השעה הזאת חסומה אצל אופק ולא תתפנה.");
+    }
     if (start && waitSlotFree({ Start: start, Duration: duration }, scheduling.buildDay(date, scheduleData), rules)) {
         throw new HttpsError("failed-precondition", "השעה הזאת פנויה עכשיו - אפשר פשוט לקבוע אותה.");
     }
@@ -177,6 +230,26 @@ exports.waitlistOnLessonMoved = regional.database.ref("/Lessons/{lessonId}").onU
     await notifyWaitlist(before.DateString, before.StartTimeString, null);
 });
 
+/** שמירה מרשימת ההמתנה נגמרה (קבע, או שעברה השעה) - הבא בתור מקבל את מה שפנוי. */
+exports.waitlistOnHoldReleased = regional.database.ref("/WaitlistHolds/{date}/{uid}").onDelete(async (snapshot, context) => {
+    await notifyWaitlist(context.params.date, null, null);
+});
+
+/** כל 5 דקות: מוחק שמירות שהזמן שלהן נגמר (המחיקה מפעילה את waitlistOnHoldReleased). */
+exports.releaseExpiredHolds = regional.pubsub.schedule("every 5 minutes").onRun(async () => {
+    const today = scheduling.israelNow().date;
+    const all = (await admin.database().ref("WaitlistHolds").once("value")).val() || {};
+    const update = {};
+    for (const [date, holds] of Object.entries(all)) {
+        if (date < today) { update[date] = null; continue; }
+        for (const [uid, h] of Object.entries(holds || {})) {
+            if (!h || !(Number(h.Until) > Date.now())) update[`${date}/${uid}`] = null;
+        }
+    }
+    if (Object.keys(update).length) await admin.database().ref("WaitlistHolds").update(update);
+    return null;
+});
+
 /** שיעור קבוע בוטל לשבוע אחד (או הועבר). */
 exports.waitlistOnRecurringCancelled = regional.database.ref("/CancelledRecurringLessons/{cancelId}").onCreate(async snapshot => {
     const c = snapshot.val() || {};
@@ -184,4 +257,4 @@ exports.waitlistOnRecurringCancelled = regional.database.ref("/CancelledRecurrin
 });
 
 exports.notifyWaitlist = notifyWaitlist;
-exports._internal = { validateWaitlistDate, validateWaitTime, activeDaysFor, shouldNotify, waitSlotFree, entriesToNotify };
+exports._internal = { validateWaitlistDate, validateWaitTime, activeDaysFor, shouldNotify, waitSlotFree, entriesToNotify, blockedConflict, holdUntil };
