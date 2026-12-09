@@ -152,7 +152,8 @@ public static class Theme
     // בכהה בלי צל: שחור על גרפיט כמעט לא נראה, ובאנדרואיד כל צל הוא שכבה נוספת שמציירים - עשרות משבצות עם צל תקעו את ההחלקה בין ימים
     public static Shadow? CardShadow => Dark ? null : MakeShadow(C("#141E3C"), 0.08f, 10, 3);
     /// <summary>הכרטיס הבולט.</summary>
-    public static Shadow HeroShadow => Dark ? MakeShadow(C("#3D5291"), 0.45f, 20, 8) : MakeShadow(Navy, 0.30f, 20, 8);
+    // בכהה: צל כהה ועדין (הזוהר הכחול בלט מדי)
+    public static Shadow HeroShadow => Dark ? MakeShadow(C("#000000"), 0.35f, 14, 6) : MakeShadow(Navy, 0.30f, 20, 8);
     /// <summary>הכפתור הראשי, השעה והיום הנבחרים.</summary>
     public static Shadow ButtonShadow => Dark ? MakeShadow(Colors.Black, 0.40f, 4, 2) : MakeShadow(Navy, 0.25f, 4, 2);
     /// <summary>מתחת לסרגל העליון.</summary>
@@ -209,7 +210,7 @@ public static class Theme
     {
         Background = HeroCardBrush,
         Shadow = HeroShadow,
-        Stroke = Dark ? A(159, 178, 230, 0.25f) : Colors.Transparent,
+        Stroke = Dark ? A(159, 178, 230, 0.14f) : Colors.Transparent,
         StrokeThickness = Dark ? 1 : 0,
         StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
         Padding = padding ?? new Thickness(18, 16),
