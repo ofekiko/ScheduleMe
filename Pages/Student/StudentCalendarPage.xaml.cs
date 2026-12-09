@@ -1498,7 +1498,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     /// <summary>אותה הודעה כשמאוחר מדי לבטל וכשמאוחר מדי להעביר.</summary>
     private string LateNotice =>
-        $"אפשר לבטל או להעביר באפליקציה עד {_cancelMinHours} שעות לפני השיעור. עכשיו צריך לפנות לאופק.\nלפי התקנון: ביטול מאוחר 50 ₪, פחות משעתיים לפני השיעור 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.";
+        $"אפשר לבטל או להעביר באפליקציה עד {_cancelMinHours} שעות לפני השיעור. עכשיו צריך לפנות לאופק.\nלפי התקנון: ביטול פחות מ-6 שעות לפני השיעור 50 ₪, פחות משעתיים לפני השיעור 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.";
 
     private async Task HandleStudentCancellation(ScheduleEntry lesson)
     {
