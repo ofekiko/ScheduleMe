@@ -71,18 +71,44 @@ public partial class App : Application
 		bool menuOpen = Controls.StudentMenu.IsOpen;
 		Type? pushed = old is AppTabs ot && ot.CurrentPage is NavigationPage on && on.Navigation.NavigationStack.Count > 1 ? on.CurrentPage?.GetType() : null;
 #if ANDROID
-		// רקע החלון בצבע החדש - אחרת מאחורי הרקע המוחשך של התפריט נשאר הצבע הישן (שחור אחרי מעבר לבהיר)
-		Platform.CurrentActivity?.Window?.DecorView?.SetBackgroundColor(Microsoft.Maui.Platform.ColorExtensions.ToPlatform(Theme.Page));
+		// תמונה של המסך הנוכחי מכסה את הבנייה מחדש, כך שלא רואים את המסך קופץ;
+		// כשהמסך החדש (והתפריט) מוכנים מתחתיה, היא דוהה מהר
+		Android.Widget.ImageView? cover = null;
+		var decor = Platform.CurrentActivity?.Window?.DecorView as Android.Views.ViewGroup;
+		try
+		{
+			if (decor != null && decor.Width > 0 && decor.Height > 0)
+			{
+				var bmp = Android.Graphics.Bitmap.CreateBitmap(decor.Width, decor.Height, Android.Graphics.Bitmap.Config.Argb8888!);
+				decor.Draw(new Android.Graphics.Canvas(bmp));
+				cover = new Android.Widget.ImageView(decor.Context);
+				cover.SetImageBitmap(bmp);
+				cover.SetScaleType(Android.Widget.ImageView.ScaleType.FitXy);
+				decor.AddView(cover, new Android.Views.ViewGroup.LayoutParams(Android.Views.ViewGroup.LayoutParams.MatchParent, Android.Views.ViewGroup.LayoutParams.MatchParent));
+			}
+		}
+		catch (Exception ex) { AppLog.Error("App.SwapKeepingPlace.Cover", ex); cover = null; }
+		decor?.SetBackgroundColor(Microsoft.Maui.Platform.ColorExtensions.ToPlatform(Theme.Page));
 #endif
 		var fresh = build();
 		window.Page = fresh;
-		if (fresh is not AppTabs ft || ft.CurrentPage is not NavigationPage fn) return;
 		try
 		{
-			if (pushed == typeof(SettingsPage)) await fn.PushAsync(new SettingsPage(), false);
-			else if (menuOpen) Controls.StudentMenu.ReopenOn(fn.CurrentPage);
+			if (fresh is AppTabs ft && ft.CurrentPage is NavigationPage fn)
+			{
+				if (pushed == typeof(SettingsPage)) await fn.PushAsync(new SettingsPage(), false);
+				else if (menuOpen) await Controls.StudentMenu.ReopenOn(fn.CurrentPage);
+			}
 		}
 		catch (Exception ex) { AppLog.Error("App.SwapKeepingPlace", ex); }
+#if ANDROID
+		if (cover == null) return;
+		await Task.Delay(60); // שהמסך החדש יצויר מתחת לתמונה
+		var done = new TaskCompletionSource();
+		cover.Animate()!.Alpha(0f).SetDuration(200).SetInterpolator(new Android.Views.Animations.DecelerateInterpolator())
+			.WithEndAction(new Java.Lang.Runnable(() => { decor?.RemoveView(cover); done.TrySetResult(); }));
+		await done.Task;
+#endif
 	}
 
 	/// <summary>הטאבים החדשים נפתחים על אותו טאב שהיה פתוח (למשל הגדרות, כשהמראה נבחר שם).</summary>

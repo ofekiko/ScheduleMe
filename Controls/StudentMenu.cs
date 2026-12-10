@@ -18,21 +18,16 @@ public static class StudentMenu
     /// <summary>האם תפריט הצד פתוח עכשיו.</summary>
     public static bool IsOpen { get; private set; }
 
-    /// <summary>אחרי מעבר בין בהיר לכהה: פותח מיד (בלי אנימציה) את התפריט בדף החדש. false אם אין בדף ☰.</summary>
-    public static bool ReopenOn(Page? page)
+    /// <summary>אחרי מעבר בין בהיר לכהה: פותח (בלי אנימציית כניסה) את התפריט בדף החדש, אם יש בו ☰.</summary>
+    public static async Task ReopenOn(Page? page)
     {
-        if (page is not ContentPage cp || !_hosts.TryGetValue(cp, out var popups)) return false;
+        if (page is not ContentPage cp || !_hosts.TryGetValue(cp, out var popups)) return;
         IsOpen = true;
         // מחכים שהדף ייטען ויצויר - אחרת מה שמאחורי התפריט עוד לא קיים ונראה שחור
-        _ = ReopenWhenLoaded(cp, popups);
-        return true;
-    }
-
-    private static async Task ReopenWhenLoaded(ContentPage cp, PopupHost popups)
-    {
         for (int i = 0; i < 40 && !(cp.IsLoaded && cp.Width > 0); i++) await Task.Delay(25);
         await Task.Delay(16);
         Open(cp, popups, instant: true);
+        await Task.Delay(100); // הרקע המוחשך מגיע לשקיפות שלו
     }
 
     /// <summary>הסרגל העליון: ☰ (עם נקודה אדומה כשיש הודעה חדשה) והכותרת.</summary>
