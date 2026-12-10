@@ -104,6 +104,10 @@ public partial class LoginPage : ContentPage
             return;
         }
 
+        // מסך "נכנסים..." מהלחיצה ועד שהמסך הבא נפתח (בשגיאה חוזרים לטופס)
+        LoginFormLayout.IsVisible = false;
+        LoadingLayout.IsVisible = true;
+
         try
         {
             await FirebaseService.Auth.SignInWithEmailAndPasswordAsync(email, password);

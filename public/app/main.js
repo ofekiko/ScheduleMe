@@ -5,7 +5,7 @@
 // פרופיל, הודעות, צור קשר והתנתקות - בתפריט הצד (☰ בראש כל מסך, menu.js)
 // ==========================================
 import { auth, onAuthStateChanged, signOut, login, register, resetPassword, loadProfile, saveProfile, TEACHER_EMAIL } from "./firebase.js";
-import { h, icon, alertBox, confirmBox, dismissAll, spinner, withEye } from "./ui.js";
+import { h, icon, alertBox, confirmBox, dismissAll, spinner, withEye, busy } from "./ui.js";
 import { state, GRADES, UNITS } from "./state.js";
 import { renderCalendar, refreshCalendar } from "./calendar.js";
 import { watchSchedule } from "./firebase.js";
@@ -120,6 +120,10 @@ window.addEventListener("hashchange", route);
 
 // ---------------- כניסה ----------------
 
+// מסך טעינה מהלחיצה על "כניסה" עד שהמסך הבא נפתח (או עד חלון שצריך לענות עליו)
+let loginBusy = null;
+function endLoginBusy() { if (loginBusy) { loginBusy(); loginBusy = null; } }
+
 function renderLogin() {
     const email = h("input", { class: "field-input", type: "email", autocomplete: "email", placeholder: "name@gmail.com", dir: "ltr" });
     const pass = h("input", { class: "field-input", type: "password", autocomplete: "current-password", placeholder: "הסיסמה שלך" });
@@ -132,12 +136,14 @@ function renderLogin() {
             err.textContent = "";
             if (!email.value.trim() || !pass.value) { err.textContent = "הכניסו אימייל וסיסמה."; return; }
             btn.disabled = true; btn.textContent = "מתחבר...";
+            endLoginBusy(); loginBusy = busy("מתחבר...");
             try {
                 await login(email.value, pass.value);
                 // onAuthStateChanged ממשיך מכאן
             } catch (ex) {
                 err.textContent = /invalid|wrong|not-found|credential/i.test(ex.code || "") ? "האימייל או הסיסמה לא נכונים." :
                     /too-many/i.test(ex.code || "") ? "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות." : "לא הצלחנו להתחבר. בדקו את החיבור ונסו שוב.";
+                endLoginBusy();
                 btn.disabled = false; btn.textContent = "כניסה";
             }
         }
@@ -311,11 +317,13 @@ async function startSession() {
     }
     if (!state.profile) {
         await signOut(auth);
+        endLoginBusy();
         await alertBox("החשבון לא נמצא", "לא מצאנו פרטי תלמיד לחשבון הזה. נסו להירשם שוב או פנו לאופק.");
         return;
     }
     // חשבון שנרשם לפני התקנון (או לפני העדכון האחרון שלו): מאשרים פעם אחת
     if (state.profile.TermsAccepted !== TERMS_VERSION) {
+        endLoginBusy();
         while (!(await confirmBox("התקנון עודכן",
             "כדי להמשיך צריך לאשר את תקנון השימוש. בין השאר: ביטול פחות מ-6 שעות לפני השיעור - 50 ₪, ביטול פחות משעתיים לפני השיעור - 100 ₪, ואם התלמיד לא נמצא כשהמורה מגיע - מחיר מלא.",
             "אני מסכים/ה", "לקריאת התקנון"))) window.open("/terms/", "_blank");
@@ -365,7 +373,7 @@ let registering = false;
 let first = true;
 onAuthStateChanged(auth, async u => {
     if (registering) return;
-    if (u && !state.user) await startSession();
+    if (u && !state.user) { try { await startSession(); } finally { endLoginBusy(); } }
     else if (!u) { state.user = null; state.profile = null; state.teacher = false; route(); }
     else if (first) route();
     first = false;
