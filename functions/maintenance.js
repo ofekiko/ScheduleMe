@@ -27,6 +27,8 @@ function oldBackups(names, today, keepDays = BACKUP_KEEP_DAYS) {
  * חוקי Storage חוסמים את התיקייה לגמרי (רק השרת ניגש אליה).
  * שחזור: מורידים את הקובץ מ-Firebase Console ← Storage, ומייבאים ב-Realtime Database ← ⋮ ← Import JSON.
  */
+const CANCEL_LOG_KEEP_DAYS = 365;
+
 exports.dailyBackup = regional.runWith({ memory: "512MB", timeoutSeconds: 300 })
     .pubsub.schedule("every day 03:00").timeZone("Asia/Jerusalem").onRun(async () => {
         const today = scheduling.israelNow().date;
@@ -45,6 +47,12 @@ exports.dailyBackup = regional.runWith({ memory: "512MB", timeoutSeconds: 300 })
         await Promise.all(toDelete.map(name => bucket.file(name).delete().catch(() => {})));
 
         console.log(`Backup ${today}: ${Math.round(json.length / 1024)} KB, removed ${toDelete.length} old`);
+
+        // רישום ביטולים: נשמר שנה (להשוואה בסיכום החודשי), אחר כך נמחק - כמו שכתוב במדיניות הפרטיות
+        const cutoff = scheduling.addDays(today, -CANCEL_LOG_KEEP_DAYS);
+        const oldCancels = (await admin.database().ref("CancelLog").orderByChild("Date").endAt(cutoff).once("value")).val() || {};
+        const drop = Object.fromEntries(Object.keys(oldCancels).filter(k => oldCancels[k].Date < cutoff).map(k => [k, null]));
+        if (Object.keys(drop).length) await admin.database().ref("CancelLog").update(drop);
         return null;
     });
 
