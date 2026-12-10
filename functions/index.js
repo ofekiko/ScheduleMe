@@ -71,6 +71,10 @@ exports.deleteMyAccount = accounts.deleteMyAccount;
 exports.adminDeleteStudent = accounts.adminDeleteStudent;
 exports.onStudentCreated = accounts.onStudentCreated; // מייל למורה על הרשמה חדשה
 
+// משוב מהתלמידים (נשמר ל-/Feedback ונשלח במייל למורה)
+const feedback = require("./feedback");
+exports.submitFeedback = feedback.submitFeedback;
+
 const auth = new google.auth.GoogleAuth({
     scopes: ['https://www.googleapis.com/auth/calendar']
 });

@@ -74,6 +74,7 @@ public static class StudentMenu
             Line(),
             Item("help", "איך זה עובד", () => go(() => StudentGuide.Show(popups))),
             Item("support_agent", "צור קשר", () => go(() => ShowContact(popups))),
+            Item("rate_review", "משוב", () => go(() => ShowFeedback(popups))),
             Item("gavel", "תקנון", () => go(() => page.Navigation.PushAsync(new TermsPage()))),
             Item("shield", "פרטיות ואבטחה", () => go(() => page.Navigation.PushAsync(new PrivacyPolicyPage()))),
             Line(),
@@ -191,6 +192,34 @@ public static class StudentMenu
     {
         string url = $"https://wa.me/972{TeacherPhone[1..]}" + (string.IsNullOrEmpty(text) ? "" : $"?text={Uri.EscapeDataString(text)}");
         await Launcher.OpenAsync(new Uri(url));
+    }
+
+    /// <summary>משוב: תיבת טקסט, ונשלח למורה (רשימת המשוב + מייל). אם השליחה נכשלה - הטקסט לא הולך לאיבוד, אפשר לנסות שוב.</summary>
+    public static async Task ShowFeedback(PopupHost popups)
+    {
+        string? text = await popups.ShowTextSheet("משוב", "מה אפשר לשפר באפליקציה? כל הערה עוזרת", "כתבו כאן...", "שליחה");
+        while (text != null)
+        {
+            try
+            {
+                using (popups.Busy("שולח..."))
+                    await CloudFunctions.SubmitFeedback(text);
+                await popups.ShowAlert("תודה", "המשוב התקבל. תודה שעזרתם לשפר את האפליקציה.", "סגירה");
+                return;
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Feedback.Submit", ex);
+                string msg = ex is CloudFunctionException cf ? cf.Message : "לא הצלחנו לשלוח. בדקו את החיבור לאינטרנט.";
+                // הגבלה של 5 ביום - אין טעם לנסות שוב עכשיו
+                if (ex is CloudFunctionException { Status: "RESOURCE_EXHAUSTED" })
+                {
+                    await popups.ShowAlert("המשוב לא נשלח", msg, "סגירה");
+                    return;
+                }
+                if (!await popups.ShowConfirm("המשוב לא נשלח", msg, "לנסות שוב", "סגירה")) return;
+            }
+        }
     }
 
     public static async Task ShowContact(PopupHost popups)

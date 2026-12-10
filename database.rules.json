@@ -157,6 +157,15 @@
       ".write": false
     },
 
+    "Feedback": {
+      // משוב מהתלמידים: נכתב רק בשרת (submitFeedback). המורה קורא, ויכול רק למחוק
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".indexOn": ["Uid"],
+      "$id": {
+        ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com' && !newData.exists()"
+      }
+    },
+
     "Payments": {
       // מצב התשלום והקבלה של כל שיעור - רק המורה
       ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",

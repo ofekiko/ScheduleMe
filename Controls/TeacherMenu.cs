@@ -21,6 +21,7 @@ public static class TeacherMenu
         StudentMenu.Line(),
         StudentMenu.Item("group", "תלמידים", () => go(() => page.Navigation.PushAsync(new StudentsPage()))),
         StudentMenu.Item("campaign", "הודעות", () => go(() => page.Navigation.PushAsync(new TeacherMessagesPage()))),
+        StudentMenu.Item("rate_review", "משוב", () => go(() => page.Navigation.PushAsync(new FeedbackPage()))),
         StudentMenu.Item("settings", "הגדרות", () => go(() => page.Navigation.PushAsync(new SettingsPage()))),
         StudentMenu.Line(),
         StudentMenu.Item("gavel", "תקנון", () => go(() => page.Navigation.PushAsync(new TermsPage()))),

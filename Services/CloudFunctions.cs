@@ -65,6 +65,9 @@ public static class CloudFunctions
     /// <summary>המורה: מוחק תלמיד לגמרי (גם החשבון, כדי שאפשר יהיה להירשם שוב עם אותו מייל).</summary>
     public static Task AdminDeleteStudent(string uid) => Call<JsonNode>("adminDeleteStudent", new { uid });
 
+    /// <summary>שולח משוב למורה (נשמר ברשימת המשוב ונשלח לו במייל).</summary>
+    public static Task SubmitFeedback(string text) => Call<JsonNode>("submitFeedback", new { text });
+
     /// <summary>
     /// קובע שיעור. עם dryRun=true רק בודק שאפשר (בלי לשמור).
     /// זורק CloudFunctionException עם הסבר אם החוקים לא מאפשרים.

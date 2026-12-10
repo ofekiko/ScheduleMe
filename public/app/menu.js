@@ -2,8 +2,8 @@
 // תפריט הצד (☰ בראש כל מסך): הודעות · פרופיל · צור קשר · התקנה במסך הבית · פרטיות ואבטחה · התנתקות
 // + מסך "הודעות" והנקודה האדומה של הודעות שלא נקראו
 // ==========================================
-import { auth, loadMessages, markMessagesSeen, deleteMessage, TEACHER_PHONE } from "./firebase.js";
-import { h, icon, confirmBox, sheet, spinner, alertBox } from "./ui.js";
+import { auth, loadMessages, markMessagesSeen, deleteMessage, TEACHER_PHONE, api } from "./firebase.js";
+import { h, icon, confirmBox, sheet, formSheet, spinner, alertBox, busy } from "./ui.js";
 import { state } from "./state.js";
 import { screen, go, logout } from "./main.js";
 import { showGuide } from "./guide.js";
@@ -91,6 +91,7 @@ export function openMenu() {
         h("div", { class: "drawer-line" }),
         item("help", "איך זה עובד", showGuide),
         item("support_agent", "צור קשר", contact),
+        item("rate_review", "משוב", feedback),
         isStandalone() ? null : item("install_mobile", "התקנה במסך הבית", installHelp),
         item("gavel", "תקנון", () => window.open("/terms/", "_blank")),
         item("shield", "פרטיות ואבטחה", () => window.open("/privacy/", "_blank")),
@@ -117,6 +118,27 @@ export async function contact() {
         { text: `התקשרות (${TEACHER_PHONE})`, icon: "call", value: "call" }], "סגירה");
     if (choice === "wa") window.open(`https://wa.me/${intl}`, "_blank");
     if (choice === "call") location.href = `tel:${TEACHER_PHONE}`;
+}
+
+/** משוב: תיבת טקסט ונשלח למורה. ריק - חוזרים לתיבה; שליחה שנכשלה - הטקסט נשאר בתיבה לניסיון נוסף. */
+async function feedback() {
+    const text = h("textarea", { class: "field-input", rows: "5", maxlength: "2000", placeholder: "כתבו כאן...", style: "width:100%;box-sizing:border-box" });
+    for (;;) {
+        if (!await formSheet("משוב\nמה אפשר לשפר באפליקציה? כל הערה עוזרת", text, "שליחה")) return;
+        const value = text.value.trim();
+        if (!value) { await alertBox("המשוב ריק", "כתבו משהו לפני השליחה."); continue; }
+        const done = busy("שולח...");
+        try {
+            await api.submitFeedback(value);
+            done();
+            await alertBox("תודה", "המשוב התקבל. תודה שעזרתם לשפר את האפליקציה.", "סגירה");
+            return;
+        } catch (e) {
+            done();
+            if (e.code === "functions/resource-exhausted") { await alertBox("המשוב לא נשלח", e.message, "סגירה"); return; }
+            if (!await confirmBox("המשוב לא נשלח", e.message, "לנסות שוב", "סגירה")) return;
+        }
+    }
 }
 
 export function whatsApp(text) {

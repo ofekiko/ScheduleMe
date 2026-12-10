@@ -177,7 +177,9 @@ export const api = {
     setLessonAttachments: (l, files) =>
         call("setLessonAttachments", { date: l.DateString, ...keyOf(l), files: files.map(f => ({ path: f.Path, name: f.Name })) }),
     myLessonNotes: async () => (await call("myLessonNotes", {})).notes || [],
-    deleteMyAccount: () => call("deleteMyAccount", {})
+    deleteMyAccount: () => call("deleteMyAccount", {}),
+    // משוב למורה (נשמר ברשימת המשוב ונשלח לו במייל)
+    submitFeedback: text => call("submitFeedback", { text })
 };
 
 /** מעלה קובץ לתיקייה של התלמיד (StudentFiles/{uid}); מצורף לשיעור רק אחרי setLessonAttachments. */

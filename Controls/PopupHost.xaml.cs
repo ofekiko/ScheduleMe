@@ -534,6 +534,47 @@ public partial class PopupHost : ContentView
         return new NoteFilesResult((editor.Text ?? "").Trim(), kept, newFiles.Select(a => a.File).ToList());
     }
 
+    /// <summary>
+    /// גיליון עם תיבת טקסט של כמה שורות (למשל משוב). מחזיר את הטקסט (בלי רווחים בקצוות), או null אם בוטל.
+    /// "שליחה" לא סוגר כשהתיבה ריקה - מופיעה הודעה מתחת.
+    /// </summary>
+    public async Task<string?> ShowTextSheet(string title, string? subtitle, string placeholder, string accept, string cancel = "ביטול", int maxLength = 2000)
+    {
+        var editor = new Editor
+        {
+            Placeholder = placeholder, PlaceholderColor = Theme.TextFaint, TextColor = Theme.Text,
+            FontSize = 16, MaxLength = maxLength, AutoSize = EditorAutoSizeOption.TextChanges,
+            MinimumHeightRequest = 110, BackgroundColor = Colors.Transparent
+        };
+        var frame = new Border
+        {
+            Stroke = Theme.Disabled, StrokeThickness = 1, BackgroundColor = Theme.Surface,
+            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(10, 2), Content = editor
+        };
+        editor.Focused += (s, e) => frame.Stroke = Theme.Primary;
+        editor.Unfocused += (s, e) => frame.Stroke = Theme.Disabled;
+        var error = new Label { FontSize = 14, TextColor = DestructiveText, HorizontalTextAlignment = TextAlignment.Center, IsVisible = false };
+        editor.TextChanged += (s, e) => error.IsVisible = false;
+        var ok = new Button { Text = accept, Style = (Style)Resources["PrimaryButton"], Margin = new Thickness(0, 6, 0, 0) };
+
+        var sheetTask = ShowActionSheet(subtitle == null ? title : $"{title}\n{subtitle}", cancel);
+        ActionSheetButtonsContainer.Children.Add(new VerticalStackLayout { Spacing = 10, Children = { frame, error, ok } });
+        ok.Clicked += (s, e) =>
+        {
+            if (string.IsNullOrWhiteSpace(editor.Text))
+            {
+                error.Text = "כתבו משהו לפני השליחה.";
+                error.IsVisible = true;
+                return;
+            }
+            Close(() => _actionSheetTcs?.TrySetResult(NoteFilesAccept));
+        };
+
+        string? r = await sheetTask;
+        return r == NoteFilesAccept ? (editor.Text ?? "").Trim() : null;
+    }
+
     private TaskCompletionSource<string?>? _actionSheetTcs;
     private void ActionSheetCancel_Clicked(object? sender, EventArgs e) => Close(() => _actionSheetTcs?.TrySetResult(null));
 
