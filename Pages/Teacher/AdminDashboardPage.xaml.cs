@@ -39,10 +39,13 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
             bar.BackgroundColor = Colors.Transparent;
             bar.Background = Theme.BarBrush;
             CalendarHeader.Padding = 0;
-            // קו דק עם הצל של הסרגל (כמו בשאר המסכים) מעל שורת הימים, והימים בדיוק באמצע בינו לבין תחתית הסרגל (כמו באתר)
-            CalendarHeader.Children.Insert(1, new BoxView { HeightRequest = 1, Color = Color.FromArgb(Theme.Dark ? "#26335A" : "#E7E5E0"), Shadow = Theme.BarShadow });
+            // שורת החודש כסרגל בפני עצמו, עם אותו רקע וצל כמו הסרגל בשאר המסכים (Theme.FloatingBar);
+            // הימים מתחתיו בדיוק באמצע בין הצל לתחתית
+            int topIndex = CalendarHeader.Children.IndexOf(TopRow);
+            CalendarHeader.Children.Remove(TopRow);
+            CalendarHeader.Children.Insert(topIndex, new Border { Background = Theme.BarBrush, StrokeThickness = 0, Padding = 0, Shadow = Theme.BarShadow, Content = TopRow });
             CalendarHeader.Spacing = 0;
-            if (CalendarHeader.Children[2] is Grid daysRow) daysRow.Padding = new Thickness(4, 12);
+            if (CalendarHeader.Children[1] is Grid daysRow) daysRow.Padding = new Thickness(4, 12);
         }
         _currentSelectedDate = IsraelTime.Today;
 
