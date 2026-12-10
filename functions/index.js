@@ -386,6 +386,13 @@ async function teacherEmailAllowed() {
     return allowed;
 }
 
+/** גרסת HTML מימין לשמאל לגוף המייל (טקסט פשוט אין לו כיוון, ו-Gmail מציג אותו משמאל לימין). */
+function rtlHtml(text) {
+    const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const linked = esc.replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" dir="ltr">${u}</a>`);
+    return `<div dir="rtl" style="direction:rtl;text-align:right;font-family:Arial,sans-serif;font-size:15px;line-height:1.6">${linked.replace(/\n/g, "<br>")}</div>`;
+}
+
 exports.sendQueuedEmail = regional
     .runWith({ secrets: ["GMAIL_APP_PASSWORD"] })
     .database.ref('/EmailQueue/{emailId}')
@@ -407,7 +414,8 @@ exports.sendQueuedEmail = regional
                     to: toStudent ? To : TEACHER_EMAIL,
                     replyTo: TEACHER_EMAIL,
                     subject: Subject.slice(0, 200),
-                    text: Body.slice(0, 2000)
+                    text: Body.slice(0, 2000),
+                    html: rtlHtml(Body.slice(0, 2000))
                 });
             }
         } catch (e) {
@@ -470,3 +478,4 @@ exports.cancelSingleRecurringInstance = regional.database.ref('/CancelledRecurri
             } catch (e) { console.error('Error cancelling specific recurring instance:', e); }
         }
     });
+exports._rtlHtml = rtlHtml;
