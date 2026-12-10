@@ -26,6 +26,7 @@ const TABS = [
 ];
 
 export const go = route => { location.hash = `#/${route}`; };
+let lastTabIndex = -1; // הטאב האחרון שהוצג (לכיוון האנימציה)
 const currentRoute = () => (location.hash.replace(/^#\/?/, "").split("?")[0]) || "home";
 
 /**
@@ -76,7 +77,11 @@ export function screen(title, content, { back = null, tab = null, header = null,
     const tabs = h("nav", { class: "tabs" }, h("div", { class: "tabs-inner" },
         // לחיצה על "דפי עבודה" (גם כשכבר נמצאים שם) חוזרת למסך הפתיחה שלו
         TABS.map(t => h("button", { class: `tab${t.route === tab ? " active" : ""}`, onclick: () => { if (t.route === "worksheets") { resetWorksheets(); if (currentRoute() === t.route) return route(); } go(t.route); } }, icon(t.icon), t.title))));
-    root.replaceChildren(top, h("main", {}, content), ...(state.teacher ? [] : [tabs])); // מורה: רק דפי עבודה, בלי טאבים
+    // מעבר בין טאבים (בהחלקה או בלחיצה): העמוד נכנס מהצד של הטאב החדש - הבא משמאל, כמו בעברית
+    const tabIndex = TABS.findIndex(t => t.route === tab);
+    const slide = tabIndex >= 0 && lastTabIndex >= 0 && tabIndex !== lastTabIndex ? (tabIndex > lastTabIndex ? "page-next" : "page-prev") : "";
+    if (tabIndex >= 0) lastTabIndex = tabIndex;
+    root.replaceChildren(top, h("main", slide ? { class: slide } : {}, content), ...(state.teacher ? [] : [tabs])); // מורה: רק דפי עבודה, בלי טאבים
     const name = typeof title === "string" ? title : tab === "calendar" ? "קביעת שיעור" : "";
     document.title = name && name !== "ScheduleMe" ? `${name} · ScheduleMe` : "ScheduleMe";
     window.scrollTo(0, 0);
