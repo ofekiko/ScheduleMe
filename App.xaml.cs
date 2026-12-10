@@ -63,20 +63,40 @@ public partial class App : Application
 	});
 
 	/// <summary>
-	/// מעבר רך בין בהיר לכהה: המסך הישן דוהה אל צבע הרקע החדש, והמסך החדש נכנס בדהייה (במקום קפיצה).
+	/// מעבר רך בין בהיר לכהה: תמונה של המסך הנוכחי נשארת מעל, המסך החדש נבנה מתחתיה,
+	/// והתמונה דוהה לאט - כך רואים את הצבעים מתחלפים במקום, בלי שהמסך נעלם או "מתרענן".
 	/// </summary>
 	private static async Task FadeSwap(Window window, Page old, Func<Page> build)
 	{
 #if ANDROID
-		// מאחורי המסך בזמן הדהייה: הרקע של המצב החדש (ולא שחור / לבן)
-		Platform.CurrentActivity?.Window?.DecorView?.SetBackgroundColor(Microsoft.Maui.Platform.ColorExtensions.ToPlatform(Theme.Page));
+		Android.Widget.ImageView? cover = null;
+		var decor = Platform.CurrentActivity?.Window?.DecorView as Android.Views.ViewGroup;
+		try
+		{
+			if (decor != null && decor.Width > 0 && decor.Height > 0)
+			{
+				var bmp = Android.Graphics.Bitmap.CreateBitmap(decor.Width, decor.Height, Android.Graphics.Bitmap.Config.Argb8888!);
+				decor.Draw(new Android.Graphics.Canvas(bmp));
+				cover = new Android.Widget.ImageView(decor.Context);
+				cover.SetImageBitmap(bmp);
+				cover.SetScaleType(Android.Widget.ImageView.ScaleType.FitXy);
+				decor.AddView(cover, new Android.Views.ViewGroup.LayoutParams(Android.Views.ViewGroup.LayoutParams.MatchParent, Android.Views.ViewGroup.LayoutParams.MatchParent));
+				decor.SetBackgroundColor(Microsoft.Maui.Platform.ColorExtensions.ToPlatform(Theme.Page));
+			}
+		}
+		catch (Exception ex) { AppLog.Error("App.FadeSwap", ex); cover = null; }
+
+		window.Page = build();
+		if (cover == null) return;
+		await Task.Delay(180); // שהמסך החדש יצויר מתחת לתמונה לפני שהיא דוהה
+		var done = new TaskCompletionSource();
+		cover.Animate()!.Alpha(0f).SetDuration(380).SetInterpolator(new Android.Views.Animations.DecelerateInterpolator())
+			.WithEndAction(new Java.Lang.Runnable(() => { decor?.RemoveView(cover); done.TrySetResult(); }));
+		await done.Task;
+#else
+		window.Page = build();
+		await Task.CompletedTask;
 #endif
-		await old.FadeTo(0, 160, Easing.CubicIn);
-		var fresh = build();
-		fresh.Opacity = 0;
-		window.Page = fresh;
-		await Task.Delay(30); // שהמסך החדש יצויר לפני שהוא מופיע
-		await fresh.FadeTo(1, 240, Easing.CubicOut);
 	}
 
 	/// <summary>הטאבים החדשים נפתחים על אותו טאב שהיה פתוח (למשל הגדרות, כשהמראה נבחר שם).</summary>
