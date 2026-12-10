@@ -160,8 +160,9 @@ function renderLogin() {
         h("button", {
             class: "btn link", onclick: async () => {
                 if (!email.value.trim()) { err.textContent = "כתבו את האימייל שלכם למעלה, ואז לחצו שוב."; return; }
-                try { await resetPassword(email.value); await alertBox("נשלח", "שלחנו לך מייל עם קישור לאיפוס הסיסמה (בדקו גם בספאם)."); }
-                catch { err.textContent = "לא הצלחנו לשלוח מייל איפוס. בדקו את האימייל."; }
+                // פיירבייס לא אומר אם יש חשבון עם האימייל (הגנה על החשבונות) - לכן הנוסח "אם קיים"
+                try { await resetPassword(email.value); await alertBox("איפוס סיסמה", "אם קיים חשבון עם האימייל הזה, שלחנו אליו קישור לאיפוס. לא הגיע? בדקו בספאם, או שאולי נרשמתם עם אימייל אחר."); }
+                catch { err.textContent = "הקישור לא נשלח. בדקו שהאימייל נכתב נכון ונסו שוב."; }
             }
         }, "שכחתי סיסמה"),
         h("div", { class: "divider", style: "margin:14px 0" }),
