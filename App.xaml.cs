@@ -68,6 +68,19 @@ public partial class App : Application
 	/// </summary>
 	private static async Task FadeSwap(Window window, Page old, Func<Page> build)
 	{
+		// מה היה פתוח - כדי שאחרי הבנייה מחדש המשתמש יישאר באותו מקום (התפריט / ההגדרות)
+		bool menuOpen = Controls.StudentMenu.IsOpen;
+		Type? pushed = old is AppTabs ot && ot.CurrentPage is NavigationPage on && on.Navigation.NavigationStack.Count > 1 ? on.CurrentPage?.GetType() : null;
+		async Task Restore(Page fresh)
+		{
+			if (fresh is not AppTabs ft || ft.CurrentPage is not NavigationPage fn) return;
+			try
+			{
+				if (pushed == typeof(SettingsPage)) await fn.PushAsync(new SettingsPage(), false);
+				else if (menuOpen) Controls.StudentMenu.ReopenOn(fn.CurrentPage);
+			}
+			catch (Exception ex) { AppLog.Error("App.FadeSwap.Restore", ex); }
+		}
 #if ANDROID
 		Android.Widget.ImageView? cover = null;
 		var decor = Platform.CurrentActivity?.Window?.DecorView as Android.Views.ViewGroup;
@@ -86,7 +99,9 @@ public partial class App : Application
 		}
 		catch (Exception ex) { AppLog.Error("App.FadeSwap", ex); cover = null; }
 
-		window.Page = build();
+		var page = build();
+		window.Page = page;
+		await Restore(page);
 		if (cover == null) return;
 		await Task.Delay(180); // שהמסך החדש יצויר מתחת לתמונה לפני שהיא דוהה
 		var done = new TaskCompletionSource();
@@ -94,8 +109,9 @@ public partial class App : Application
 			.WithEndAction(new Java.Lang.Runnable(() => { decor?.RemoveView(cover); done.TrySetResult(); }));
 		await done.Task;
 #else
-		window.Page = build();
-		await Task.CompletedTask;
+		var page = build();
+		window.Page = page;
+		await Restore(page);
 #endif
 	}
 
