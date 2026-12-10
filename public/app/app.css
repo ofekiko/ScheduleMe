@@ -900,6 +900,8 @@ html.flat .tabs-inner { box-shadow: var(--sd-tabs); border-radius: 16px; }
 html.flat .topbar, html.flat .top-stack { box-shadow: var(--sd-bar); }
 /* הסרגל שבתוך הכותרת של היומן בלי צל משלו - אחרת הצל נופל כקו על שורת הימים */
 html.flat .top-stack .topbar { box-shadow: none; }
+/* שורת הימים בדיוק באמצע בין קו עליון (מתחת לסרגל) לקו התחתון */
+html.flat .top-stack .cal-head { border-top: 1px solid var(--bar-line); padding: 12px 8px; }
 html.flat .card, html.flat .lesson-card, html.flat .vac-card, html.flat .push-banner, html.flat .detail-list,
 html.flat .box.hw, html.flat .box.mine, html.flat .file-row, html.flat .kid { box-shadow: var(--sd-card); border-radius: 14px; }
 html.flat .hero-card { background: var(--sd-hero); box-shadow: var(--sd-glow); border-radius: 14px; }
