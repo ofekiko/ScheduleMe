@@ -102,6 +102,8 @@ public static class ThemeSwap
             var mapped = Map(value);
             if (mapped != null) o.SetValue(bp, mapped);
         }
+        // עובי מסגרת שתלוי במצב (Theme.Edge)
+        if (o is Microsoft.Maui.Controls.Border b && Theme.TryEdge(b, out var thick)) b.StrokeThickness = thick;
         // כרטיס שהצל שלו הורד בכהה: בבהיר הצל חוזר
         if (o is VisualElement ve && ve.Shadow == null && _hidden.TryGetValue(ve, out var empty)
             && Theme.TryTwin(empty, out var back) && back is Shadow light && !Theme.IsNoShadow(light))

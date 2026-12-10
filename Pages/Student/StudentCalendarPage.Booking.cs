@@ -78,6 +78,9 @@ public partial class StudentCalendarPage
                 bool on = EqualityComparer<T>.Default.Equals(value, get());
                 chip.BackgroundColor = on ? Theme.Primary : Theme.Surface;
                 chip.Stroke = on ? Theme.Primary : Theme.Line;
+                // כמו השעות הפנויות: צל רך, ובבהיר בלי מסגרת (מסגרת מעל צל נראית באנדרואיד כמלבן אפור)
+                Theme.Edge(chip, on ? 1 : 0, 1);
+                chip.Shadow = on ? Theme.ButtonShadow : Theme.CardShadow;
                 label.TextColor = on ? Theme.OnPrimary : Theme.Text;
                 label.FontAttributes = on ? FontAttributes.None : FontAttributes.None;
             }
@@ -99,7 +102,6 @@ public partial class StudentCalendarPage
             View main = iconLabel == null ? label : new HorizontalStackLayout { Spacing = 6, Children = { iconLabel, label } };
             var chip = new Border
             {
-                StrokeThickness = 1,
                 StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
                 Padding = new Thickness(14, 9),
                 Margin = new Thickness(4, 0, 4, 8),

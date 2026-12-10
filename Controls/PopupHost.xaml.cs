@@ -330,12 +330,15 @@ public partial class PopupHost : ContentView
         if (solid) { bg = Theme.Pick(Theme.Navy, Color.FromArgb("#3D5291")); iconColor = Theme.Accent; textColor = Theme.OnPrimary; }
         else if (destructive) { iconColor = DestructiveText; textColor = Theme.DangerText; bg = Theme.BlockSoft; }
         else if (action.Background != null) { iconColor = textColor = action.Background; bg = Theme.Fade(action.Background, 0.10f); }
-        else { iconColor = Theme.Pick(Color.FromArgb("#1F2D5C"), Color.FromArgb("#93C5FD")); textColor = Theme.PrimaryText; bg = Theme.ButtonBg; }
+        else { iconColor = Theme.Pick(Color.FromArgb("#1F2D5C"), Color.FromArgb("#93C5FD")); textColor = Theme.PrimaryText; bg = Theme.Surface; }
+        // כפתור רגיל: לבן עם מסגרת דקה (כמו "סגירה"), לא אפור
+        bool plain = !solid && !destructive && action.Background == null;
 
         // הכפתור הצבעוני: רק הטקסט, במרכז
         var button = new Border
         {
-            StrokeThickness = 0,
+            StrokeThickness = plain ? 1 : 0,
+            Stroke = plain ? Theme.Pick("#E7E5E0", "#3A3E46") : Colors.Transparent,
             BackgroundColor = bg,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
             Padding = new Thickness(12, 14),

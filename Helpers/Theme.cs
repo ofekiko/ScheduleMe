@@ -61,6 +61,24 @@ public static class Theme
         twin = other;
         return true;
     }
+    // עובי מסגרת שתלוי במצב (בבהיר בלי מסגרת - הצל מפריד; בכהה מסגרת דקה). ThemeSwap מעדכן אותו במעבר
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Border, double[]> _edges = new();
+    /// <summary>קובע עובי מסגרת לכל מצב, וזוכר אותו למעבר בין המצבים.</summary>
+    public static T Edge<T>(T border, double light, double dark) where T : Border
+    {
+        _edges.AddOrUpdate(border, new[] { light, dark });
+        border.StrokeThickness = Dark ? dark : light;
+        return border;
+    }
+    /// <summary>עובי המסגרת במצב הנוכחי, אם נקבע ב-Edge.</summary>
+    public static bool TryEdge(Border border, out double thickness)
+    {
+        thickness = 0;
+        if (!_edges.TryGetValue(border, out var e)) return false;
+        thickness = Dark ? e[1] : e[0];
+        return true;
+    }
+
     /// <summary>האם זה הצל הריק (כרטיס בכהה).</summary>
     public static bool IsNoShadow(Shadow shadow) => _noShadow.TryGetValue(shadow, out _);
 
@@ -276,28 +294,26 @@ public static class Theme
     // ---------------- רכיבים ----------------
 
     /// <summary>כרטיס: משטח אטום עם צל רך (בכהה גם מסגרת דקה, כדי שיבלוט על הגרפיט).</summary>
-    public static Border Card(View content, Thickness? padding = null) => new()
+    public static Border Card(View content, Thickness? padding = null) => Edge(new Border
     {
         BackgroundColor = Surface,
         Stroke = Pick(Colors.Transparent, _glassStroke.D),
-        StrokeThickness = 1,
         Shadow = CardShadow,
         StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
         Padding = padding ?? new Thickness(16),
         Content = content
-    };
+    }, 0, 1);
 
     /// <summary>כרטיס בולט (השיעור הבא): כחול לילה, טקסט לבן, זוהר כחול מתחת. בכהה - מסגרת תכלת דקה.</summary>
-    public static Border HeroCard(View content, Thickness? padding = null) => new()
+    public static Border HeroCard(View content, Thickness? padding = null) => Edge(new Border
     {
         Background = HeroCardBrush,
         Shadow = HeroShadow,
         Stroke = Pick(Colors.Transparent, A(159, 178, 230, 0.14f)),
-        StrokeThickness = 1,
         StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
         Padding = padding ?? new Thickness(18, 16),
         Content = content
-    };
+    }, 0, 1);
 
     /// <summary>כפתור קטן בכרטיס הבולט: ראשי מלא (אוף וייט בבהיר, תכלת בכהה), משני רק מסגרת לבנה דקה.</summary>
     public static Border HeroButton(string text, string icon, bool primary, Action onTap)
@@ -425,7 +441,7 @@ public static class Theme
 
         return new Border
         {
-            BackgroundColor = soft ?? PrimarySoft,
+            BackgroundColor = soft ?? Surface,   // לבן כמו שאר הכרטיסים (בכהה זהה לקודם)
             StrokeThickness = 0,
             Shadow = CardShadow,
             StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
@@ -436,11 +452,10 @@ public static class Theme
     /// <summary>"צ'יפ" של שעה: פנוי (Tan), תפוס (אפור), או נבחר (כחול כהה).</summary>
     public static Border TimeChip(string text, bool free, bool selected = false)
     {
-        return new Border
+        return Edge(new Border
         {
             BackgroundColor = selected ? Primary : free ? Surface : TakenBg,
             Stroke = selected ? Primary : free ? ChipEdge : TakenBg,
-            StrokeThickness = 1,
             Shadow = selected ? ButtonShadow : free ? CardShadow : null,
             StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
             Padding = new Thickness(11, 7),
@@ -452,7 +467,7 @@ public static class Theme
                 TextColor = selected ? OnPrimary : free ? ButtonText : TakenText,
                 HorizontalTextAlignment = TextAlignment.Center
             }
-        };
+        }, free && !selected ? 0 : 1, 1);   // שעה פנויה בבהיר: בלי מסגרת, הצל מפריד
     }
 
     /// <summary>כפתור ראשי (כחול מלא) - אחד בכל מסך.</summary>

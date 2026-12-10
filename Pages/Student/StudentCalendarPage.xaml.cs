@@ -837,16 +837,15 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         Color sel = Theme.Pick("#1F2D5C", "#3D5291");
         chip.BackgroundColor = selected ? sel : Theme.Surface;
         chip.Stroke = selected ? sel : Theme.ChipEdge;
-        chip.StrokeThickness = 1.2;
+        Theme.Edge(chip, selected ? 1.2 : 0, 1.2);   // בבהיר בלי מסגרת - הצל מפריד
         chip.Shadow = selected ? Theme.ButtonShadow : Theme.CardShadow;
         if (chip.Content is Label l) l.TextColor = selected ? Theme.OnPrimary : Theme.Text;
     }
 
-    private static Border SlotChip(string text, bool selected = false) => new()
+    private static Border SlotChip(string text, bool selected = false) => Theme.Edge(new Border
     {
         BackgroundColor = selected ? Theme.Primary : Theme.Surface,
         Stroke = selected ? Theme.Primary : Theme.ChipEdge,
-        StrokeThickness = 1.2,   // בבהיר המסגרת שקופה והצל מפריד
         Shadow = selected ? Theme.ButtonShadow : Theme.CardShadow,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
         Padding = new Thickness(0, 11),
@@ -857,7 +856,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             FontAttributes = selected ? FontAttributes.None : FontAttributes.None,
             HorizontalTextAlignment = TextAlignment.Center
         }
-    };
+    }, selected ? 1.2 : 0, 1.2);   // בבהיר בלי מסגרת - הצל מפריד
 
     internal static string DurationText(int minutes) =>
         minutes == 90 ? "שעה וחצי" : minutes == 120 ? "שעתיים" : minutes == 60 ? "שעה" : $"{minutes} דק'";
