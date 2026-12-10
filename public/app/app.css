@@ -855,7 +855,7 @@ html.flat .sheet-row .sheet-icon .icon { color: var(--f-accent-ink); }
 html.flat .sheet-row.danger .sheet-icon .icon { color: var(--danger); }
 html.flat .sheet-cancel { border-radius: 8px; }
 html.flat .toast { background: var(--f-toast); border: 0; border-radius: 8px; box-shadow: none; }
-html.flat .drawer { background: var(--f-surface); box-shadow: none; }
+html.flat .drawer { background: var(--f-surface); box-shadow: none; border-inline-end: 1px solid var(--line); }
 html.flat .drawer-head { background: transparent; color: var(--text); box-shadow: none; border-radius: 0; margin: env(safe-area-inset-top) 0 0; padding: 24px 18px 12px; }
 html.flat .drawer-avatar { background: var(--tab-selected); color: var(--f-accent-ink); border: 0; }
 html.flat .drawer-name { color: var(--text); }
