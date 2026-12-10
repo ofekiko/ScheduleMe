@@ -937,6 +937,8 @@ html.flat.graphite .handle { background: #4A4E57; }
 /* worksheets: grades row, subject folders, sheet rows */
 .ws-grades { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
 .ws-grades::-webkit-scrollbar { display: none; }
+.drawer { scrollbar-width: none; }
+.drawer::-webkit-scrollbar { display: none; }
 .ws-grades .chip { white-space: nowrap; flex: none; }
 .ws-grades .chip.on { background: var(--sd-cta, var(--primary)); color: #fff; border-color: transparent; }
 .ws-folders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
