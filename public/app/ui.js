@@ -135,7 +135,7 @@ export function sheet(title, options, cancel = "ביטול", content = null) {
 /**
  * גיליון עם תוכן חופשי (טופס) וכפתור אישור ראשי מתחתיו. מחזיר true באישור, false בביטול.
  */
-export function formSheet(title, content, accept, cancel = "ביטול") {
+export function formSheet(title, content, accept, cancel = "ביטול", sameWidth = false) {
     return new Promise(resolve => {
         let close;
         const [main, sub] = String(title || "").split("\n");
@@ -145,7 +145,8 @@ export function formSheet(title, content, accept, cancel = "ביטול") {
             sub ? h("div", { class: "sheet-sub" }, sub) : null);
         const panel = h("div", { class: "sheet" }, handle,
             h("div", { class: "sheet-body" }, content,
-                h("button", { class: "btn primary", style: "margin-top:6px", onclick: () => { close(); resolve(true); } }, accept)),
+                // sameWidth: באותו רוחב כמו "ביטול" מתחתיו (40px מכל צד)
+                h("button", { class: "btn primary", style: sameWidth ? "margin:6px 40px 0;width:auto" : "margin-top:6px", onclick: () => { close(); resolve(true); } }, accept)),
             h("button", { class: "btn quiet sheet-cancel", onclick: () => { close(); resolve(false); } }, cancel));
         close = open(panel, () => resolve(false), true);
         enableDragToClose(panel, handle, () => { close(); resolve(false); });

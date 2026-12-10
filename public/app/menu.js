@@ -124,7 +124,7 @@ export async function contact() {
 async function feedback() {
     const text = h("textarea", { class: "field-input", rows: "5", maxlength: "2000", placeholder: "כתבו כאן...", style: "width:100%;box-sizing:border-box" });
     for (;;) {
-        if (!await formSheet("משוב\nמה אפשר לשפר באפליקציה? כל הערה עוזרת", text, "שליחה")) return;
+        if (!await formSheet("משוב\nמה אפשר לשפר באפליקציה? כל הערה עוזרת", text, "שליחה", "ביטול", true)) return;
         const value = text.value.trim();
         if (!value) { await alertBox("המשוב ריק", "כתבו משהו לפני השליחה."); continue; }
         const done = busy("שולח...");

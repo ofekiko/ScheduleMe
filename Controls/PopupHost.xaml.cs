@@ -556,7 +556,8 @@ public partial class PopupHost : ContentView
         editor.Unfocused += (s, e) => frame.Stroke = Theme.Disabled;
         var error = new Label { FontSize = 14, TextColor = DestructiveText, HorizontalTextAlignment = TextAlignment.Center, IsVisible = false };
         editor.TextChanged += (s, e) => error.IsVisible = false;
-        var ok = new Button { Text = accept, Style = (Style)Resources["PrimaryButton"], Margin = new Thickness(0, 6, 0, 0) };
+        // באותו רוחב ובאותן פינות כמו "ביטול" מתחתיו
+        var ok = new Button { Text = accept, Style = (Style)Resources["PrimaryButton"], CornerRadius = 14, Margin = new Thickness(40, 6, 40, 0) };
 
         var sheetTask = ShowActionSheet(subtitle == null ? title : $"{title}\n{subtitle}", cancel);
         ActionSheetButtonsContainer.Children.Add(new VerticalStackLayout { Spacing = 10, Children = { frame, error, ok } });
