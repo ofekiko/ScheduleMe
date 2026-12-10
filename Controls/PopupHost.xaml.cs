@@ -327,10 +327,10 @@ public partial class PopupHost : ContentView
         // טקסט לבן = הפעולה הראשית (למשל "המשך" בקביעת שיעור): כפתור מלא בכחול לילה, כמו שאר הכפתורים הראשיים
         bool solid = !destructive && action.Background != null && action.TextColor == Colors.White;
         Color iconColor, textColor, bg;
-        if (solid) { bg = Theme.Dark ? Color.FromArgb("#3D5291") : Theme.Navy; iconColor = Theme.Accent; textColor = Theme.OnPrimary; }
+        if (solid) { bg = Theme.Pick(Theme.Navy, Color.FromArgb("#3D5291")); iconColor = Theme.Accent; textColor = Theme.OnPrimary; }
         else if (destructive) { iconColor = DestructiveText; textColor = Theme.DangerText; bg = Theme.BlockSoft; }
-        else if (action.Background != null) { iconColor = textColor = action.Background; bg = action.Background.WithAlpha(0.10f); }
-        else { iconColor = Theme.Dark ? Color.FromArgb("#93C5FD") : Theme.Primary; textColor = Theme.PrimaryText; bg = Theme.ButtonBg; }
+        else if (action.Background != null) { iconColor = textColor = action.Background; bg = Theme.Fade(action.Background, 0.10f); }
+        else { iconColor = Theme.Pick(Color.FromArgb("#1F2D5C"), Color.FromArgb("#93C5FD")); textColor = Theme.PrimaryText; bg = Theme.ButtonBg; }
 
         // הכפתור הצבעוני: רק הטקסט, במרכז
         var button = new Border
@@ -384,7 +384,7 @@ public partial class PopupHost : ContentView
         {
             Stroke = accent,
             StrokeThickness = 1,
-            BackgroundColor = accent.WithAlpha(0.07f),
+            BackgroundColor = Theme.Fade(accent, 0.07f),
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
             Padding = new Thickness(6, 10),
             Content = new VerticalStackLayout
@@ -401,7 +401,7 @@ public partial class PopupHost : ContentView
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (s, e) =>
         {
-            tile.BackgroundColor = accent.WithAlpha(0.18f);
+            tile.BackgroundColor = Theme.Fade(accent, 0.18f);
             await Task.Delay(60);
             onTap();
         };

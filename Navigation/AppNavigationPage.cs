@@ -19,8 +19,8 @@ public class AppNavigationPage : NavigationPage
         BarBackgroundColor = Theme.Page;
         BarBackground = new LinearGradientBrush(new GradientStopCollection
         {
-            new GradientStop(Color.FromArgb(Theme.Graphite ? "#17191D" : Theme.Dark ? "#16234A" : Theme.Blue switch { 1 => "#DCE7FB", 2 => "#FAFAF8", _ => "#E3EDFF" }), 0f),
-            new GradientStop(Color.FromArgb(Theme.Graphite ? "#17191D" : Theme.Dark ? "#0E1630" : Theme.Blue == 2 ? "#FAFAF8" : Theme.Blue switch { 1 => "#E6EEFB", 2 => "#F5F5F2", _ => "#F3F6FC" }), 1f)
+            new GradientStop(Theme.Pick("#FAFAF8", "#17191D"), 0f),
+            new GradientStop(Theme.Pick("#FAFAF8", "#17191D"), 1f)
         }, new Point(1, 0), new Point(0, 0));
         BarTextColor = Theme.Text;
         foreach (var p in Navigation.NavigationStack)

@@ -267,8 +267,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         double target = isToday ? 0 : 1;
         void Paint(double v)
         {
-            TodayChip.Stroke = Theme.ChipBorder.WithAlpha((float)(Theme.ChipBorder.Alpha * v));
-            TodayChip.BackgroundColor = Theme.Surface.WithAlpha((float)(Theme.Surface.Alpha * v));
+            TodayChip.Stroke = Theme.Fade(Theme.ChipBorder, (float)(Theme.ChipBorder.Alpha * v));
+            TodayChip.BackgroundColor = Theme.Fade(Theme.Surface, (float)(Theme.Surface.Alpha * v));
         }
         TodayChip.AbortAnimation("chip");
         if (_chipLevel is double from && from != target)
@@ -834,10 +834,10 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
 
     private static void PaintChip(Border chip, bool selected)
     {
-        Color sel = Theme.HeroOnNavy && !Theme.Graphite ? Color.FromArgb("#1F2D5C") : Theme.Primary;
+        Color sel = Theme.Pick("#1F2D5C", "#3D5291");
         chip.BackgroundColor = selected ? sel : Theme.Surface;
-        chip.Stroke = selected ? sel : Theme.ChipBorder;
-        chip.StrokeThickness = selected || Theme.Dark ? 1.2 : 0;
+        chip.Stroke = selected ? sel : Theme.ChipEdge;
+        chip.StrokeThickness = 1.2;
         chip.Shadow = selected ? Theme.ButtonShadow : Theme.CardShadow;
         if (chip.Content is Label l) l.TextColor = selected ? Theme.OnPrimary : Theme.Text;
     }
@@ -845,8 +845,8 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
     private static Border SlotChip(string text, bool selected = false) => new()
     {
         BackgroundColor = selected ? Theme.Primary : Theme.Surface,
-        Stroke = selected ? Theme.Primary : Theme.ChipBorder,
-        StrokeThickness = selected || Theme.Dark ? 1.2 : 0,   // בבהיר הצל מפריד, בלי מסגרת
+        Stroke = selected ? Theme.Primary : Theme.ChipEdge,
+        StrokeThickness = 1.2,   // בבהיר המסגרת שקופה והצל מפריד
         Shadow = selected ? Theme.ButtonShadow : Theme.CardShadow,
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
         Padding = new Thickness(0, 11),

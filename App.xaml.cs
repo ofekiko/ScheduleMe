@@ -12,6 +12,7 @@ public partial class App : Application
 		// מסכים שנבנים בקוד (Theme.cs) לוקחים את הצבעים כשהם נבנים, לכן כשהמצב משתנה בונים מחדש את המסך הראשי.
 		// לא סומכים רק על האירוע של MAUI (לפעמים הוא לא מגיע): בודקים גם כשהאפליקציה חוזרת לקדמת המסך.
 		RequestedThemeChanged += (s, e) => CheckTheme();
+		ThemeSwap.Init(this);
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)
@@ -32,7 +33,7 @@ public partial class App : Application
 		if (Current?.Windows.Count > 0) Current.Windows[0].Page = page;
 	}
 
-	/// <summary>אם המסך הראשי נבנה במצב אחר מהמצב הנוכחי - בונים אותו מחדש (על אותו טאב).</summary>
+	/// <summary>אם המסך הראשי צבוע במצב אחר מהמצב הנוכחי - מחליפים את הצבעים שלו במקום.</summary>
 	public static void CheckTheme() => MainThread.BeginInvokeOnMainThread(() =>
 	{
 		Appearance.Apply();   // באוטומטי: אם הטלפון החליף מצב, האפליקציה עוברת איתו
@@ -47,13 +48,10 @@ public partial class App : Application
 		{
 			switch (window.Page)
 			{
-				case StudentTabs st when st.BuiltKey != key:
-					Controls.PopupHost.DismissAll();
-					window.Page = Same(st, new StudentTabs(st.StudentName, st.StudentEmail));
-					break;
-				case TeacherTabs tt when tt.BuiltKey != key:
-					Controls.PopupHost.DismissAll();
-					window.Page = Same(tt, new TeacherTabs());
+				// הצבעים מוחלפים במקום (כמו באתר): בלי לבנות את המסכים מחדש, ומה שפתוח נשאר פתוח
+				case AppTabs tabs when tabs.BuiltKey != key:
+					ThemeSwap.Apply(window);
+					tabs.RefreshTheme();
 					break;
 				case AppNavigationPage nav: nav.ApplyTheme(); break;
 				// מסך הכניסה (Shell, XAML) מתעדכן לבד

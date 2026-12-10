@@ -356,8 +356,8 @@ public partial class AdminDashboardPage : ContentPage, ITabLeave
 
     // ---------------- שורות היומן ----------------
 
-    private static Color RowLine => Theme.Dark ? Color.FromRgba(255, 255, 255, 0.06) : Color.FromArgb("#E8EDF5");
-    private static Color LessonBg => Theme.Dark ? Color.FromArgb("#246366F1") : Color.FromArgb("#F0F5FF");
+    private static Color RowLine => Theme.Pick(Color.FromArgb("#E8EDF5"), Color.FromRgba(255, 255, 255, 0.06));
+    private static Color LessonBg => Theme.Pick("#F0F5FF", "#246366F1");
     private static Color OnlineStripe => Theme.Violet;
 
     private static Grid RowGrid(Color? background = null, double vertical = 10) => new()

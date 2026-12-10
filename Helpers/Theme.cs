@@ -7,7 +7,8 @@ namespace OfekTutor;
 /// שטוח בשני המצבים: בלי צללים, בלי הדרגות, בלי זכוכית שקופה ובלי טבעות זוהר.
 /// כרטיסים אטומים עם מסגרת דקה, פינות 12 לכרטיסים ו-8 לכפתורים, צבע הדגשה אחד לכל מצב.
 /// בהיר - אוף וייט וכחול לילה (#1F2D5C). כהה (גרפיט) - אפור קר, כרטיס בולט בכחול לילה, הדגשות בתכלת (#9FB2E6).
-/// המצב לפי הבחירה ב"מראה" (App מבנה את המסכים מחדש כשהוא משתנה). פונט Rubik, בלי מודגש.
+/// המצב לפי הבחירה ב"מראה". כל צבע שיוצא מכאן זוכר את בן הזוג שלו במצב השני (בהיר ↔ כהה),
+/// וכשהמצב משתנה ThemeSwap מחליף כל צבע על המסך בבן הזוג שלו - במקום, בלי לבנות את המסכים מחדש. פונט Rubik, בלי מודגש.
 /// כל צבע הוא זוג (בהיר, כהה); שינוי כאן משנה אותו בכל האפליקציה.
 /// </summary>
 public static class Theme
@@ -28,9 +29,88 @@ public static class Theme
     // צבע 0-255 עם שקיפות 0-1. (Color.FromRgba עם מספרים שלמים ושקיפות עשרונית מפרש את הצבע כ-0-1, כלומר לבן)
     private static Color A(int r, int g, int b, float a) => new(r / 255f, g / 255f, b / 255f, a);
 
+    // ---------------- בני זוג (בהיר ↔ כהה) ----------------
+    // לכל צבע / צל שיוצא מכאן נרשם בן הזוג שלו במצב השני (לפי האובייקט עצמו, לא לפי הערך:
+    // אותו כחול לילה בבהיר הופך בכהה לצבעים שונים במקומות שונים).
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> _twins = new();
+    // צל "אין צל" (בכהה לכרטיסים אין צל): ThemeSwap מוריד אותו מהרכיב וזוכר אותו
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Shadow, object> _noShadow = new();
+
+    // הצד הכהה של כל זוג (כדי לדעת אם ערך כבר במצב הנוכחי)
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> _darkSide = new();
+
+    private static bool Link(object light, object dark)
+    {
+        if (ReferenceEquals(light, dark)) return false;
+        _twins.AddOrUpdate(light, dark);
+        _twins.AddOrUpdate(dark, light);
+        _darkSide.AddOrUpdate(dark, true);
+        return true;
+    }
+
+    /// <summary>
+    /// הערך שצריך להיות במקום value במצב הנוכחי: בן הזוג שלו, אם value שייך למצב השני.
+    /// false אם value לא תלוי במצב או שהוא כבר במצב הנוכחי (כך החלפה כפולה לא הופכת אותו בחזרה).
+    /// </summary>
+    public static bool TryTwin(object value, out object twin)
+    {
+        twin = null!;
+        if (!_twins.TryGetValue(value, out var other)) return false;
+        bool valueDark = _darkSide.TryGetValue(value, out _);
+        if (valueDark == Dark) return false;
+        twin = other;
+        return true;
+    }
+    /// <summary>האם זה הצל הריק (כרטיס בכהה).</summary>
+    public static bool IsNoShadow(Shadow shadow) => _noShadow.TryGetValue(shadow, out _);
+
+    private static Color Copy(Color c) => new(c.Red, c.Green, c.Blue, c.Alpha);
+
+    /// <summary>צבע שתלוי במצב: מחזיר את הצבע של המצב הנוכחי, וזוכר את בן הזוג שלו.</summary>
+    public static Color Pick(Color light, Color dark)
+    {
+        var l = Copy(light); var d = Copy(dark);
+        Link(l, d);
+        return Dark ? d : l;
+    }
+    public static Color Pick(string light, string dark) => Pick(C(light), C(dark));
+
+    /// <summary>אותו צבע בשקיפות אחרת - ובן הזוג שלו באותה שקיפות (במקום WithAlpha, שמאבד את בן הזוג).</summary>
+    public static Color Fade(Color c, float alpha)
+    {
+        var f = c.WithAlpha(alpha);
+        if (_twins.TryGetValue(c, out var other) && other is Color oc)
+        {
+            var g = oc.WithAlpha(alpha);
+            if (_darkSide.TryGetValue(c, out _)) Link(g, f); else Link(f, g);
+        }
+        return f;
+    }
+
+    private static Shadow NoShadow()
+    {
+        var s = new Shadow { Brush = new SolidColorBrush(Colors.Transparent), Opacity = 0, Radius = 0 };
+        _noShadow.AddOrUpdate(s, true);
+        return s;
+    }
+
+    /// <summary>צל שתלוי במצב (null = בלי צל).</summary>
+    private static Shadow? PickShadow(Shadow? light, Shadow? dark)
+    {
+        var l = light ?? NoShadow(); var d = dark ?? NoShadow();
+        Link(l, d);
+        var s = Dark ? d : l;
+        // הצל הריק חוזר כאובייקט כדי שהרכיב יזכור את הצל של המצב השני; ThemeSwap מוריד אותו מהרכיב כשהוא נכנס למסך
+        return s;
+    }
+
     /// <summary>צבע לכל ערכה (בהיר, כהה, כחול 1, כחול 2, כחול 2 כהה - בלי ערך משלו כמו כהה): אותו אובייקט בכל קריאה.</summary>
     private sealed class Pair(Color light, Color dark, Color? blue1 = null, Color? blue2 = null, Color? graphite = null)
     {
+        private readonly bool _linked = Link(blue2 ?? light, graphite ?? dark);
+        /// <summary>הצבע בבהיר / בכהה, בלי קשר למצב הנוכחי.</summary>
+        public Color L => blue2 ?? light;
+        public Color D => graphite ?? dark;
         public Color Value => Dark ? (Graphite ? graphite ?? dark : dark) : Blue switch { 1 => blue1 ?? light, 2 => blue2 ?? light, _ => light };
     }
 
@@ -118,10 +198,12 @@ public static class Theme
     /// <summary>הכותרת בכרטיס הבולט.</summary>
     public static Color HeroText => HeroOnNavy ? Colors.White : Text;
     /// <summary>הטאב הנבחר בסרגל התחתון: הרקע והאייקון (בכחול 2 - כחול לילה מלא עם אייקון לבן).</summary>
-    public static Color TabIndicator => Graphite ? C("#3D5291") : HeroOnNavy ? C("#1F2D5C") : TabSelected;
+    public static Color TabIndicator => Pick("#1F2D5C", "#3D5291");
     public static Color TabIconSelected => Graphite ? Colors.White : HeroOnNavy ? Colors.White : Primary;
     /// <summary>מסגרת של כפתור משני / שדה בפוקוס.</summary>
-    public static Color SoftBorder => Graphite ? C("#4A5263") : Dark ? C("#475BB5") : C("#93B4FD");
+    /// <summary>מסגרת של שעה פנויה: בכהה מסגרת דקה, בבהיר שקופה (הצל מפריד).</summary>
+    public static Color ChipEdge => Pick(Colors.Transparent, _chipBorder.D);
+    public static Color SoftBorder => Pick("#93B4FD", "#4A5263");
 
     // ---------------- רקעים ----------------
     /// <summary>כחול הלילה של בהיר - צבע ההדגשה של בהיר.</summary>
@@ -129,20 +211,20 @@ public static class Theme
     /// <summary>התכלת של כהה - צבע ההדגשה של כהה (טאב נבחר, כפתור ראשי בכרטיס הבולט, אייקונים בסרגל).</summary>
     public static readonly Color DarkAccent = Color.FromArgb("#9FB2E6");
     /// <summary>צבע ההדגשה של המצב הנוכחי (אייקונים, ספינר).</summary>
-    public static Color Accent => Dark ? DarkAccent : Navy;
+    public static Color Accent => Pick(Navy, DarkAccent);
     /// <summary>"הדרגה" בצבע אחד, במקומות שמצפים ל-LinearGradientBrush.</summary>
     private static LinearGradientBrush Flat(Color c) => new(new GradientStopCollection { new GradientStop(c, 0f), new GradientStop(c, 1f) }, new Point(0, 0), new Point(0, 1));
     /// <summary>הדרגה עדינה מלמעלה למטה (הכפתור הראשי והכרטיס הבולט).</summary>
-    private static LinearGradientBrush Vertical(string top, string bottom) => new(new GradientStopCollection { new GradientStop(C(top), 0f), new GradientStop(C(bottom), 1f) }, new Point(0, 0), new Point(0, 1));
+    private static LinearGradientBrush Vertical(Color top, Color bottom) => new(new GradientStopCollection { new GradientStop(top, 0f), new GradientStop(bottom, 1f) }, new Point(0, 0), new Point(0, 1));
 
     /// <summary>רקע כל המסכים: אוף וייט (בהיר) או גרפיט (כהה).</summary>
-    public static LinearGradientBrush PageBrush => Flat(C(Dark ? "#131417" : "#F6F6F3"));
+    public static LinearGradientBrush PageBrush => Flat(Pick("#F6F6F3", "#131417"));
 
     /// <summary>הרקע של הכרטיס הבולט: כחול לילה עם הדרגה עדינה (בכהה קצת בהיר יותר, כדי שיבלוט על הגרפיט).</summary>
-    public static Brush HeroCardBrush => Dark ? Vertical("#304274", "#24335F") : Vertical("#26376F", "#1F2D5C");
+    public static Brush HeroCardBrush => Vertical(Pick("#26376F", "#304274"), Pick("#1F2D5C", "#24335F"));
 
     /// <summary>הכפתור / הבחירה הראשית: כחול לילה (בהיר) או כחול (כהה), מלא, טקסט לבן.</summary>
-    public static Brush HeroBrush => new SolidColorBrush(Dark ? C("#3D5291") : Navy);
+    public static Brush HeroBrush => new SolidColorBrush(Pick(Navy, C("#3D5291")));
 
     // ---------------- צללים ("עומק רך") ----------------
     // צל רך וקצר מתחת לכרטיסים ולשעות, וצל צמוד וקטן מתחת לבחירה ולכפתור הראשי. בכהה הצל שחור וחזק יותר.
@@ -150,14 +232,14 @@ public static class Theme
         new() { Brush = new SolidColorBrush(color), Opacity = opacity, Radius = radius, Offset = new Point(0, y) };
     /// <summary>כרטיסים, שעות פנויות, ימים בסרגל.</summary>
     // בכהה בלי צל: שחור על גרפיט כמעט לא נראה, ובאנדרואיד כל צל הוא שכבה נוספת שמציירים - עשרות משבצות עם צל תקעו את ההחלקה בין ימים
-    public static Shadow? CardShadow => Dark ? null : MakeShadow(C("#141E3C"), 0.08f, 10, 3);
+    public static Shadow? CardShadow => PickShadow(MakeShadow(C("#141E3C"), 0.08f, 10, 3), null);
     /// <summary>הכרטיס הבולט.</summary>
     // בכהה: צל כהה ועדין (הזוהר הכחול בלט מדי)
-    public static Shadow HeroShadow => Dark ? MakeShadow(C("#000000"), 0.35f, 14, 6) : MakeShadow(Navy, 0.30f, 20, 8);
+    public static Shadow HeroShadow => PickShadow(MakeShadow(Navy, 0.30f, 20, 8), MakeShadow(C("#000000"), 0.35f, 14, 6))!;
     /// <summary>הכפתור הראשי, השעה והיום הנבחרים.</summary>
-    public static Shadow ButtonShadow => Dark ? MakeShadow(Colors.Black, 0.40f, 4, 2) : MakeShadow(Navy, 0.25f, 4, 2);
+    public static Shadow ButtonShadow => PickShadow(MakeShadow(Navy, 0.25f, 4, 2), MakeShadow(Colors.Black, 0.40f, 4, 2))!;
     /// <summary>מתחת לסרגל העליון.</summary>
-    public static Shadow BarShadow => Dark ? MakeShadow(Colors.Black, 0.40f, 12, 2) : MakeShadow(C("#141E3C"), 0.07f, 10, 2);
+    public static Shadow BarShadow => PickShadow(MakeShadow(C("#141E3C"), 0.07f, 10, 2), MakeShadow(Colors.Black, 0.40f, 12, 2))!;
     /// <summary>פינות: 14 לכרטיסים ולכרטיס הבולט, 12 לכפתורים ולשעות.</summary>
     private const double CardRadius = 14;
     private const double ButtonRadius = 12;
@@ -197,8 +279,8 @@ public static class Theme
     public static Border Card(View content, Thickness? padding = null) => new()
     {
         BackgroundColor = Surface,
-        Stroke = Dark ? GlassStroke : Colors.Transparent,
-        StrokeThickness = Dark ? 1 : 0,
+        Stroke = Pick(Colors.Transparent, _glassStroke.D),
+        StrokeThickness = 1,
         Shadow = CardShadow,
         StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
         Padding = padding ?? new Thickness(16),
@@ -210,8 +292,8 @@ public static class Theme
     {
         Background = HeroCardBrush,
         Shadow = HeroShadow,
-        Stroke = Dark ? A(159, 178, 230, 0.14f) : Colors.Transparent,
-        StrokeThickness = Dark ? 1 : 0,
+        Stroke = Pick(Colors.Transparent, A(159, 178, 230, 0.14f)),
+        StrokeThickness = 1,
         StrokeShape = new RoundRectangle { CornerRadius = CardRadius },
         Padding = padding ?? new Thickness(18, 16),
         Content = content
@@ -224,7 +306,7 @@ public static class Theme
         return new Border
         {
             Background = new SolidColorBrush(primary ? C("#F8F8F6") : Colors.Transparent),
-            Stroke = primary ? Colors.Transparent : A(255, 255, 255, Dark ? 0.25f : 0.35f),
+            Stroke = primary ? Colors.Transparent : Pick(A(255, 255, 255, 0.35f), A(255, 255, 255, 0.25f)),
             StrokeThickness = primary ? 0 : 1,
             StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
             Padding = new Thickness(8, 9),
@@ -262,7 +344,7 @@ public static class Theme
     }
 
     /// <summary>רקע הסרגל העליון (גם ביומן): בצבע של שורת המצב.</summary>
-    public static LinearGradientBrush BarBrush => Flat(C(Dark ? "#17191D" : "#FAFAF8"));
+    public static LinearGradientBrush BarBrush => Flat(Pick("#FAFAF8", "#17191D"));
     /// <summary>הקו מתחת לסרגל העליון: שקוף, הצל (BarShadow) מפריד במקומו.</summary>
     public static Color BarLine => Colors.Transparent;
 
@@ -357,8 +439,8 @@ public static class Theme
         return new Border
         {
             BackgroundColor = selected ? Primary : free ? Surface : TakenBg,
-            Stroke = selected ? Primary : free ? ChipBorder : TakenBg,
-            StrokeThickness = free && !selected && !Dark ? 0 : 1,
+            Stroke = selected ? Primary : free ? ChipEdge : TakenBg,
+            StrokeThickness = 1,
             Shadow = selected ? ButtonShadow : free ? CardShadow : null,
             StrokeShape = new RoundRectangle { CornerRadius = ButtonRadius },
             Padding = new Thickness(11, 7),
@@ -393,7 +475,7 @@ public static class Theme
         Text = text,
         BackgroundColor = Colors.Transparent,
         TextColor = ButtonText,
-        BorderColor = Dark ? C("#4A5263") : Navy,   // מסגרת (כמו "ביטול" / "סגירה" בחלונות)
+        BorderColor = Pick(Navy, C("#4A5263")),   // מסגרת (כמו "ביטול" / "סגירה" בחלונות)
         BorderWidth = 1.5,
         CornerRadius = (int)ButtonRadius,
         FontSize = FontBody,

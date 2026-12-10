@@ -10,7 +10,7 @@ namespace OfekTutor;
 public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
 {
     /// <summary>באיזה מצב (כהה / בהיר) המסכים נבנו - App.CheckTheme בונה מחדש אם המצב השתנה.</summary>
-    public string BuiltKey { get; } = Theme.Key;
+    public string BuiltKey { get; private set; } = Theme.Key;
 
     protected AppTabs()
     {
@@ -19,7 +19,7 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         Appearing += (s, e) => { if (BuiltKey != Theme.Key) App.CheckTheme(); };
         BarBackgroundColor = Theme.Surface;
         // הטקסט של הטאב הנבחר: בכהה לבן (הכחול לא נראה טוב על הסרגל הכהה)
-        SelectedTabColor = Theme.Dark ? Colors.White : Theme.Primary;
+        SelectedTabColor = Theme.Pick(Color.FromArgb("#1F2D5C"), Colors.White);
         UnselectedTabColor = Theme.Slate;
         On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetToolbarPlacement(ToolbarPlacement.Bottom);
         // החלקה הצידה עוברת בין הטאבים, חוץ מביומן - שם היא מחליפה ימים (CalendarSwipe)
@@ -263,6 +263,18 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     /// אייקון נבחר / לא נבחר. רק לטאבים שהמצב שלהם השתנה, ומאותו אובייקט שמור:
     /// יצירת אייקון חדש לכל הטאבים בכל מעבר ציירה את כל הסרגל מחדש ותקעה את המעבר.
     /// </summary>
+    /// <summary>אחרי שהצבעים הוחלפו במקום (ThemeSwap): אייקוני הטאבים והסרגל התחתון (שמצוירים באנדרואיד ישירות) בצבעים החדשים.</summary>
+    public void RefreshTheme()
+    {
+        BuiltKey = Theme.Key;
+        _iconCache.Clear();
+        _painted.Clear();
+        PaintIcons();
+#if ANDROID
+        ForceRtl();
+#endif
+    }
+
     private void PaintIcons()
     {
         foreach (var (page, icon) in _icons)

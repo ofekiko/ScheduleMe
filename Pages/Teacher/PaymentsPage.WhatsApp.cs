@@ -11,8 +11,8 @@ namespace OfekTutor;
 public partial class PaymentsPage
 {
     private static readonly Color WhatsAppGreen = Color.FromArgb("#25D366");
-    private static Color WhatsAppSoft => Theme.Dark ? Color.FromArgb("#2425D366") : Color.FromArgb("#E7F8EE");
-    private static Color WhatsAppText => Theme.Dark ? Color.FromArgb("#4ADE80") : Color.FromArgb("#128C4B");
+    private static Color WhatsAppSoft => Theme.Pick("#E7F8EE", "#2425D366");
+    private static Color WhatsAppText => Theme.Pick("#128C4B", "#4ADE80");
     private const int MaxListedLessons = 8;
 
     // הטלפון של כל תלמיד (uid -> טלפון), לתזכורות. נטען יחד עם החובות.
