@@ -22,13 +22,14 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
         SelectedTabColor = Theme.Dark ? Colors.White : Theme.Primary;
         UnselectedTabColor = Theme.Slate;
         On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetToolbarPlacement(ToolbarPlacement.Bottom);
-        // אין מעבר בין טאבים בהחלקה - ההחלקה שמורה למעבר ימים ביומן (CalendarSwipe)
-        On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetIsSwipePagingEnabled(false);
+        // החלקה הצידה עוברת בין הטאבים, חוץ מביומן - שם היא מחליפה ימים (CalendarSwipe)
+        UpdateSwipePaging();
 
         // האייקון של הטאב הנבחר בכחול, השאר באפור (הצבע של אייקון מגופן לא משתנה לבד)
         CurrentPageChanged += async (s, e) =>
         {
             PaintIcons();
+            UpdateSwipePaging();
             // מה שנשאר פתוח בטאב הקודם נסגר: חלונות קופצים, מקלדת, מצב העברת שיעור
             Controls.PopupHost.DismissAll();
             HideKeyboard();
@@ -54,6 +55,16 @@ public abstract class AppTabs : Microsoft.Maui.Controls.TabbedPage
     }
 
     private readonly HashSet<NavigationPage> _resetOnReturn = new();
+
+    /// <summary>היומן הוא הטאב השני אצל התלמיד ואצל המורה.</summary>
+    private const int CalendarTabIndex = 1;
+
+    /// <summary>מעבר בין טאבים בהחלקה - בכל הטאבים חוץ מהיומן (שם ההחלקה מחליפה ימים).</summary>
+    private void UpdateSwipePaging()
+    {
+        bool onCalendar = CurrentPage != null && Children.IndexOf(CurrentPage) == CalendarTabIndex;
+        On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().SetIsSwipePagingEnabled(!onCalendar);
+    }
     private Page? _previous;
 
     private static void HideKeyboard()

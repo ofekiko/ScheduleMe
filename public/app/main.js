@@ -29,6 +29,38 @@ export const go = route => { location.hash = `#/${route}`; };
 const currentRoute = () => (location.hash.replace(/^#\/?/, "").split("?")[0]) || "home";
 
 /**
+ * החלקה הצידה עוברת בין הטאבים (כמו באפליקציה), חוץ מביומן - שם היא מחליפה ימים.
+ * בעברית הבא משמאל: האצבע זזה ימינה = הטאב הבא.
+ */
+function tabSwipe() {
+    let sx = null, sy = 0, st = 0, skip = false;
+    const scrollsSideways = el => {
+        for (; el && el !== document.body; el = el.parentElement) {
+            const o = getComputedStyle(el).overflowX;
+            if ((o === "auto" || o === "scroll") && el.scrollWidth > el.clientWidth + 2) return true;
+        }
+        return false;
+    };
+    document.addEventListener("touchstart", e => {
+        const r = currentRoute(), i = TABS.findIndex(t => t.route === r);
+        skip = e.touches.length > 1 || !state.user || state.teacher || i < 0 || r === "calendar" ||
+            !!document.querySelector(".overlay.show, .guide-sheet") ||
+            !!e.target.closest("input, textarea, select, [contenteditable]") || scrollsSideways(e.target);
+        const t = e.touches[0];
+        sx = t.clientX; sy = t.clientY; st = Date.now();
+    }, { passive: true });
+    document.addEventListener("touchend", e => {
+        if (skip || sx === null || e.touches.length) return;
+        const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+        sx = null;
+        if (Math.abs(dx) < 70 || Math.abs(dx) < 1.8 * Math.abs(dy) || Date.now() - st > 700) return;
+        const i = TABS.findIndex(x => x.route === currentRoute()), next = TABS[i + (dx > 0 ? 1 : -1)];
+        if (next) go(next.route);
+    }, { passive: true });
+}
+tabSwipe();
+
+/**
  * מסך עם סרגל עליון (☰ או חזרה, כותרת באמצע) וסרגל טאבים למטה.
  * header - סרגל נוסף מתחת לעליון (ביומן: החודש והימים).
  */
