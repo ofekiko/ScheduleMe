@@ -33,7 +33,7 @@ public partial class App : Application
 	}
 
 	/// <summary>אם המסך הראשי נבנה במצב אחר מהמצב הנוכחי - בונים אותו מחדש (על אותו טאב).</summary>
-	public static void CheckTheme() => MainThread.BeginInvokeOnMainThread(() =>
+	public static void CheckTheme() => MainThread.BeginInvokeOnMainThread(async () =>
 	{
 		Appearance.Apply();   // באוטומטי: אם הטלפון החליף מצב, האפליקציה עוברת איתו
 #if ANDROID
@@ -49,11 +49,11 @@ public partial class App : Application
 			{
 				case StudentTabs st when st.BuiltKey != key:
 					Controls.PopupHost.DismissAll();
-					window.Page = Same(st, new StudentTabs(st.StudentName, st.StudentEmail));
+					await FadeSwap(window, st, () => Same(st, new StudentTabs(st.StudentName, st.StudentEmail)));
 					break;
 				case TeacherTabs tt when tt.BuiltKey != key:
 					Controls.PopupHost.DismissAll();
-					window.Page = Same(tt, new TeacherTabs());
+					await FadeSwap(window, tt, () => Same(tt, new TeacherTabs()));
 					break;
 				case AppNavigationPage nav: nav.ApplyTheme(); break;
 				// מסך הכניסה (Shell, XAML) מתעדכן לבד
@@ -61,6 +61,23 @@ public partial class App : Application
 		}
 		catch (Exception ex) { AppLog.Error("App.ThemeChanged", ex); }
 	});
+
+	/// <summary>
+	/// מעבר רך בין בהיר לכהה: המסך הישן דוהה אל צבע הרקע החדש, והמסך החדש נכנס בדהייה (במקום קפיצה).
+	/// </summary>
+	private static async Task FadeSwap(Window window, Page old, Func<Page> build)
+	{
+#if ANDROID
+		// מאחורי המסך בזמן הדהייה: הרקע של המצב החדש (ולא שחור / לבן)
+		Platform.CurrentActivity?.Window?.DecorView?.SetBackgroundColor(Microsoft.Maui.Platform.ColorExtensions.ToPlatform(Theme.Page));
+#endif
+		await old.FadeTo(0, 160, Easing.CubicIn);
+		var fresh = build();
+		fresh.Opacity = 0;
+		window.Page = fresh;
+		await Task.Delay(30); // שהמסך החדש יצויר לפני שהוא מופיע
+		await fresh.FadeTo(1, 240, Easing.CubicOut);
+	}
 
 	/// <summary>הטאבים החדשים נפתחים על אותו טאב שהיה פתוח (למשל הגדרות, כשהמראה נבחר שם).</summary>
 	private static AppTabs Same(AppTabs old, AppTabs fresh)

@@ -220,6 +220,17 @@ function onSwipe(el, fn) {
 
 let lastChipToday = null; // האם בציור הקודם היינו על היום (לדהייה של "היום")
 
+// "היום": היומן מצויר מחדש כמה פעמים מיד אחרי הכניסה (מהשמור, מהשרת, עדכון חי), והכפתור מוחלף.
+// לחיצה שהתחילה על הכפתור הישן ונגמרה על החדש לא נחשבת "click" - לכן סופרים לחיצה לפי pointerdown/pointerup.
+let todayDown = null;
+document.addEventListener("pointerdown", e => {
+    todayDown = e.target.closest && e.target.closest(".today-chip") ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
+}, { capture: true, passive: true });
+function todayTap(e, go) {
+    const d = todayDown; todayDown = null;
+    if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14 && Date.now() - d.t < 900) go();
+}
+
 /** תחושה של מעבר יום: התוכן נכנס מהצד שאליו החליקו. */
 function slideIn(next) {
     body.classList.remove("slide-next", "slide-prev");
@@ -271,7 +282,8 @@ function draw() {
     lastChipToday = isToday;
     body.append(h("div", { class: "day-bar" },
         isToday ? h("span", { class: "today-chip is-today" + fade }, icon("today"), "היום")
-            : h("button", { class: "today-chip" + fade, onclick: () => { slideIn(todayDate > s); goTo(todayDate); } }, icon("today"), "היום"),
+            : h("button", { class: "today-chip" + fade, onpointerup: e => todayTap(e, () => { slideIn(todayDate > s); goTo(todayDate); }),
+                onclick: e => { if (e.detail === 0) { slideIn(todayDate > s); goTo(todayDate); } } }, icon("today"), "היום"),
         h("span", { class: "day-words" }, dayWords)));
 
     if (cal.moving) {

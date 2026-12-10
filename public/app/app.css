@@ -598,6 +598,9 @@ html.dark .spinner, html.dark .spinner.small { background: conic-gradient(from 0
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--primary-soft); }
 .seg button { padding: 8px 0; border-radius: 9px; font-size: 13px; color: var(--primary-dark); }
 .seg button.on { background: var(--hero); color: #fff; box-shadow: var(--btn-shadow); }
+.seg button { transition: background-color .18s ease-out, color .18s ease-out, box-shadow .18s ease-out; }
+/* מעבר בין בהיר לכהה: דהייה רכה של כל הדף */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; animation-timing-function: ease-in-out; }
 
 /* ================= כחול 1: רקע תכלת, כרטיסים לבנים, כפתור כחול מלא ================= */
 html.blue1 {

@@ -56,8 +56,14 @@ function appearancePicker() {
     const buttons = options.map(([value, text]) => h("button", {
         type: "button", "aria-pressed": String(effective() === value),
         onclick: () => {
-            apply(value);
+            if (effective() === value) return;
+            // הכפתור קודם (דהייה של 180ms ב-CSS), ואז כל הדף עובר בדהייה בין הצבעים
             buttons.forEach((b, i) => { const on = options[i][0] === value; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+            const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            setTimeout(() => {
+                if (document.startViewTransition && !still) document.startViewTransition(() => apply(value));
+                else apply(value);
+            }, still ? 0 : 160);
         }
     }, text));
     buttons.forEach((b, i) => b.classList.toggle("on", options[i][0] === effective()));

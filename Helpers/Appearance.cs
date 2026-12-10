@@ -87,8 +87,10 @@ public static class Appearance
                 StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 9 },
                 HeightRequest = 36, Content = label
             };
-            box.OnTap(() =>
+            box.OnTap(async () =>
             {
+                if (value == Current) return;
+                await Slide(value);   // הבחירה עוברת בדהייה לכפתור החדש
                 Set(value);
                 Paint(); // אם הצבעים לא השתנו (למשל מבהיר לאוטומטי כשהטלפון בהיר) המסך לא נבנה מחדש
             });
@@ -96,6 +98,27 @@ public static class Appearance
             grid.Add(box, i, 0);
         }
         Paint();
+
+        // הכפתור הקודם מתבהר והחדש מתמלא (180ms) - לפני שהמסך מתחלף
+        Task Slide(string target)
+        {
+            var done = new TaskCompletionSource();
+            var fill = Theme.Dark ? Color.FromArgb("#3D5291") : Theme.Navy;
+            var empty = fill.WithAlpha(0);
+            new Animation(v =>
+            {
+                foreach (var (value, box, label) in segments)
+                {
+                    double on = value == target ? v : value == Current ? 1 - v : 0;
+                    box.Background = new SolidColorBrush(Lerp(empty, fill, on));
+                    label.TextColor = Lerp(Theme.ButtonText, Colors.White, on);
+                }
+            }, 0, 1, Easing.CubicOut).Commit(grid, "seg", length: 180, finished: (_, _) => done.TrySetResult());
+            return done.Task;
+        }
+        static Color Lerp(Color a, Color b, double t) => new(
+            (float)(a.Red + (b.Red - a.Red) * t), (float)(a.Green + (b.Green - a.Green) * t),
+            (float)(a.Blue + (b.Blue - a.Blue) * t), (float)(a.Alpha + (b.Alpha - a.Alpha) * t));
 
         return new Border
         {
