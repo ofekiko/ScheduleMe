@@ -180,6 +180,10 @@ exports.onStudentCreated = regional.database.ref("/Students/{uid}").onCreate(asy
         if (scheduling.isAdminEmail(p.Email)) return; // לא על המורה עצמו
         // זמן ההרשמה - ל"נרשמו לאחרונה" במסך הבית של המורה
         await admin.database().ref(`Signups/${snap.key}`).set(admin.database.ServerValue.TIMESTAMP);
+        // הודעות לכולם שנשלחו לפני ההרשמה לא מגיעות לתלמיד החדש (מסומנות אצלו כמוסתרות)
+        const old = (await admin.database().ref("Broadcasts").once("value")).val() || {};
+        const hide = Object.fromEntries(Object.keys(old).map(id => [id, true]));
+        if (Object.keys(hide).length) await admin.database().ref(`Students/${snap.key}/HiddenBroadcasts`).update(hide);
         await notify.queueEmail(signupEmail(p)); // בלי "to" = למורה
     } catch (e) {
         console.error("onStudentCreated", e);

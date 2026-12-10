@@ -324,8 +324,11 @@ public partial class PopupHost : ContentView
         string? icon = action.Icon ?? emojiIcon;
 
         bool destructive = action.TextColor == DestructiveText;
+        // טקסט לבן = הפעולה הראשית (למשל "המשך" בקביעת שיעור): כפתור מלא בכחול לילה, כמו שאר הכפתורים הראשיים
+        bool solid = !destructive && action.Background != null && action.TextColor == Colors.White;
         Color iconColor, textColor, bg;
-        if (destructive) { iconColor = DestructiveText; textColor = Theme.DangerText; bg = Theme.BlockSoft; }
+        if (solid) { bg = Theme.Dark ? Color.FromArgb("#3D5291") : Theme.Navy; iconColor = Theme.Accent; textColor = Theme.OnPrimary; }
+        else if (destructive) { iconColor = DestructiveText; textColor = Theme.DangerText; bg = Theme.BlockSoft; }
         else if (action.Background != null) { iconColor = textColor = action.Background; bg = action.Background.WithAlpha(0.10f); }
         else { iconColor = Theme.Dark ? Color.FromArgb("#93C5FD") : Theme.Primary; textColor = Theme.PrimaryText; bg = Theme.ButtonBg; }
 
@@ -336,6 +339,7 @@ public partial class PopupHost : ContentView
             BackgroundColor = bg,
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
             Padding = new Thickness(12, 14),
+            Shadow = solid ? Theme.ButtonShadow : null,
             Content = new Label
             {
                 Text = text,
