@@ -78,10 +78,6 @@ public partial class SettingsPage : ContentPage
                     Field("הקישור הקבוע לגוגל מיט", "link", _onlineLink,
                           "כשיש קישור, תלמידים יכולים לבחור שיעור אונליין. ריק = רק שיעורים פרונטליים.")),
 
-                // התקנון ומדיניות הפרטיות - כמו שהתלמידים רואים אותם
-                Section("gavel", "תקנון ופרטיות",
-                    Row(DocButton("תקנון", () => new TermsPage()), DocButton("מדיניות פרטיות", () => new PrivacyPolicyPage()))),
-
                 Section("folder", "שמירת סיכומים וקבצים",
                     Field("למחוק סיכומי שיעור (וקבצים שלהם) אחרי", "menu_book", _noteMonths,
                           "בחודשים, לפי תאריך השיעור. תשלומים לא נמחקים."),
@@ -98,25 +94,6 @@ public partial class SettingsPage : ContentPage
                     HeightRequest = 52,
                     Margin = new Thickness(0, 6, 0, 0),
                     Command = new Command(async () => await Save())
-                },
-
-                // התנתקות (במקום התפריט שהיה ביומן)
-                new Button
-                {
-                    Text = "התנתקות",
-                    BackgroundColor = Theme.Glass,
-                    BorderColor = Theme.GlassStroke,
-                    BorderWidth = 1,
-                    TextColor = Theme.Danger,
-                    CornerRadius = 12,
-                    FontSize = Theme.FontBody,
-                    HeightRequest = 52,
-                    Command = new Command(async () =>
-                    {
-                        if (!await _popups.ShowConfirm("התנתקות", "להתנתק?", "כן, התנתק", "ביטול")) return;
-                        FirebaseService.SignOut();
-                        Application.Current!.Windows[0].Page = new AppNavigationPage(new LoginPage());
-                    })
                 }
             }
         };
@@ -165,14 +142,6 @@ public partial class SettingsPage : ContentPage
         foreach (var f in fields) stack.Children.Add(f);
         return Theme.Card(stack, new Thickness(16, 14));
     }
-
-    /// <summary>כפתור שפותח מסמך (תקנון / מדיניות פרטיות).</summary>
-    private Button DocButton(string text, Func<Page> page) => new()
-    {
-        Text = text, FontSize = Theme.FontBody, FontAttributes = FontAttributes.None, CornerRadius = 12, HeightRequest = 46,
-        BackgroundColor = Theme.PrimarySoft, TextColor = Theme.ButtonText,
-        Command = new Command(async () => await Navigation.PushAsync(page()))
-    };
 
     /// <summary>שני שדות זה לצד זה.</summary>
     private static View Row(View a, View b)
