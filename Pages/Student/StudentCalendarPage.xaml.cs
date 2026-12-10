@@ -720,14 +720,9 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
                 }
             });
             if (inGroup > 0) inner.Children.Add(wrap);
-            sections.Children.Add(new Border
-            {
-                BackgroundColor = Colors.Transparent,   // בלי מסגרת לכל חלק ביום - רק הכותרת (בוקר / צהריים / ערב)
-                StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-                Padding = new Thickness(0), Margin = new Thickness(0, 10, 0, 0),
-                Content = inner
-            });
+            // בלי מסגרת לכל חלק ביום - רק הכותרת (בוקר / צהריים / ערב).
+            // ContentView ולא Border: Border חותך את מה שיוצא ממנו, והצל של השעות נחתך למלבן אפור
+            sections.Children.Add(new ContentView { Margin = new Thickness(0, 10, 0, 0), Content = inner });
         }
 
         // התאריך כבר מופיע בשורת היום שמעל השעות (DayBar), אז כאן רק השעות עצמן
@@ -837,7 +832,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
         Color sel = Theme.Pick("#1F2D5C", "#3D5291");
         chip.BackgroundColor = selected ? sel : Theme.Surface;
         chip.Stroke = selected ? sel : Theme.ChipEdge;
-        Theme.Edge(chip, selected ? 1.2 : 0, 1.2);   // בבהיר בלי מסגרת - הצל מפריד
+        Theme.Edge(chip, 0, 1.2);   // בבהיר בלי מסגרת (גם בנבחרת - שהשורה לא תזוז); בכהה מסגרת דקה
         chip.Shadow = selected ? Theme.ButtonShadow : Theme.CardShadow;
         if (chip.Content is Label l) l.TextColor = selected ? Theme.OnPrimary : Theme.Text;
     }
@@ -856,7 +851,7 @@ public partial class StudentCalendarPage : ContentPage, ITabLeave
             FontAttributes = selected ? FontAttributes.None : FontAttributes.None,
             HorizontalTextAlignment = TextAlignment.Center
         }
-    }, selected ? 1.2 : 0, 1.2);   // בבהיר בלי מסגרת - הצל מפריד
+    }, 0, 1.2);   // בבהיר בלי מסגרת (גם בנבחרת - שהשורה לא תזוז); בכהה מסגרת דקה
 
     internal static string DurationText(int minutes) =>
         minutes == 90 ? "שעה וחצי" : minutes == 120 ? "שעתיים" : minutes == 60 ? "שעה" : $"{minutes} דק'";

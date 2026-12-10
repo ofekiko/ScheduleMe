@@ -79,7 +79,7 @@ public partial class StudentCalendarPage
                 chip.BackgroundColor = on ? Theme.Primary : Theme.Surface;
                 chip.Stroke = on ? Theme.Primary : Theme.Line;
                 // כמו השעות הפנויות: צל רך, ובבהיר בלי מסגרת (מסגרת מעל צל נראית באנדרואיד כמלבן אפור)
-                Theme.Edge(chip, on ? 1 : 0, 1);
+                Theme.Edge(chip, 0, 1);
                 chip.Shadow = on ? Theme.ButtonShadow : Theme.CardShadow;
                 label.TextColor = on ? Theme.OnPrimary : Theme.Text;
                 label.FontAttributes = on ? FontAttributes.None : FontAttributes.None;
