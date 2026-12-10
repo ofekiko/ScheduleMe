@@ -61,22 +61,31 @@ public static class Theme
         twin = other;
         return true;
     }
-    // עובי מסגרת שתלוי במצב (בבהיר בלי מסגרת - הצל מפריד; בכהה מסגרת דקה). ThemeSwap מעדכן אותו במעבר
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Border, double[]> _edges = new();
+    // עובי מסגרת שתלוי במצב (בבהיר בלי מסגרת - הצל מפריד; בכהה מסגרת דקה). ThemeSwap מעדכן אותו במעבר.
+    // באנדרואיד המסגרת תופסת מקום בתוך הכרטיס, אז מה שהמסגרת מוסיפה יורד מהריפוד - הגודל זהה בשני המצבים ושום דבר לא זז
+    private sealed class EdgeInfo { public double Light, Dark; public Thickness Pad; }
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Border, EdgeInfo> _edges = new();
     /// <summary>קובע עובי מסגרת לכל מצב, וזוכר אותו למעבר בין המצבים.</summary>
     public static T Edge<T>(T border, double light, double dark) where T : Border
     {
-        _edges.AddOrUpdate(border, new[] { light, dark });
-        border.StrokeThickness = Dark ? dark : light;
+        if (_edges.TryGetValue(border, out var e)) { e.Light = light; e.Dark = dark; }
+        else _edges.Add(border, e = new EdgeInfo { Light = light, Dark = dark, Pad = border.Padding });
+        ApplyEdge(border, e);
         return border;
     }
-    /// <summary>עובי המסגרת במצב הנוכחי, אם נקבע ב-Edge.</summary>
-    public static bool TryEdge(Border border, out double thickness)
+    /// <summary>מעדכן עובי וריפוד לפי המצב הנוכחי, אם נקבע ב-Edge.</summary>
+    public static bool TryApplyEdge(Border border)
     {
-        thickness = 0;
         if (!_edges.TryGetValue(border, out var e)) return false;
-        thickness = Dark ? e[1] : e[0];
+        ApplyEdge(border, e);
         return true;
+    }
+    private static void ApplyEdge(Border b, EdgeInfo e)
+    {
+        double thick = Dark ? e.Dark : e.Light;
+        double less = thick - Math.Min(e.Light, e.Dark);   // בבהיר (בלי מסגרת) הריפוד כמו שהוא
+        b.StrokeThickness = thick;
+        b.Padding = new Thickness(Math.Max(0, e.Pad.Left - less), Math.Max(0, e.Pad.Top - less), Math.Max(0, e.Pad.Right - less), Math.Max(0, e.Pad.Bottom - less));
     }
 
     /// <summary>האם זה הצל הריק (כרטיס בכהה).</summary>
