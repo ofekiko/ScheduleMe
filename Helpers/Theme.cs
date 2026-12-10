@@ -256,7 +256,8 @@ public static class Theme
             StrokeThickness = 0,
             Padding = 0,
             Shadow = BarShadow,
-            Content = new VerticalStackLayout { Spacing = 0, Children = { grid, new BoxView { HeightRequest = 1, Color = BarLine } } }
+            // רווח של פיקסל בתחתית (BoxView שקוף נצבע שחור באנדרואיד)
+            Content = new VerticalStackLayout { Spacing = 0, Children = { grid, new ContentView { HeightRequest = 1 } } }
         };
     }
 
