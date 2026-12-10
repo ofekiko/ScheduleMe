@@ -270,7 +270,12 @@
     },
 
     "CancelLog": {
-      ".indexOn": ["Date"]
+      // רישום הביטולים לסיכום החודשי: נכתב רק בשרת (cancelLesson). המורה קורא, ויכול רק למחוק (להוריד מהספירה)
+      ".read": "auth != null && auth.token.email == 'ofekiko89@gmail.com'",
+      ".indexOn": ["Date"],
+      "$id": {
+        ".write": "auth != null && auth.token.email == 'ofekiko89@gmail.com' && !newData.exists()"
+      }
     },
     "EmailQueue": {
       // אף אחד לא קורא מכאן (רק פונקציית הענן, שעוקפת את החוקים)

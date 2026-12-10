@@ -1,3 +1,4 @@
+using Firebase.Database.Query;
 using OfekTutor.Controls;
 
 namespace OfekTutor;
@@ -99,10 +100,86 @@ public class MonthlySummaryPage : ContentPage
         // ביטולים
         var cancels = new VerticalStackLayout { Spacing = 0, Children = { Head("event_busy", "ביטולים") } };
         cancels.Children.Add(Line("בזמן", $"{c.Cancellations - c.LateCancellations}"));
-        cancels.Children.Add(Line("מאוחר (עם תשלום)", c.LateCancellations == 0 ? "0" : $"{c.LateCancellations} · {Money(c.LateFees)}"));
+        var lateLine = Line("מאוחר (עם תשלום)", c.LateCancellations == 0 ? "0" : $"{c.LateCancellations} · {Money(c.LateFees)}");
+        // לחיצה: רשימת הביטולים המאוחרים של החודש, ואפשר למחוק אותם מהספירה
+        if (c.LateCancellations > 0) lateLine.OnTap(() => _ = ManageLate());
+        cancels.Children.Add(lateLine);
         if (c.TeacherCancellations > 0) cancels.Children.Add(Line("מתוכם ביטלת את", $"{c.TeacherCancellations}"));
-        cancels.Children.Add(Small("ביטולים נספרים מדצמבר 2026. מאוחר = פחות מ-6 שעות לפני השיעור.").Also(l => l.Margin = new Thickness(0, 6, 0, 4)));
+        cancels.Children.Add(Small(c.LateCancellations > 0 ? "ביטולים נספרים מדצמבר 2026. מאוחר = פחות מ-6 שעות לפני השיעור. לחיצה על \"מאוחר\" - פירוט ומחיקה." : "ביטולים נספרים מדצמבר 2026. מאוחר = פחות מ-6 שעות לפני השיעור.").Also(l => l.Margin = new Thickness(0, 6, 0, 4)));
         _body.Children.Add(Theme.Card(cancels, new Thickness(16, 12, 16, 8)));
+    }
+
+    // ---- ביטולים מאוחרים: פירוט ומחיקה מהספירה ----
+
+    private class CancelModel
+    {
+        public string? Date { get; set; }
+        public string? Start { get; set; }
+        public string? StudentName { get; set; }
+        public string? StudentEmail { get; set; }
+        public double MinutesBefore { get; set; }
+    }
+
+    /// <summary>דמי ביטול כמו בשרת (summary.js lateFee): פחות משעתיים - 100, פחות מ-6 שעות - 50.</summary>
+    private static double LateFee(double minutesBefore) => minutesBefore < 120 ? 100 : minutesBefore < 360 ? 50 : 0;
+
+    /// <summary>
+    /// הביטולים המאוחרים של החודש (מ-/CancelLog). בוחרים אחד - נמחק מהספירה (אחרי אישור), או "מחיקת כולם".
+    /// מוחק רק את הרישום לסיכום - השיעור עצמו כבר בוטל, ואין חיוב אוטומטי.
+    /// </summary>
+    private async Task ManageLate()
+    {
+        string month = _month.ToString("yyyy-MM");
+        List<(string Key, CancelModel C)> late;
+        try
+        {
+            using (_popups.Busy())
+            {
+                var all = await FirebaseService.Db.Child("CancelLog").OrderBy("Date")
+                    .StartAt($"{month}-01").EndAt($"{month}-31").OnceAsync<CancelModel>();
+                late = all.Where(i => i.Object != null && i.Object.MinutesBefore < 360)
+                    .Select(i => (i.Key, i.Object))
+                    .OrderBy(x => x.Object.Date).ThenBy(x => x.Object.Start).ToList();
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("MonthlySummary.LateLoad", ex);
+            await _popups.ShowAlert("הרשימה לא נטענה", "בדקו את החיבור ונסו שוב.", "סגירה");
+            return;
+        }
+        if (late.Count == 0) { await Load(); return; }
+
+        var labels = new List<string>();
+        foreach (var (_, c) in late)
+        {
+            string when = DateTime.TryParse(c.Date, out var d) ? $"{d:d/M}" : c.Date ?? "";
+            string who = string.IsNullOrWhiteSpace(c.StudentName) ? (c.StudentEmail ?? "") : c.StudentName!;
+            string text = $"{when} {c.Start} · {who} · {Money(LateFee(c.MinutesBefore))}";
+            while (labels.Contains(text)) text += " ";   // שתי שורות זהות - שיהיה אפשר להבדיל ביניהן
+            labels.Add(text);
+        }
+        const string all_ = "מחיקת כולם מהספירה";
+        string? pick = await _popups.ShowActionSheet("ביטולים מאוחרים\nבוחרים ביטול כדי למחוק אותו מהספירה", "סגירה",
+            late.Count > 1 ? all_ : null, labels.ToArray());
+        if (pick == null) return;
+
+        var remove = pick == all_ ? late.Select(x => x.Key).ToList() : new List<string> { late[labels.IndexOf(pick)].Key };
+        string question = remove.Count > 1
+            ? $"למחוק את כל {remove.Count} הביטולים המאוחרים של החודש מהספירה? אי אפשר לבטל את זה."
+            : "למחוק את הביטול הזה מהספירה? אי אפשר לבטל את זה.";
+        if (!await _popups.ShowConfirm("מחיקה מהספירה", question, "כן, מחק", "ביטול")) return;
+        try
+        {
+            using (_popups.Busy())
+                foreach (var key in remove) await FirebaseService.Db.Child("CancelLog").Child(key).DeleteAsync();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("MonthlySummary.LateDelete", ex);
+            await _popups.ShowAlert("המחיקה לא הושלמה", "נסו שוב.", "סגירה");
+        }
+        await Load();
     }
 
     // ---- חלקים משותפים לכרטיס "החודש" בבית ----
