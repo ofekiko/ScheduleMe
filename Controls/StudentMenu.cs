@@ -22,8 +22,17 @@ public static class StudentMenu
     public static bool ReopenOn(Page? page)
     {
         if (page is not ContentPage cp || !_hosts.TryGetValue(cp, out var popups)) return false;
-        Open(cp, popups, instant: true);
+        IsOpen = true;
+        // מחכים שהדף ייטען ויצויר - אחרת מה שמאחורי התפריט עוד לא קיים ונראה שחור
+        _ = ReopenWhenLoaded(cp, popups);
         return true;
+    }
+
+    private static async Task ReopenWhenLoaded(ContentPage cp, PopupHost popups)
+    {
+        for (int i = 0; i < 40 && !(cp.IsLoaded && cp.Width > 0); i++) await Task.Delay(25);
+        await Task.Delay(16);
+        Open(cp, popups, instant: true);
     }
 
     /// <summary>הסרגל העליון: ☰ (עם נקודה אדומה כשיש הודעה חדשה) והכותרת.</summary>
@@ -145,7 +154,8 @@ public static class StudentMenu
 
         root.Children.Add(overlay);
         IsOpen = true;
-        if (instant) { panel.TranslationX = 0; dim.Opacity = 0.4; return; }
+        // בפתיחה מיידית: הפאנל במקום מיד, והרקע מגיע לשקיפות בדהייה קצרה (שקיפות שנקבעת ישירות לפני הציור יוצאת אטומה באנדרואיד)
+        if (instant) { panel.TranslationX = 0; await dim.FadeToAsync(0.4, 90); return; }
         panel.TranslationX = Shift();
         await Task.WhenAll(panel.TranslateToAsync(0, 0, 220, Easing.CubicOut), dim.FadeToAsync(0.4, 220));
     }

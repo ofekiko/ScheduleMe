@@ -70,6 +70,10 @@ public partial class App : Application
 	{
 		bool menuOpen = Controls.StudentMenu.IsOpen;
 		Type? pushed = old is AppTabs ot && ot.CurrentPage is NavigationPage on && on.Navigation.NavigationStack.Count > 1 ? on.CurrentPage?.GetType() : null;
+#if ANDROID
+		// רקע החלון בצבע החדש - אחרת מאחורי הרקע המוחשך של התפריט נשאר הצבע הישן (שחור אחרי מעבר לבהיר)
+		Platform.CurrentActivity?.Window?.DecorView?.SetBackgroundColor(Microsoft.Maui.Platform.ColorExtensions.ToPlatform(Theme.Page));
+#endif
 		var fresh = build();
 		window.Page = fresh;
 		if (fresh is not AppTabs ft || ft.CurrentPage is not NavigationPage fn) return;
