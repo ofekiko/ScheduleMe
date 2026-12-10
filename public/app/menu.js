@@ -32,7 +32,6 @@ export function menuButton() {
 // ---------------- התפריט ----------------
 
 const firstName = n => String(n || "").trim().split(/\s+/)[0] || "";
-const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
 // מראה: אוטומטי (לפי המכשיר) / בהיר / כהה - נשמר בדפדפן (theme.js)
 function appearancePicker() {
@@ -92,7 +91,8 @@ export function openMenu() {
         item("help", "איך זה עובד", showGuide),
         item("support_agent", "צור קשר", contact),
         item("rate_review", "משוב", feedback),
-        isStandalone() ? null : item("install_mobile", "התקנה במסך הבית", installHelp),
+        // תמיד מוצג (גם כשהאתר כבר פתוח מהמסך הבית) - כדי שאפשר יהיה להסביר לאחרים
+        item("install_mobile", "התקנה במסך הבית", installHelp),
         item("gavel", "תקנון", () => window.open("/terms/", "_blank")),
         item("shield", "פרטיות ואבטחה", () => window.open("/privacy/", "_blank")),
         h("div", { class: "drawer-line" }),
