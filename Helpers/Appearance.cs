@@ -89,7 +89,6 @@ public static class Appearance
             };
             box.OnTap(() =>
             {
-                if (value == Current) return;
                 Set(value);
                 Paint(); // אם הצבעים לא השתנו (למשל מבהיר לאוטומטי כשהטלפון בהיר) המסך לא נבנה מחדש
             });

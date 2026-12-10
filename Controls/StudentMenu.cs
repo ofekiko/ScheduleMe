@@ -12,24 +12,6 @@ public static class StudentMenu
     public const string TeacherPhone = "0558824368";
     private const double PanelWidth = 290;
 
-    /// <summary>לכל דף עם ☰ - החלון הקופץ שלו (כדי לפתוח שוב את התפריט אחרי מעבר בין בהיר לכהה).</summary>
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ContentPage, PopupHost> _hosts = new();
-
-    /// <summary>האם תפריט הצד פתוח עכשיו.</summary>
-    public static bool IsOpen { get; private set; }
-
-    /// <summary>אחרי מעבר בין בהיר לכהה: פותח (בלי אנימציית כניסה) את התפריט בדף החדש, אם יש בו ☰.</summary>
-    public static async Task ReopenOn(Page? page)
-    {
-        if (page is not ContentPage cp || !_hosts.TryGetValue(cp, out var popups)) return;
-        IsOpen = true;
-        // מחכים שהדף ייטען ויצויר - אחרת מה שמאחורי התפריט עוד לא קיים ונראה שחור
-        for (int i = 0; i < 40 && !(cp.IsLoaded && cp.Width > 0); i++) await Task.Delay(25);
-        await Task.Delay(16);
-        Open(cp, popups, instant: true);
-        await Task.Delay(100); // הרקע המוחשך מגיע לשקיפות שלו
-    }
-
     /// <summary>הסרגל העליון: ☰ (עם נקודה אדומה כשיש הודעה חדשה) והכותרת.</summary>
     public static View TopBar(ContentPage page, string title, PopupHost popups)
     {
@@ -52,7 +34,6 @@ public static class StudentMenu
     /// <summary>כפתור ☰ לבד (ביומן הוא יושב בשורה של החודש).</summary>
     public static View Burger(ContentPage page, PopupHost popups)
     {
-        _hosts.AddOrUpdate(page, popups);
         var dot = new Border
         {
             WidthRequest = 10, HeightRequest = 10, StrokeThickness = 0, BackgroundColor = Theme.Danger,
@@ -74,7 +55,7 @@ public static class StudentMenu
     }
 
     /// <summary>פותח את תפריט הצד מעל הדף (צריך שה-Content של הדף יהיה Grid).</summary>
-    public static void Open(ContentPage page, PopupHost popups, bool instant = false) => OpenPanel(page, instant, go =>
+    public static void Open(ContentPage page, PopupHost popups) => OpenPanel(page, go =>
     {
         string name = MessagesState.StudentName;
         var unread = MessagesState.Unread;
@@ -104,10 +85,7 @@ public static class StudentMenu
     /// תפריט צד כללי (גם של המורה, Controls/TeacherMenu): נפתח מעל הדף מימין ונסגר בלחיצה על הרקע.
     /// build מקבל go(action) - סוגר את התפריט ואז מריץ את הפעולה - ומחזיר את השורות.
     /// </summary>
-    public static void OpenPanel(ContentPage page, Func<Action<Func<Task>>, IList<View>> build) => OpenPanel(page, false, build);
-
-    /// <summary>instant = בלי אנימציית כניסה (כשהתפריט נפתח מחדש אחרי מעבר בין בהיר לכהה).</summary>
-    public static async void OpenPanel(ContentPage page, bool instant, Func<Action<Func<Task>>, IList<View>> build)
+    public static async void OpenPanel(ContentPage page, Func<Action<Func<Task>>, IList<View>> build)
     {
         if (page.Content is not Grid root) return;
         PopupHost.DismissAll();
@@ -127,7 +105,6 @@ public static class StudentMenu
         {
             if (closing) return;
             closing = true;
-            IsOpen = false;
             await Task.WhenAll(panel.TranslateToAsync(Shift(), 0, 180, Easing.CubicIn), dim.FadeToAsync(0, 180));
             root.Children.Remove(overlay);
         }
@@ -148,9 +125,6 @@ public static class StudentMenu
         panel.Content = new ScrollView { Content = items };
 
         root.Children.Add(overlay);
-        IsOpen = true;
-        // בפתיחה מיידית: הפאנל במקום מיד, והרקע מגיע לשקיפות בדהייה קצרה (שקיפות שנקבעת ישירות לפני הציור יוצאת אטומה באנדרואיד)
-        if (instant) { panel.TranslationX = 0; await dim.FadeToAsync(0.4, 90); return; }
         panel.TranslationX = Shift();
         await Task.WhenAll(panel.TranslateToAsync(0, 0, 220, Easing.CubicOut), dim.FadeToAsync(0.4, 220));
     }
