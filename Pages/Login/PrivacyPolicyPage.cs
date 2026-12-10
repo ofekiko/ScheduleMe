@@ -6,7 +6,7 @@ namespace OfekTutor;
 /// </summary>
 public class PrivacyPolicyPage : ContentPage
 {
-    public const string LastUpdated = "08/12/2026";
+    public const string LastUpdated = "10/12/2026";
 
     private static readonly (string Title, string Body)[] Sections =
     {
@@ -70,7 +70,7 @@ public class PrivacyPolicyPage : ContentPage
 
         ("הזכויות שלכם",
          "אתם יכולים לבקש לראות את כל המידע שנשמר עליכם, לבקש לתקן מידע שגוי או לא מעודכן, ולבקש למחוק אותו. " +
-         "את רוב הפרטים אפשר לראות ולשנות בעצמכם ב\"פרופיל\" ← \"הפרטים שלי\"; לכל השאר - פנו לאופק, והבקשה תטופל תוך 21 יום."),
+         "את רוב הפרטים אפשר לראות ולשנות בעצמכם ב\"פרופיל\" ← \"הפרטים שלי\"; לכל השאר, פנו לאופק ותקבלו מענה תוך 7 ימי עסקים."),
 
         ("יצירת קשר",
          "לכל שאלה על המידע שלכם, או לבקשה לראות, לעדכן או למחוק אותו, אפשר לפנות לאופק:\n" +
