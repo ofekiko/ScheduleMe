@@ -163,6 +163,12 @@ function daysBetween(fromStr, toStr) {
 }
 
 /** התאריך והשעה עכשיו בישראל (לא לפי השעון של השרת או של המכשיר). */
+/** האם ההרשמה לרשימת ההמתנה כבר לא רלוונטית: היום עבר, או שהשעה שביקשו היום כבר עברה. */
+function waitPassed(date, w, now) {
+    if (date < now.date) return true;
+    return date === now.date && !!(w && w.Start) && toMinutes(w.Start) <= now.minutes;
+}
+
 function israelNow() {
     const parts = new Intl.DateTimeFormat("en-CA", {
         timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
@@ -474,6 +480,11 @@ exports.getSchedule = regional.https.onCall(async (data, context) => {
         admin.database().ref("Waitlist").orderByKey().startAt(from).endAt(to).once("value").then(snap => snap.val() || {})
     ]);
 
+    // הרשמות לרשימת ההמתנה ששעתן כבר עברה - לא מציגים (גם לא למורה). המחיקה עצמה ב-releaseExpiredHolds
+    for (const [date, entries] of Object.entries(waitlist)) {
+        for (const [id, w] of Object.entries(entries || {})) if (waitPassed(date, w, now)) delete entries[id];
+        if (!Object.keys(entries || {}).length) delete waitlist[date];
+    }
     const days = {};
     for (let i = 0; i <= span; i++) {
         const dateStr = addDays(from, i);
@@ -2159,6 +2170,7 @@ function lessonsNeedingDayBeforeReminder(now, tomorrowItems, alreadySent) {
 }
 
 exports.israelNow = israelNow;
+exports.waitPassed = waitPassed;
 exports.withDayLock = withDayLock;
 exports.expirePendingLessons = expirePendingLessons;
 exports.fromMinutes = fromMinutes;

@@ -263,6 +263,16 @@ exports.releaseExpiredHolds = regional.pubsub.schedule("every 5 minutes").onRun(
         }
     }
     if (Object.keys(update).length) await admin.database().ref("WaitlistHolds").update(update);
+
+    // הרשמות של היום ששעתן כבר עברה - נמחקות (ימים שעברו נמחקים בניקוי הלילי)
+    const now = scheduling.israelNow();
+    const todays = (await admin.database().ref(`Waitlist/${today}`).once("value")).val() || {};
+    const passed = {};
+    for (const [uid, w] of Object.entries(todays)) if (scheduling.waitPassed(today, w, now)) passed[uid] = null;
+    if (Object.keys(passed).length) {
+        await admin.database().ref(`Waitlist/${today}`).update(passed);
+        console.log(`Waitlist ${today}: removed ${Object.keys(passed).length} passed`);
+    }
     return null;
 });
 
