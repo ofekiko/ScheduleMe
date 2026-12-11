@@ -68,6 +68,9 @@ public static class CloudFunctions
     /// <summary>שולח משוב למורה (נשמר ברשימת המשוב ונשלח לו במייל).</summary>
     public static Task SubmitFeedback(string text) => Call<JsonNode>("submitFeedback", new { text });
 
+    /// <summary>שומר את פרטי ההרשמה של המשתמש שנוצר עכשיו (השרת בודק ושומר ב-/Students/{uid}).</summary>
+    public static Task CompleteRegistration(Dictionary<string, object?> profile) => Call<JsonNode>("completeRegistration", new { profile });
+
     /// <summary>
     /// קובע שיעור. עם dryRun=true רק בודק שאפשר (בלי לשמור).
     /// זורק CloudFunctionException עם הסבר אם החוקים לא מאפשרים.

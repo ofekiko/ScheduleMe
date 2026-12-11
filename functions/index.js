@@ -74,6 +74,8 @@ exports.onStudentCreated = accounts.onStudentCreated; // מייל למורה ע�
 // משוב מהתלמידים (נשמר ל-/Feedback ונשלח במייל למורה)
 const feedback = require("./feedback");
 exports.submitFeedback = feedback.submitFeedback;
+const registration = require("./registration");
+exports.completeRegistration = registration.completeRegistration;
 
 const auth = new google.auth.GoogleAuth({
     scopes: ['https://www.googleapis.com/auth/calendar']

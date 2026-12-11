@@ -133,10 +133,27 @@ public partial class RegisterPage : ContentPage
                 studentData["Units"] = units;
             }
 
-            await FirebaseService.Db
-                .Child("Students")
-                .Child(userId)
-                .PutAsync(studentData);
+            // השרת בודק ושומר (האימייל ותאריך ההרשמה נקבעים שם). ניסיון חוזר רק על תקלת חיבור.
+            // אם לא נשמר - מוחקים את החשבון שנוצר, אחרת בניסיון הבא "כבר יש חשבון עם האימייל הזה"
+            CloudFunctionException? saveError = null;
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                try { await CloudFunctions.CompleteRegistration(studentData); saveError = null; break; }
+                catch (CloudFunctionException cfe)
+                {
+                    saveError = cfe;
+                    if (cfe.Status is "INVALID_ARGUMENT" or "FAILED_PRECONDITION" or "UNAUTHENTICATED") break;
+                    await Task.Delay(1000 * (attempt + 1));
+                }
+            }
+            if (saveError != null)
+            {
+                AppLog.Error("Register.Save", saveError);
+                try { await userCredential.User.DeleteAsync(); } catch (Exception delEx) { AppLog.Error("Register.DeleteUser", delEx); }
+                try { FirebaseService.SignOut(); } catch { }
+                ShowError(saveError.Status == "INVALID_ARGUMENT" ? saveError.Message : "ההרשמה נכשלה. בדקו את החיבור ונסו שוב.");
+                return;
+            }
 
             await Popups.ShowAlert("נרשמת", $"ההרשמה הושלמה, {name.Trim()}.", "המשך");
 

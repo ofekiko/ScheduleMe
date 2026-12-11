@@ -49,21 +49,17 @@ export async function register(email, password, profile) {
         try { user = (await signInWithEmailAndPassword(auth, email, password)).user; } catch { throw e; }
         if ((await get(ref(db, `Students/${user.uid}`)).catch(() => null))?.exists()) { await signOut(auth); throw e; }
     }
-    const data = {
-        ...profile,
-        Email: (user.email || email).toLowerCase(),
-        RegistrationDate: new Date().toISOString().replace("T", " ").slice(0, 19)
-    };
-    // מיד אחרי יצירת החשבון החיבור למסד עוד יכול להיות בלי ההרשאה החדשה - מנסים שוב אחרי רגע
+    // השרת שומר את הפרטים (completeRegistration): מיד אחרי יצירת החשבון לדפדפן עוד אין הרשאה לכתוב למסד
+    // (בעיקר ב-Chrome באייפון). האימייל ותאריך ההרשמה נקבעים בשרת. ניסיון חוזר רק על תקלת חיבור
     let lastError;
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
-            await user.getIdToken(attempt > 0);
-            await set(ref(db, `Students/${user.uid}`), data);
+            await call("completeRegistration", { profile });
             return user;
         } catch (e) {
             lastError = e;
-            await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+            if (/invalid-argument|failed-precondition|unauthenticated/.test(e.code || "")) break;
+            await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
         }
     }
     logClientError("web.register", `${lastError?.code || ""} ${lastError?.message || lastError} | ${navigator.userAgent}`);

@@ -242,7 +242,8 @@ function renderRegister() {
                 await startSession();
             } catch (ex) {
                 err.textContent = /email-already/i.test(ex.code || "") ? "כבר יש חשבון עם האימייל הזה. אפשר להתחבר." :
-                    /weak-password/i.test(ex.code || "") ? "הסיסמה חלשה מדי." : "ההרשמה נכשלה. בדקו את החיבור ונסו שוב.";
+                    /weak-password/i.test(ex.code || "") ? "הסיסמה חלשה מדי." :
+                    /invalid-argument/i.test(ex.code || "") ? ex.message : "ההרשמה נכשלה. בדקו את החיבור ונסו שוב.";
                 registering = false;
                 btn.disabled = false; btn.textContent = "הרשמה";
             }
