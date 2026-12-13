@@ -57,13 +57,13 @@ function buildProfile(p, tokenEmail, nowMs) {
         for (const [id, k] of entries) {
             if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !k || typeof k !== "object") throw new HttpsError("invalid-argument", "פרטי הילדים לא תקינים.");
             const kid = { FullName: text(k.FullName, 100, "שם הילד/ה", true) };
-            const grade = text(k.Grade, 30, "כיתה"), units = text(k.Units, 30, "יחידות");
+            const grade = text(k.Grade, 60, "כיתה"), units = text(k.Units, 60, "יחידות");
             if (grade) kid.Grade = grade;
             if (units) kid.Units = units;
             data.Kids[id] = kid;
         }
     } else {
-        const grade = text(p.Grade, 30, "כיתה"), units = text(p.Units, 30, "יחידות");
+        const grade = text(p.Grade, 60, "כיתה"), units = text(p.Units, 60, "יחידות");
         if (grade) data.Grade = grade;
         if (units) data.Units = units;
     }

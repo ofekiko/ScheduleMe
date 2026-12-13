@@ -47,8 +47,8 @@
         "Email": { ".validate": "newData.isString() && newData.val().length <= 200" },
         "Phone": { ".validate": "newData.isString() && newData.val().length <= 20" },
         "Address": { ".validate": "newData.isString() && newData.val().length <= 200" },
-        "Grade": { ".validate": "newData.isString() && newData.val().length <= 30" },
-        "Units": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "Grade": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "Units": { ".validate": "newData.isString() && newData.val().length <= 60" },
         "RegistrationDate": { ".validate": "newData.isString() && newData.val().length <= 40" },
         // איזו גרסה של התקנון אושרה בהרשמה (תאריך העדכון של התקנון)
         "TermsAccepted": { ".validate": "newData.isString() && newData.val().length <= 20" },
@@ -72,8 +72,8 @@
           "$kidId": {
             ".validate": "$kidId.length <= 64",
             "FullName": { ".validate": "newData.isString() && newData.val().length <= 100" },
-            "Grade": { ".validate": "newData.isString() && newData.val().length <= 30" },
-            "Units": { ".validate": "newData.isString() && newData.val().length <= 30" },
+            "Grade": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "Units": { ".validate": "newData.isString() && newData.val().length <= 60" },
             "$other": { ".validate": false }
           }
         },
